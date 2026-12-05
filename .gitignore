@@ -1,0 +1,12 @@
+.ai/cache/
+.ai/inspect/
+node_modules/
+.env
+.env.*
+!.env.example
+.dev.vars
+.wrangler/
+dist/
+out/
+*.sqlite
+*.db

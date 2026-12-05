@@ -1,0 +1,231 @@
+---
+status: draft            # draft | approved (solo el usuario aprueba)
+source: chosen
+version: 1.0.0
+html: docs/design/system.html
+canvas: null
+widths: [390, 1440]          # del ciclo del sistema; pantallas del escritorio: 1366, 1920
+created: 2026-12-03
+updated: 2026-12-03
+---
+
+# Sistema de diseño de Refaccionaria
+
+Fuente de verdad visual de la app de escritorio. Nació como sistema común con `refaccionaria-web` (se aceptó midiendo la portada de la tienda); cada repo mantiene su copia (ADR 0003). Toda pantalla nueva o modificada usa
+estos tokens y componentes; un valor que no esté aquí se añade primero aquí (sección "Cambios a
+incorporar" del plan que lo necesite). Vista: [system.html](system.html).
+
+## Dirección
+
+Territorio A · **Remisión — "Cuenta clara, pieza correcta"** (candidato 2 del ciclo, aceptado
+por criterios). Quien llega debe sentir que está en un mostrador honesto: encuentra la pieza que
+le queda a su moto, ve el precio sin letra chica y su compra se arma como una nota. El mismo
+lenguaje sirve al mostrador de escritorio, donde la venta es literalmente una nota de remisión.
+Dirección creativa: [creative-direction.md](creative-direction.md).
+
+## Color
+
+| Token | Valor | Uso | Contraste sobre su fondo |
+|---|---|---|---|
+| `--color-bg` | `#F5EFE3` | Fondo base (papel crema) | — |
+| `--color-surface` | `#FFFDF7` | Hoja de remisión, campos, paneles | — |
+| `--color-text` | `#1D1B17` | Texto principal (tinta) | 15.0:1 sobre --color-bg · 16.9:1 sobre --color-surface |
+| `--color-text-muted` | `#5B554A` | Texto secundario | 6.5:1 sobre --color-bg · 7.3:1 sobre --color-surface |
+| `--color-primary` | `#1F45A0` | Acción principal, sello, enlaces (azul de sello) | 7.6:1 sobre --color-bg |
+| `--color-on-primary` | `#FFFFFF` | Texto sobre la acción principal | 8.7:1 sobre --color-primary |
+| `--color-border` | `#8A8273` | Bordes de control | 3.7:1 sobre --color-surface · 3.3:1 sobre --color-bg |
+| `--color-rule` | `#D9CFBC` | Líneas de renglón (decorativo; nunca texto ni borde de control) | — |
+| `--color-focus` | `#1F45A0` | Anillo de foco (3 px) | 7.6:1 sobre --color-bg |
+| `--color-danger` | `#A42A1F` | Errores | 6.3:1 sobre --color-bg |
+| `--color-success` | `#1F6B3A` | Confirmaciones | 5.7:1 sobre --color-bg |
+| `--color-warning` | `#8A5A00` | Avisos | 5.2:1 sobre --color-warning-bg |
+| `--color-warning-bg` | `#FBEFD0` | Fondo de aviso | texto 15.0:1 |
+
+Todo color de texto declara su contraste calculado (WCAG: ≥ 4.5:1 texto normal, ≥ 3:1 texto grande
+y bordes de control). Modo oscuro: no aplica (decisión del usuario, 2026-12-03).
+
+## Tipografía
+
+| Token | Familia | Pesos | Uso |
+|---|---|---|---|
+| `--font-sans` | 'Atkinson Hyperlegible Next', system-ui, sans-serif | 400, 700 | Todo el texto |
+| `--font-mono` | 'Atkinson Hyperlegible Mono', ui-monospace, monospace | 400, 600 | Solo datos: nº de parte, medidas, folios, importes, ticket |
+
+| Nivel | Móvil | Escritorio | Interlineado | Modo |
+|---|---|---|---|---|
+| `--text-h1` | 28px | 44px | 1.15 | fluido (`clamp(28px, 2.2vw + 20px, 44px)`) |
+| `--text-h2` | 22px | — | 1.2 | fijo |
+| `--text-body` | 17px | — | 1.5 | fijo |
+| `--text-small` | 15px | — | 1.4 | fijo |
+
+Fuentes: autoalojadas desde `@fontsource/atkinson-hyperlegible-next` y
+`@fontsource/atkinson-hyperlegible-mono` 5.3.0 (OFL-1.1), subconjunto latino woff2; nunca desde un
+servicio externo (P12, P18). En el ticket térmico se usa la fuente de la impresora.
+Cifras siempre tabulares (`font-variant-numeric: tabular-nums`) en importes y cantidades.
+
+## Modo de los tokens
+
+Cada token de tamaño declara su **modo**: `fijo`, `fluido` o `corte N px`. `--space-gutter` es
+`corte 900 px` (16 px → 32 px); `--text-h1` es fluido; el resto, fijo.
+
+## Espaciado, radios, bordes y sombras
+
+- Escala de espaciado: `--space-1` … `--space-8` = 4, 8, 12, 16, 24, 32, 48, 64 px.
+- Margen lateral de pantalla: `--space-gutter` = 16px móvil · 32px desde 900 px.
+- Radios: `--radius-sm` 2px · `--radius-md` 4px · `--radius-lg` 6px (papel, casi recto).
+- Bordes: `--border-width` 1px; regla de encabezado y total: 2 px sólida o 3 px doble de `--color-text`.
+- Sombras: `--shadow-1` = `0 1px 0 --color-rule, 0 2px 6px` tinta al 8 % (solo la hoja).
+- Objetivo de toque mínimo: `--touch-min` 44px (botón de búsqueda principal: 52 px).
+- Medida de texto: `--measure` 34rem; ancho máximo de página `--page-max` 1200px.
+
+## Componentes
+
+### Botón
+Primario (azul de sello, una acción principal por pantalla), secundario (hoja con borde de
+tinta: "Agregar a la nota"), peligro (borde y texto `--color-danger`). Estados: reposo, hover
+(primario → tinta), foco (anillo 3 px), activo (baja 1 px), deshabilitado (50 %), cargando
+(`aria-busy`, giro que se detiene con movimiento reducido). Altura ≥ `--touch-min`. En escritorio
+admite atajo visible con `<kbd>`.
+
+### Campo de formulario
+Etiqueta visible arriba en negrita pequeña, ayuda debajo en `--text-small`, error junto al campo
+con borde de 2 px `--color-danger` y texto que dice qué hacer (`aria-invalid`, `aria-describedby`).
+Datos (CP, nº de parte, nº de operación) en `--font-mono`. Altura ≥ `--touch-min`.
+
+### Lista o tarjeta → Renglón de remisión (componente firma)
+Dibujo de la pieza (48/64 px) · nombre (h3) · nº de parte en mono · **sello** de compatibilidad
+("Le queda a Italika FT150 2019–2024", o "Universal: revisa la medida") · importe en mono ·
+"Agregar a la nota". Separador: línea `--color-rule`. En ≥ 900 px, tres columnas (dibujo,
+descripción, compra alineada a la derecha). No hay rejilla de tarjetas.
+
+### Hoja de remisión y nota
+Superficie `--color-surface` con borde, sombra mínima y **remate dentado** abajo. Encabezado con
+título y folio en mono separados por regla de 2 px. Líneas de nota: cantidad · descripción ·
+importe; **total** tras regla doble. Se usa para: búsqueda "Elige tu moto", carrito ("Nota"),
+venta de mostrador, ticket impreso y tarjeta para compartir.
+
+### Sello
+Texto en `--color-primary` con borde de 2 px. Variante "pagado": girado −4°, solo para estados
+confirmados. Nunca es el único indicador: siempre lleva texto.
+
+### Índice de catálogo
+Enlaces con línea de puntos hasta la flecha, en 2 columnas; cada enlace ≥ `--touch-min`.
+
+### Aviso, diálogo y mensajes
+Informativo, éxito (`role="status"`), error (`role="alert"`, dice qué no se perdió y cómo
+reintentar), advertencia sobre `--color-warning-bg`. Diálogo modal con foco atrapado, retorno del
+foco y verbo en el botón de confirmación ("Cancelar venta").
+
+### Estados de pantalla
+Vacío con acción ("Tu nota está vacía" → "Elegir mi moto"), cargando (`aria-busy`), error con
+"Reintentar" y la garantía de que la nota se conserva.
+
+### Componentes exclusivos
+| Componente | Pantalla o sección | Spec |
+|---|---|---|
+| — | — | — |
+
+## Iconografía
+
+- Estilo: línea, retícula de 64, trazo 2 (dibujos de pieza) y 1.75–2 en íconos de interfaz,
+  extremos rectos; SVG en línea, sin librerías de íconos salvo ADR.
+- Tamaños: dibujos de pieza 48 px (móvil) y 64–72 px (escritorio); íconos de interfaz 20–22 px;
+  marco táctil ≥ `--touch-min`.
+- Origen y licencia: dibujados para el proyecto (`data-origen="dibujada"`).
+- Logos de terceros (Mercado Pago, WhatsApp): solo donde una spec lo pida, en un solo color del
+  sistema, con fuente y licencia anotadas.
+
+## Movimiento
+
+| Token | Valor | Uso |
+|---|---|---|
+| `--duration-fast` | 150ms | Pulsar, hover |
+| `--duration-base` | 250ms | El renglón entra en la nota, avisos |
+| `--duration-reveal` | 800ms | No se usa (sin entradas de sección) |
+| `--stagger` | 80ms | No se usa |
+| `--ease-out` | `cubic-bezier(0.23, 1, 0.32, 1)` | Todo lo anterior |
+| `--ease-expo` | `cubic-bezier(0.16, 1, 0.3, 1)` | Reservado |
+| `--ease-in-out` | `cubic-bezier(0.77, 0, 0.175, 1)` | Reservado |
+| `--ease-exit` | `cubic-bezier(0.4, 0, 1, 1)` | Cierre de avisos |
+
+Solo respuesta en controles (decisión del usuario, 2026-12-03). Con `prefers-reduced-motion:
+reduce` las duraciones son 0 y no hay desplazamiento. Se anima solo `transform` y `opacity`; sigue
+`design-spec/references/movimiento.md`.
+
+## Marca en el navegador y al compartir
+
+> En el escritorio solo aplica el ícono (ventana, barra de tareas e instalador: `icon.ico` desde el mismo dibujo). La tarjeta para compartir es de la web y se conserva como referencia.
+
+Vista: `system.html#compartir`.
+
+### Íconos
+
+| Archivo | Tamaño | Origen | Estado |
+|---|---|---|---|
+| `favicon.svg` | vectorial (retícula de 64) | monograma provisional "R" en sello | pendiente (spec del catálogo) |
+| `favicon-32.png` | 32×32 | rasterizado del SVG | pendiente |
+| `apple-touch-icon.png` | 180×180 | el mismo dibujo con fondo `--color-bg` y margen interior | pendiente |
+
+- **Dibujo:** cuadro de sello de 50/64 con trazo 6 en `--color-primary`, girado −4°, y una "R"
+  construida con trazos rectos y un arco (no es texto) sobre fondo `--color-bg`.
+- **Texto convertido a trazos:** la "R" ya es un trazo, sin `<text>`.
+- **Legible a 16 y 32 px** en pestaña clara y oscura: el fondo crema propio lo separa de la pestaña oscura.
+- `theme-color`: `--color-bg` (`#F5EFE3`).
+- Monograma provisional hasta que el proyecto tenga logo (decisión del usuario pendiente).
+
+### Tarjeta para compartir
+
+Imagen Open Graph de 1200×630 que **repite la hoja de remisión** del sitio. Solo tokens de este
+sistema; peso ≤ 300 kB.
+
+- **Pieza firma de origen:** la hoja de remisión (superficie, borde, sombra, remate dentado) y,
+  en productos, el renglón con sello e importe.
+- **Composición** (medidas sobre 1200×630):
+
+| Elemento | Posición y tamaño | Tipografía | Tokens |
+|---|---|---|---|
+| Lienzo | 1200×630, margen seguro 60 px | — | `--color-bg` |
+| Hoja | 760 px de ancho, centrada; padding 40/48/56; dentado de 14 px | — | `--color-surface`, `--color-border`, `--shadow-1` |
+| Marca | arriba a la izquierda de la hoja; monograma 48 px + nombre | Atkinson Next 700, 30 px | `--color-primary`, `--color-text` |
+| Título | debajo de la marca, máx. 2 líneas | Atkinson Next 700, 50/55 px | `--color-text` |
+| Contexto | debajo del título | Atkinson Next 400 26 px (Mono en nº de parte) | `--color-text-muted` |
+| Sello + importe (productos) | renglón al pie de la hoja | Next 24 px · Mono 600 44 px | `--color-primary`, `--color-text` |
+
+- **Datos y de dónde salen:** título ← nombre del producto o `<title>` sin el nombre del sitio;
+  contexto ← nº de parte o descripción de la ruta; sello ← compatibilidad registrada del producto;
+  importe ← precio vigente en D1. Sin un dato, esa línea no aparece; sin título, se usa la general.
+- **Zona segura:** marca y título dentro del cuadrado central de 630×630 y a ≥ 60 px de los bordes.
+- **Contraste:** título 16.9:1, contexto 7.3:1, sello 8.5:1 sobre `--color-surface`.
+- **Variantes:** general (portada, catálogo y rutas sin imagen propia) · producto.
+- **`og:image:alt`:** el título de la página.
+- **Fuentes:** las del sitio, desde sus archivos.
+- **Generación:** por ruta en el Worker (herramienta y ADR en el plan de la spec del catálogo).
+
+## Pantallas principales
+
+| Pantalla | Móvil | Escritorio | Componentes |
+|---|---|---|---|
+| Portada de la tienda (persuadir) | `system.html#inicio-m` · `candidatos/c2-pagina.html` | `system.html#inicio-d` | Barra, hoja "Elige tu moto", índice, renglones, cuenta clara |
+| Carrito "Nota" (operar) | `system.html#nota-m` | — | Hoja, líneas de nota, total, botones |
+| Mostrador de escritorio (operar) | — | `system.html#mostrador-d` | Campo de búsqueda, renglones con existencia, nota de venta, atajos `<kbd>` |
+
+## Reglas de uso
+
+- Momento protagonista: uno por página (la hoja de búsqueda en la portada; la nota en carrito y mostrador); escenas ligadas al scroll: ninguna; lo de alta frecuencia (atajos, navegación) no se anima.
+- Efecto firma (remate dentado de la hoja): solo en hojas que son "una nota"; como máximo dos visibles por pantalla.
+- Azul de sello: nunca en párrafos; solo acción principal, enlaces, foco, sellos y estado "pagado".
+- Mono solo para datos (nº de parte, medidas, folios, importes, cantidades); etiquetas y títulos en Atkinson Next. Sin mayúsculas espaciadas.
+- Colores semánticos siempre acompañados de texto.
+- Una acción principal por pantalla.
+- Productos y precios de ejemplo se rotulan "Precios de ejemplo" hasta tener datos reales.
+- Ningún valor literal de color, tamaño o espaciado fuera de los tokens (P22, verificado por lint).
+
+## Decisiones
+
+| Fecha | Tipo | Pregunta / conflicto | Decisión | Fuente |
+|---|---|---|---|---|
+| 2026-12-03 | diseño | Ciclo del sistema | c1 descartado (solapamiento a 900 px, orden de secciones, titulares); c2 aceptado: 12/12 puertas, 10/10 KPIs, rúbrica 80/100 (todos los puntos 4) | /design-spec · acta-sistema.md |
+| 2026-12-03 | diseño | Tipografía | Atkinson Hyperlegible Next + Mono frente a Overpass + Overpass Mono y Public Sans, por la legibilidad de códigos | /design-spec |
+| 2026-12-03 | implícita | Contraste y toque | 4.5:1 y 44 px | docs/constitution.md (P21) |
+| 2026-12-03 | supuesto | Observaciones del evaluador no bloqueantes | Año en su propio renglón entre 900 y 1100 px; mismo intervalo entre secciones; renglones de catálogo en columnas con encabezado discreto a ≥ 1200 px. Se aplican en la spec de la portada | /design-spec · acta-sistema.md |
+| 2026-12-03 | diseño | Anchos del escritorio | El sistema se aceptó sobre la portada web (390/1440). Las pantallas del escritorio se miden a 1366 y 1920 px (`.ai/project.yaml → design.widths`) en el `/design-spec NNN` de cada spec; la primera es el mostrador (`system.html#mostrador-d`) | usuario · /init |

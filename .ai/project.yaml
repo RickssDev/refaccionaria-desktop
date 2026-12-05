@@ -1,0 +1,92 @@
+# Generado por /init. Lo leen todas las skills del flujo.
+name: Refaccionaria Escritorio
+type: fullstack                # app de escritorio: renderer React (interfaz) + proceso main de Electron (datos)
+stage: mvp                     # prototype | mvp | production | maintenance
+origin: greenfield             # greenfield | brownfield
+language: es                   # es | en | … idioma de los documentos (shared/vocabulary.md)
+initialized_at: 2026-12-03
+stack:
+  languages: [typescript]
+  frontend: React + Vite (TSX) en el renderer de Electron
+  backend: proceso main de Electron (Node 24) con IPC
+  database: SQLite local (better-sqlite3, por confirmar en spec 001)
+  package_manager: pnpm
+packages: []
+constitution_version: 1.0.0
+workflow:
+  enforcement: warn            # off | warn (pide aprobación) | block — lo aplica el hook del plugin
+  lanes:
+    max_files: 5
+    contract_paths: [src/shared/schemas, src/preload]   # esquemas zod y API expuesta por el preload
+models:
+  critical: opus
+  standard: sonnet
+  mechanical: haiku
+  implementation: inherit
+sync:
+  last: null
+skills_version: 1.19.0
+deploy:
+  strategy: manual             # instalador generado localmente y entregado con aprobación humana
+  platform: "Instalador Windows x64 (.exe) generado en la PC del desarrollador; sin servidor"
+  environments: [local, entrega]
+  prod_approval: human         # innegociable
+  rollback: "respaldo automático de SQLite antes de migrar + reinstalar la versión previa y restaurar el respaldo"
+security:
+  owasp_top10_edition: 2025
+  asvs_level: 2                # se aplica a la lógica del proceso main (no hay servidor de red)
+  masvs_level: null
+  sensitive_data: [personal, financial, credentials]
+  tools:
+    secrets: { command: "gitleaks detect --no-banner", status: propuesta }
+    sast: { command: "semgrep scan --config p/typescript --config p/react --config p/nodejs --metrics=off --error", status: propuesta }
+    sca: { command: "pnpm audit --audit-level=high && osv-scanner scan source -r .", status: propuesta }
+    containers: { command: null, status: no-aplica }   # no hay contenedores
+    dast: { command: null, status: no-aplica }         # no hay servicio de red que escanear
+  agent:
+    min_package_age_days: 7
+    protected_paths: [electron-builder.yml]
+observability:
+  log_level_prod: info
+  correlation_header: null     # sin servidor: operation_id por operación IPC
+  audit:
+    required: true             # hasta 3 perfiles en la misma PC
+    events: [price_change, stock_movement, product_write, sale, sale_cancel, refund, payroll_write, expense_write]   # (decisión del usuario, 2026-12-03)
+    retention: TODO(init) — por definir con el cliente (referencia SAT: 5 años para registros contables)
+design:
+  status: draft                # pasa a approved cuando el usuario aprueba system.md
+  source: chosen
+  system: docs/design/system.md
+  html: docs/design/system.html
+  canvas: null
+  widths: [1366, 1920]         # pantallas de PC de mostrador
+  threshold: 80
+  floor: 3
+  budget: 5
+seo:
+  status: none
+  indexable: false             # app de escritorio, no hay sitio web
+  site_url: null
+  rendering: null
+skills:
+  enabled: []
+paths:
+  constitution: docs/constitution.md
+  architecture: docs/architecture.md
+  roadmap: docs/roadmap.md
+  deployment: docs/deployment.md
+  security: docs/security.md
+  observability: docs/observability.md
+  changelog: CHANGELOG.md
+  specs: docs/specs
+  changes: docs/changes
+  adr: docs/adr
+  templates: docs/templates
+template_hashes:
+  adr.md: 479eaebd1fed
+  change.md: 776fe7c0b58d
+  plan.md: 2a5c45f54da9
+  review.md: b307b807a00f
+  spec.md: e637a4225050
+  tasks.md: 77ed236f954b
+verification: []               # proyecto base pendiente: lo crea la spec 001-proyecto-base

@@ -1,0 +1,99 @@
+---
+status: proposed
+updated: 2026-12-03
+---
+
+# Seguridad de Refaccionaria Escritorio
+
+## Referencias
+- OWASP Top 10: edición 2025 (la vigente al inicializar; actualizar al cambiar de edición)
+- Nivel ASVS objetivo: 2, aplicado a la lógica del proceso main (confirmado por el usuario, 2026-12-03)
+- Adicionales: guía de seguridad de Electron (electronjs.org/docs/latest/tutorial/security)
+- Compliance: LFPDPPP (México) para datos de empleados y clientes. PCI DSS: no aplica; la app nunca toca datos de tarjeta (P17).
+
+## Clasificación de datos
+| Dato | Clasificación | Dónde vive | Protección |
+|---|---|---|---|
+| Contraseñas | restringida | SQLite | solo hash (scrypt o argon2id); nunca en logs |
+| Sesión local | restringida | memoria del proceso main | expira por inactividad; nunca en el renderer |
+| Datos de empleados y salarios | confidencial | SQLite | solo admin |
+| Ventas, gastos, ganancias, nómina | confidencial | SQLite | solo admin (empleado: sus ventas del día) |
+| Nombre o teléfono de cliente en una venta (opcional) | confidencial | SQLite | fuera de logs |
+| Número de operación de la Point | interna | SQLite | — |
+| Catálogo y precios | interna | SQLite | empleado: lectura |
+| Respaldos `.sqlite` | confidencial | `%APPDATA%` y USB | permisos de Windows; ver RS1 |
+
+## Autenticación y autorización
+- Mecanismo: correo y contraseña locales, máx. 3 perfiles; el admin se crea en el primer
+  arranque; **sin recuperación de contraseña** (decisión del usuario, 2026-12-03): el admin
+  restablece la de los empleados. Bloqueo por inactividad y tras varios intentos fallidos.
+- Modelo de autorización: roles `admin` y `empleado` con matriz de permisos por acción (el
+  empleado vende y consulta inventario; no ve nómina, ganancias ni gastos, ni cambia precios).
+- Dónde se aplica: guarda por canal IPC en el proceso main (P9).
+
+## Superficie de ataque
+| Punto de entrada | Tipo | Autenticado | Notas |
+|---|---|---|---|
+| Canales IPC del preload | IPC local | sesión local | lista cerrada; validación zod (P10, P11) |
+| Archivo `data.sqlite` | archivo local | permisos de Windows | contiene todos los datos del negocio |
+| Respaldos `.sqlite` (carpeta y USB) | archivo | ninguno | ver RS1 |
+| Importación de archivos (si una spec la añade, p. ej. CSV de productos) | archivo | admin | validar como entrada externa |
+| Instalador `.exe` | distribución | — | integridad: ver RD4 en deployment.md |
+
+## Manejo de secretos
+- La app no tiene secretos en tiempo de ejecución.
+- Certificado de firma de código (si se adopta): fuera del repo, en la PC que genera el instalador.
+
+## Herramientas
+| Tipo | Herramienta | Comando | Estado | Cuándo corre |
+|---|---|---|---|---|
+| Secretos | gitleaks | `gitleaks detect --no-banner` | propuesta | /implement, CI |
+| SAST | semgrep (reglas fijadas, sin métricas) | `semgrep scan --config p/typescript --config p/react --config p/nodejs --metrics=off --error` | propuesta | /implement (archivos tocados), /review |
+| SCA (dependencias) | pnpm audit + osv-scanner | `pnpm audit --audit-level=high && osv-scanner scan source -r .` | propuesta | /review, /release |
+| Contenedores / IaC | — | — | no-aplica | no hay contenedores |
+| DAST | — | — | no-aplica | no hay servicio de red |
+
+Ninguna herramienta envía código ni metadatos a un servicio no aprobado abajo; semgrep con reglas
+fijadas y `--metrics=off`. Se instalan en la spec 001.
+
+## Permisos del agente
+Reglas base en `shared/agent-security.md` del plugin. Específicas de este proyecto:
+- Antigüedad mínima de paquetes nuevos: 7 días (pnpm `minimumReleaseAge`)
+- Rutas protegidas adicionales: `electron-builder.yml`
+- Servicios externos aprobados para enviar código o datos: ninguno
+- Dominios de red que el agente necesita: registry.npmjs.org, github.com, electronjs.org (docs)
+
+## Excepciones aceptadas
+| ID | Hallazgo | Severidad | Motivo | Aprobado por | Vence |
+|---|---|---|---|---|---|
+
+## Riesgos conocidos
+
+### RS1 · Media — Base y respaldos sin cifrar (A04: fallas criptográficas)
+Cualquiera con acceso a la PC o a una USB de respaldo puede leer ventas, salarios y hashes.
+
+Correcciones:
+- RS1.a Recomendar al cliente cuenta de Windows con contraseña y BitLocker — estado: pendiente
+- RS1.b Evaluar cifrado de la base (p. ej. SQLCipher) y de los respaldos en una spec propia — estado: pendiente
+
+### RS2 · Media — Pérdida de acceso del único admin
+Sin recuperación de contraseña, si el admin la olvida nadie puede entrar.
+
+Correcciones:
+- RS2.a Permitir dos perfiles admin (p. ej. dueño y encargado) — estado: pendiente
+- RS2.b Procedimiento de soporte documentado (restablecimiento con acceso físico a la PC y respaldo) — estado: pendiente
+
+### RS3 · Alta — Escalada de privilegios del empleado (A01: control de acceso roto)
+El empleado no debe ver nómina ni ganancias ni cambiar precios.
+
+Correcciones:
+- RS3.a Matriz de permisos por rol en `src/shared` usada por las guardas IPC — estado: pendiente
+- RS3.b Tests de rechazo por canal IPC sin sesión o sin permiso (P9) — estado: pendiente
+
+### RS4 · Alta — Renderer comprometido con acceso al sistema (A05/A08: configuración, integridad)
+Un XSS en el renderer con Electron mal configurado da acceso a archivos y procesos.
+
+Correcciones:
+- RS4.a `contextIsolation`, `sandbox`, sin `nodeIntegration` y preload con lista cerrada, con test (P11) — estado: pendiente
+- RS4.b CSP sin orígenes remotos ni `unsafe-eval`; navegación y `window.open` bloqueados — estado: pendiente
+- RS4.c DevTools deshabilitadas en builds de release — estado: pendiente
