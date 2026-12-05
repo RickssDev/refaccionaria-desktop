@@ -1,7 +1,7 @@
 ---
 id: 001
 slug: proyecto-base
-status: draft
+status: approved
 created: 2026-12-04
 extends: []
 ---
@@ -81,7 +81,8 @@ Una sola pantalla provisional que confirma que la app arrancó bien: nombre "Ref
 versión y estado de la base, o el mensaje de error de CA5. Debe sentirse ya como la app (papel
 crema, tinta, azul de sello) usando solo tokens y fuentes locales de
 [docs/design/system.md](../../design/system.md). No es una pantalla del negocio y se sustituirá en
-el objetivo 2; por eso no lleva ciclo de candidatos (ver Decisiones).
+el objetivo 2; por eso no lleva ciclo de candidatos (ver Decisiones). Acta de diseño:
+[design.md](design.md).
 
 ## Criterios de diseño
 Modo: operar · sin ciclo de candidatos (pantalla provisional).
@@ -119,6 +120,7 @@ Ninguna.
 | 2026-12-04 | supuesto | Tiempo de arranque aceptable | < 5 s hasta la pantalla provisional | /specify |
 | 2026-12-04 | supuesto | Duración aceptable de la verificación automática | < 15 min por cambio | /specify |
 | 2026-12-04 | supuesto | ¿La desinstalación borra los datos? | No: conserva la base y los respaldos (CA11) | /specify |
+| 2026-12-04 | diseño | Diseño de la pantalla provisional | Sin ciclo (`exploration: none`); composición con componentes del sistema en [design.md](design.md) | /design-spec 001 |
 
 ## Notas para /plan
 - Stack del ADR 0002: Electron + React/Vite (TSX), SQLite local (se propone better-sqlite3; query builder, p. ej. Drizzle, a decidir con ADR), pnpm, Node 24, Vitest.
@@ -134,3 +136,4 @@ Ninguna.
 | Fecha | Cambio | Motivo |
 |---|---|---|
 | 2026-12-04 | Creación | /specify |
+| 2026-12-04 | Aprobada (status: approved) | usuario |

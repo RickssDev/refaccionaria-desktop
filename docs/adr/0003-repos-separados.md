@@ -12,7 +12,7 @@ proyectos grandes. Al inicializar se propuso un monorepo con un paquete comparti
 
 ## Decisión
 Cada propuesta vive en su propio repositorio (decisión del usuario, 2026-12-03):
-`refaccionaria-escritorio` (este) y `refaccionaria-web`. Cada uno tiene su constitución, su
+`refaccionaria-desktop` (este; carpeta local `refaccionaria-escritorio`) y `refaccionaria-web`. Cada uno tiene su constitución, su
 arquitectura, sus specs y su copia del sistema de diseño. No comparten código ni base de datos.
 
 ## Alternativas consideradas

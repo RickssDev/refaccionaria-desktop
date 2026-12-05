@@ -5,4 +5,4 @@ Estado actualizado con `python .ai/bin/aidd.py status`.
 
 | # | Spec | Estado | Roadmap |
 |---|---|---|---|
-| 001 | [Proyecto base](001-proyecto-base/spec.md) | draft | 2026-12-04 |
+| 001 | [Proyecto base](001-proyecto-base/spec.md) | approved | 2026-12-04 |
