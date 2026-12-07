@@ -1,0 +1,104 @@
+/// <reference lib="dom" />
+// El código dentro de evaluate() corre en la ventana: necesita los tipos del DOM.
+import { existsSync, readdirSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
+import { expect, test, type Page } from '@playwright/test'
+import { launchApp, makeUserDataDir, seriousA11yViolations, type LaunchedApp } from './helpers/launch'
+
+let launched: LaunchedApp | undefined
+test.afterEach(async () => {
+  await launched?.close()
+  launched = undefined
+})
+
+const sizes = [
+  { width: 1366, height: 768 },
+  { width: 1920, height: 1080 }
+]
+
+async function resizeTo(l: LaunchedApp, size: { width: number; height: number }) {
+  await l.app.evaluate(({ BrowserWindow }, s) => BrowserWindow.getAllWindows()[0]?.setContentSize(s.width, s.height), size)
+  await expect.poll(() => l.window.evaluate(() => [innerWidth, innerHeight])).toEqual([size.width, size.height])
+}
+
+/** Todo el contenido cabe sin desplazamiento y los elementos pedidos están dentro de la ventana (K1). */
+async function expectVisibleWithoutScroll(page: Page, texts: (string | RegExp)[]) {
+  const overflow = await page.evaluate(() => document.scrollingElement!.scrollHeight - innerHeight)
+  expect(overflow).toBeLessThanOrEqual(0)
+  for (const text of texts) await expect(page.getByText(text)).toBeInViewport({ ratio: 1 })
+}
+
+test('muestra nombre, versión y "Base lista · esquema 1" en menos de 5 s (CA1, CA3)', async ({}, testInfo) => {
+  const started = Date.now()
+  launched = await launchApp()
+  const { window, app, userDataDir } = launched
+  await expect(window.getByRole('status')).toHaveText('Base lista · esquema 1')
+  expect(Date.now() - started).toBeLessThan(5_000)
+
+  await expect(window.getByRole('heading', { level: 1, name: 'Refaccionaria' })).toBeVisible()
+  await expect(window.getByText('Versión 0.1.0')).toBeVisible()
+  expect(await window.locator('h1').count()).toBe(1)
+  expect(await window.evaluate(() => document.documentElement.lang)).toBe('es-MX')
+
+  expect(existsSync(join(userDataDir, 'data', 'refaccionaria.sqlite'))).toBe(true)
+  const exeDir = dirname(await app.evaluate(() => process.execPath))
+  expect(readdirSync(exeDir).filter((f) => f.endsWith('.sqlite'))).toEqual([])
+
+  expect(await seriousA11yViolations(window)).toEqual([])
+  for (const size of sizes) {
+    await resizeTo(launched, size)
+    await expectVisibleWithoutScroll(window, ['Refaccionaria', 'Versión 0.1.0', 'Base lista · esquema 1'])
+    await testInfo.attach(`lista-${size.width}x${size.height}`, { body: await window.screenshot(), contentType: 'image/png' })
+  }
+})
+
+test('estado "preparando" accesible mientras la base no responde', async ({}, testInfo) => {
+  launched = await launchApp()
+  const { window, app } = launched
+  await expect(window.getByRole('status')).toBeVisible()
+  // El main deja de responder app:get-status: la pantalla se queda en "preparando".
+  await app.evaluate(({ ipcMain }) => {
+    ipcMain.removeHandler('app:get-status')
+    ipcMain.handle('app:get-status', () => new Promise(() => undefined))
+  })
+  await window.reload()
+  await expect(window.getByText('Preparando la información…')).toBeVisible()
+  await expect(window.locator('[aria-busy="true"]')).toHaveCount(1)
+  expect(await seriousA11yViolations(window)).toEqual([])
+  await testInfo.attach('preparando-1366x768', { body: await window.screenshot(), contentType: 'image/png' })
+})
+
+test('si la actualización falla muestra el error, la carpeta de respaldos y Esc cierra (CA5)', async ({}, testInfo) => {
+  const userDataDir = makeUserDataDir()
+  const first = await launchApp({ userDataDir, keepData: true })
+  await expect(first.window.getByRole('status')).toHaveText('Base lista · esquema 1')
+  await first.close()
+
+  // Simula una migración ya aplicada cuyo contenido cambió.
+  const db = new DatabaseSync(join(userDataDir, 'data', 'refaccionaria.sqlite'))
+  db.prepare('UPDATE schema_migrations SET checksum = ? WHERE version = 1').run('editada')
+  db.close()
+
+  launched = await launchApp({ userDataDir })
+  const { window, app } = launched
+  const alert = window.getByRole('alert')
+  await expect(alert).toContainText('No se pudo actualizar la información')
+  await expect(alert).toContainText('Tus datos no se modificaron')
+  await expect(alert).toContainText(join(userDataDir, 'backups'))
+  const close = window.getByRole('button', { name: /Cerrar Refaccionaria/ })
+  await expect(close).toBeFocused()
+  await expect(close.locator('kbd')).toHaveText('Esc')
+  expect(readdirSync(join(userDataDir, 'backups')).length).toBeGreaterThan(0)
+  expect(await seriousA11yViolations(window)).toEqual([])
+  for (const size of sizes) {
+    await resizeTo(launched, size)
+    await expectVisibleWithoutScroll(window, ['No se pudo actualizar la información', 'Cerrar Refaccionaria'])
+    await testInfo.attach(`error-${size.width}x${size.height}`, { body: await window.screenshot(), contentType: 'image/png' })
+  }
+
+  const closed = app.waitForEvent('close')
+  // La app se cierra al pulsar Esc, antes de que Playwright termine de soltar la tecla.
+  await window.keyboard.press('Escape').catch(() => undefined)
+  await closed
+})

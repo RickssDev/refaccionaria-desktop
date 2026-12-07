@@ -1,0 +1,116 @@
+/// <reference lib="dom" />
+// El código dentro de evaluate() corre en la ventana: necesita los tipos del DOM.
+import { expect, test } from '@playwright/test'
+import { launchApp, readLog, type LaunchedApp } from './helpers/launch'
+
+let launched: LaunchedApp | undefined
+test.beforeEach(async () => {
+  launched = await launchApp()
+  await expect(launched.window.getByRole('status')).toHaveText('Base lista · esquema 1')
+})
+test.afterEach(async () => {
+  await launched?.close()
+  launched = undefined
+})
+
+const logged = (message: string) => readLog(launched!.userDataDir).filter((e) => e.message === message)
+
+test('la ventana está endurecida y el renderer no tiene Node (CA7, TM1)', async () => {
+  const { app, window } = launched!
+  const prefs = await app.evaluate(({ BrowserWindow }) => {
+    // getLastWebPreferences existe en Electron pero no está en sus tipos públicos.
+    const contents = BrowserWindow.getAllWindows()[0]!.webContents as unknown as { getLastWebPreferences(): Record<string, unknown> | null }
+    const p = contents.getLastWebPreferences()
+    return { contextIsolation: p?.contextIsolation, sandbox: p?.sandbox, nodeIntegration: p?.nodeIntegration, webSecurity: p?.webSecurity }
+  })
+  expect(prefs).toEqual({ contextIsolation: true, sandbox: true, nodeIntegration: false, webSecurity: true })
+  expect(await window.evaluate(() => [typeof (globalThis as Record<string, unknown>).require, typeof (globalThis as Record<string, unknown>).process])).toEqual([
+    'undefined',
+    'undefined'
+  ])
+})
+
+test('el puente expone solo getStatus y quit, y el main solo atiende CHANNELS (CA7, P20)', async () => {
+  const { app, window } = launched!
+  const { CHANNELS } = await import('../src/shared/ipc/channels')
+  expect(await window.evaluate(() => Object.keys((globalThis as unknown as { api: object }).api).sort())).toEqual(['getStatus', 'quit'])
+  // `_invokeHandlers` es interno de Electron: es la única forma de listar los canales registrados.
+  // Electron registra canales propios en MAYÚSCULAS (p. ej. IMPORT_SHARED_TEXTURE_…); los de la app son `dominio:acción`.
+  const registered = await app.evaluate(({ ipcMain }) =>
+    [...(ipcMain as unknown as { _invokeHandlers: Map<string, unknown> })._invokeHandlers.keys()].filter((name) => /^[a-z]/.test(name)).sort()
+  )
+  expect(registered).toEqual([...CHANNELS].sort())
+})
+
+test('bloquea navegar a otra dirección y lo registra (CA8, TM2)', async () => {
+  const { app, window } = launched!
+  await window.evaluate(() => {
+    location.href = 'https://example.com/?q=secreto'
+  })
+  await expect.poll(() => logged('navigation.blocked').length).toBeGreaterThan(0)
+  // Playwright se queda esperando la navegación bloqueada: se lee la ventana desde el main.
+  const after = await app.evaluate(async ({ BrowserWindow }) => {
+    const contents = BrowserWindow.getAllWindows()[0]!.webContents
+    return {
+      url: contents.getURL(),
+      status: (await contents.executeJavaScript("document.querySelector('[role=status]')?.textContent ?? ''")) as string
+    }
+  })
+  expect(after.url).toMatch(/^file:/)
+  expect(after.status).toBe('Base lista · esquema 1')
+  expect(app.windows()).toHaveLength(1)
+  expect(JSON.stringify(logged('navigation.blocked'))).not.toContain('secreto')
+})
+
+test('bloquea abrir ventanas nuevas y lo registra (CA8, TM2)', async () => {
+  const { app, window: page } = launched!
+  expect(await page.evaluate(() => window.open('https://example.com') === null)).toBe(true)
+  await expect.poll(() => logged('window.blocked').length).toBeGreaterThan(0)
+  expect(app.windows()).toHaveLength(1)
+})
+
+test('la CSP bloquea scripts remotos, fetch externo y eval (CA8, TM3)', async () => {
+  const { window } = launched!
+  const result = await window.evaluate(async () => {
+    const script = await new Promise<string>((resolve) => {
+      const s = document.createElement('script')
+      s.src = 'https://example.com/x.js'
+      s.onload = () => resolve('cargado')
+      s.onerror = () => resolve('bloqueado')
+      document.head.append(s)
+    })
+    const fetched = await fetch('https://example.com').then(
+      () => 'cargado',
+      () => 'bloqueado'
+    )
+    let evaluated = 'bloqueado'
+    try {
+      // eslint-disable-next-line no-eval -- se prueba que la CSP lo impide
+      eval('1 + 1')
+      evaluated = 'ejecutado'
+    } catch {
+      evaluated = 'bloqueado'
+    }
+    return { script, fetched, evaluated }
+  })
+  expect(result).toEqual({ script: 'bloqueado', fetched: 'bloqueado', evaluated: 'bloqueado' })
+})
+
+test('el guardián de red cancela peticiones externas que no pasan por la CSP y lo registra sin la query (CA8, TM3)', async () => {
+  const { app } = launched!
+  const error = await app.evaluate(async ({ BrowserWindow }) => {
+    const hidden = new BrowserWindow({ show: false })
+    try {
+      await hidden.loadURL('https://example.com/?q=secreto')
+      return 'cargado'
+    } catch (e) {
+      return String(e)
+    } finally {
+      hidden.destroy()
+    }
+  })
+  expect(error).toContain('ERR_BLOCKED_BY_CLIENT')
+  await expect.poll(() => logged('network.blocked').length).toBeGreaterThan(0)
+  expect(JSON.stringify(logged('network.blocked'))).toContain('example.com')
+  expect(JSON.stringify(logged('network.blocked'))).not.toContain('secreto')
+})

@@ -1,0 +1,5 @@
+/* Fuentes autoalojadas (subconjunto latino, woff2): nada se descarga en tiempo de ejecución (P12). */
+@import '@fontsource/atkinson-hyperlegible-next/latin-400.css';
+@import '@fontsource/atkinson-hyperlegible-next/latin-700.css';
+@import '@fontsource/atkinson-hyperlegible-mono/latin-400.css';
+@import '@fontsource/atkinson-hyperlegible-mono/latin-600.css';
