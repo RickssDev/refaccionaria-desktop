@@ -4,3 +4,6 @@ savePrefix: ''                  # versiones exactas al añadir
 allowBuilds:
   electron: true                # postinstall descarga el binario de Electron
   electron-winstaller: false    # Squirrel, no se usa (instalador NSIS)
+# T008 · EX1: tar < 8.0.2 tiene avisos altos (transitiva de electron-builder).
+overrides:
+  tar: 8.0.2
