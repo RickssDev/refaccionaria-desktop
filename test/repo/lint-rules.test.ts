@@ -1,0 +1,61 @@
+import { resolve } from 'node:path'
+import { ESLint } from 'eslint'
+import stylelint from 'stylelint'
+import { describe, expect, it } from 'vitest'
+
+// P10 (SQL parametrizado) y P22 (solo tokens) se verifican con lint; aquí se prueba que las reglas existen y muerden.
+const root = resolve(import.meta.dirname, '..', '..')
+
+async function eslintMessages(code: string): Promise<string[]> {
+  const eslint = new ESLint({ cwd: root })
+  const [result] = await eslint.lintText(code, { filePath: resolve(root, 'src/main/db/sample.ts') })
+  return (result?.messages ?? []).map((m) => `${m.ruleId}: ${m.message}`)
+}
+
+async function stylelintWarnings(css: string, file = 'src/renderer/components/sample.css'): Promise<string[]> {
+  const { results } = await stylelint.lint({
+    code: css,
+    codeFilename: resolve(root, file),
+    configBasedir: root,
+    cwd: root
+  })
+  return (results[0]?.warnings ?? []).map((w) => w.text)
+}
+
+const db = `declare const db: { prepare(sql: string): unknown; exec(sql: string): void }\nconst id = '1'\n`
+
+describe('ESLint · SQL parametrizado (P10)', () => {
+  it('rechaza una plantilla con expresión en prepare', async () => {
+    const messages = await eslintMessages(`${db}db.prepare(\`select * from t where id = \${id}\`)\n`)
+    expect(messages.some((m) => m.includes('sin plantillas'))).toBe(true)
+  })
+
+  it('rechaza concatenación en exec', async () => {
+    const messages = await eslintMessages(`${db}db.exec('delete from t where id = ' + id)\n`)
+    expect(messages.some((m) => m.includes('sin concatenación'))).toBe(true)
+  })
+
+  it('acepta SQL con parámetros', async () => {
+    const messages = await eslintMessages(`${db}db.prepare('select * from t where id = ?')\n`)
+    expect(messages.filter((m) => m.startsWith('no-restricted-syntax'))).toEqual([])
+  })
+})
+
+describe('stylelint · solo tokens (P22)', () => {
+  it('rechaza hex, colores con nombre y medidas literales', async () => {
+    const warnings = await stylelintWarnings('.a { color: #fff; background: red; padding: 4px; }')
+    expect(warnings.some((w) => w.includes('#fff'))).toBe(true)
+    expect(warnings.some((w) => w.includes('"red"'))).toBe(true)
+    expect(warnings.some((w) => w.includes('4px'))).toBe(true)
+  })
+
+  it('acepta tokens', async () => {
+    const warnings = await stylelintWarnings('.a { color: var(--color-text); padding: var(--space-1); margin: 0; }')
+    expect(warnings).toEqual([])
+  })
+
+  it('permite valores literales solo en tokens.css', async () => {
+    const warnings = await stylelintWarnings(':root { --color-bg: #F5EFE3; }', 'src/renderer/styles/tokens.css')
+    expect(warnings).toEqual([])
+  })
+})
