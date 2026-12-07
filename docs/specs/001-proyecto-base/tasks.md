@@ -82,7 +82,8 @@ autorizada por el usuario el 2026-12-04.
 - [ ] T020 [P] e2e de la app empaquetada (`dist/win-unpacked/Refaccionaria.exe`): arranca con los fuses; `Ctrl+Shift+I` y `F12` no abren DevTools; sin menú de aplicación — `e2e/packaged.e2e.ts` — hecho cuando: falla porque no hay build empaquetada — cubre: CA11, TM7 — depende: T007
 
 ## Implementación
-- [ ] T030 Crear el contrato compartido: `CHANNELS = ['app:get-status','app:quit']`, tipo `Api`, esquema zod `AppStatus` y `Empty`, tipos `Access` y `Role` — `src/shared/ipc/channels.ts`, `src/shared/schemas/app-status.ts`, `src/shared/access/policy.ts` — hecho cuando: `pnpm typecheck` pasa — cubre: CA7, CA10 — depende: T005
+- [x] T030 Crear el contrato compartido: `CHANNELS = ['app:get-status','app:quit']`, tipo `Api`, esquema zod `AppStatus` y `Empty`, tipos `Access` y `Role` — `src/shared/ipc/channels.ts`, `src/shared/schemas/app-status.ts`, `src/shared/access/policy.ts` — hecho cuando: `pnpm typecheck` pasa — cubre: CA7, CA10 — depende: T005
+  - nota: `pnpm typecheck` limpio. Respuesta IPC (`IpcResult`) y `Session` también en el contrato compartido, como pide P20
 - [x] T031 [P] Implementar el logger JSON con rotación, niveles, `operation_id` y lista negra — `src/main/logging/logger.ts` — hecho cuando: T012 pasa — cubre: CA9 — depende: T012
   - nota: comprobado rompiendo: lista de claves sensibles vacía → falla el caso de redacción (TM11); restaurado. Lista ampliada con `email`/`correo`/`cliente`/`celular` (datos de clientes, docs/observability.md)
 - [ ] T032 [P] Implementar la conexión (WAL, `foreign_keys`) y el respaldo con `node:sqlite.backup` y nombre con fecha y esquema — `src/main/db/connection.ts`, `src/main/db/backup.ts` — hecho cuando: los tests de `backup.test.ts` de T013 pasan — cubre: CA3, CA4 — depende: T013
