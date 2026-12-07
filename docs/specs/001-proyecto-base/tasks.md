@@ -51,12 +51,15 @@ autorizada por el usuario el 2026-12-04.
 
 ## Preparación
 - [x] T001 Incorporar `icon.ico` (16, 32, 48 y 256 px desde el monograma provisional) a la tabla de Íconos y su fila en Decisiones — `docs/design/system.md`, `docs/design/system.html` — hecho cuando: la tabla lista `icon.ico` como "en esta spec (001)" y `system.html#compartir` lo muestra; `python .ai/bin/aidd.py validate` sin errores
-- [ ] T002 Crear el proyecto pnpm con las versiones exactas de ADR 0004, `minimumReleaseAge: 10080` y `allowBuilds` (`electron: true`, `electron-winstaller: false`); scripts `dev`, `build`, `test`, `test:e2e`, `lint`, `typecheck`, `build:win` — `package.json`, `pnpm-workspace.yaml`, `pnpm-lock.yaml (generado por pnpm install)` — hecho cuando: `pnpm install --frozen-lockfile` termina sin builds ignorados inesperados y `pnpm audit --audit-level=high` sin hallazgos (si los hay: bloqueo → `/plan 001 --fix`) — cubre: CA12
+- [x] T002 Crear el proyecto pnpm con las versiones exactas de ADR 0004, `minimumReleaseAge: 10080` y `allowBuilds` (`electron: true`, `electron-winstaller: false`); scripts `dev`, `build`, `test`, `test:e2e`, `lint`, `typecheck`, `build:win` — `package.json`, `pnpm-workspace.yaml`, `pnpm-lock.yaml (generado por pnpm install)` — hecho cuando: `pnpm install --frozen-lockfile` termina sin builds ignorados inesperados y `pnpm audit --audit-level=high` sin hallazgos (si los hay: bloqueo → `/plan 001 --fix`) — cubre: CA12
+  - nota: todas las dependencias en devDependencies: electron-vite las empaqueta en out/ y el asar no lleva node_modules. pnpm audit: 21 altas en tar (dev) → excepción EX1 en docs/security.md (archivo extra, decisión del usuario 2026-12-04) y tarea T008
 - [ ] T003 [P] Normalizar finales de línea e ignorar artefactos de prueba (`test-results/`, `playwright-report/`, `coverage/`) — `.gitattributes`, `.gitignore` — hecho cuando: `git add --renormalize .` no deja avisos LF/CRLF
 - [ ] T004 [P] Configurar TypeScript para main/preload (Node) y renderer (DOM) con `strict` — `tsconfig.json`, `tsconfig.node.json`, `tsconfig.web.json` — hecho cuando: `pnpm typecheck` termina sin errores — cubre: CA12 — depende: T002
 - [ ] T005 Configurar electron-vite (preload CJS `index.cjs`, alias `@shared`, `import.meta.glob` de `/migrations`) y Vitest (entorno node, `passWithNoTests`) — `electron.vite.config.ts`, `vitest.config.ts` — hecho cuando: `pnpm test` termina en verde sin tests — cubre: CA12 — depende: T004
 - [ ] T006 [P] Configurar ESLint (typescript-eslint, react-hooks, `no-restricted-syntax` contra plantillas y concatenación en `prepare`/`exec`) y stylelint (`color-no-hex`, `color-named: never`, `declaration-property-value-allowed-list` solo `var(--…)`) — `eslint.config.js`, `.stylelintrc.json` — hecho cuando: `pnpm lint` termina sin errores sobre el repo — cubre: CA12 — depende: T002
 - [ ] T007 Configurar Playwright para Electron y el lanzador de pruebas (build previa, `userData` temporal por test, `axe.source` inyectado, reintento 1 solo en CI) — `playwright.config.ts`, `e2e/helpers/launch.ts` — hecho cuando: `pnpm test:e2e` se ejecuta y reporta 0 tests — depende: T005
+- [ ] T008 Forzar con `overrides` de pnpm la transitiva vulnerable `tar` → 8.0.2 (≥ 7 días desde 2026-12-05) y cerrar la excepción EX1 — `pnpm-workspace.yaml`, `pnpm-lock.yaml (generado por pnpm install)`, `docs/security.md` — hecho cuando: `pnpm audit --audit-level=high` sin hallazgos, `pnpm build:win` sigue generando el instalador con tar 8 y EX1 marcada como cerrada — depende: T002, T046
+  - nota: añadida durante /implement: `pnpm audit` en T002 halló 21 altas en `tar` (transitiva de electron-builder) cuya corrección es una versión mayor; excepción temporal EX1 (decisión del usuario, 2026-12-04). En el primer intento también salía `cross-spawn` (crítica); en la reconstrucción del 2026-12-07 pnpm ya la resolvió a 7.1.2 dentro de su rango
 
 ## Tests (antes de implementar)
 - [ ] T010 [P] Test: cada dependencia de `package.json` está en ADR 0004 con la misma versión exacta y sin `^`/`~`; `pnpm-workspace.yaml` tiene `minimumReleaseAge: 10080` — `test/repo/dependencies.test.ts` — hecho cuando: pasa con T002 y falla al cambiar una versión a `^` — cubre: TM12 — depende: T005
@@ -136,11 +139,11 @@ autorizada por el usuario el 2026-12-04.
 | TM9 | T033 | T013 |
 | TM10 | T039 | T019 |
 | TM11 | T031 | T012 |
-| TM12 | T002, T047 | T010 |
+| TM12 | T002, T008, T047 | T010 |
 
 | Cambio del plan (módulo) | Tarea(s) |
 |---|---|
-| Raíz (package.json, pnpm, tsconfig, configs, .gitattributes) | T002, T003, T004, T005, T006, T007 |
+| Raíz (package.json, pnpm, tsconfig, configs, .gitattributes) | T002, T008, T003, T004, T005, T006, T007 |
 | electron-builder.yml | T046 |
 | .github/workflows/ci.yml | T047 |
 | src/main/index.ts | T039 |

@@ -1,0 +1,6 @@
+# Política de dependencias (ADR 0004, constitución P3)
+minimumReleaseAge: 10080        # 7 días en minutos
+savePrefix: ''                  # versiones exactas al añadir
+allowBuilds:
+  electron: true                # postinstall descarga el binario de Electron
+  electron-winstaller: false    # Squirrel, no se usa (instalador NSIS)

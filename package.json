@@ -1,0 +1,47 @@
+{
+  "name": "refaccionaria-escritorio",
+  "productName": "Refaccionaria",
+  "version": "0.1.0",
+  "description": "Inventario, mostrador, gastos y nómina para el taller, sin conexión.",
+  "author": "Refaccionaria",
+  "private": true,
+  "type": "module",
+  "main": "out/main/index.js",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "packageManager": "pnpm@12.9.1",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "test": "vitest run",
+    "test:e2e": "electron-vite build && playwright test",
+    "lint": "eslint . && stylelint \"src/**/*.css\" --allow-empty-input",
+    "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
+    "build:win": "electron-vite build && electron-builder --win nsis --x64",
+    "build:icon": "node scripts/build-icon.mjs"
+  },
+  "devDependencies": {
+    "@fontsource/atkinson-hyperlegible-mono": "5.3.0",
+    "@fontsource/atkinson-hyperlegible-next": "5.3.0",
+    "@playwright/test": "1.65.1",
+    "@types/node": "24.19.4",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "axe-core": "4.14.1",
+    "electron": "45.5.0",
+    "electron-builder": "26.18.1",
+    "electron-vite": "6.0.0",
+    "eslint": "10.15.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "stylelint": "18.1.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0",
+    "vite": "8.4.0",
+    "vitest": "5.1.2",
+    "zod": "4.6.7"
+  }
+}

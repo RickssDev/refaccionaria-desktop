@@ -66,6 +66,7 @@ Reglas base en `shared/agent-security.md` del plugin. Específicas de este proye
 ## Excepciones aceptadas
 | ID | Hallazgo | Severidad | Motivo | Aprobado por | Vence |
 |---|---|---|---|---|---|
+| EX1 | tar 7.5.24 (transitiva de electron-builder): 19 avisos altos de escape de symlinks y DoS al extraer | alta | Solo empaquetado en la PC del desarrollador y en CI; extrae binarios oficiales de Electron/NSIS. La corrección es tar ≥ 8.0.2 (versión mayor, fuera del rango que pide electron-builder). Override y comprobación del instalador en T008 (spec 001) | usuario, 2026-12-04 | 2026-12-12 |
 
 ## Riesgos conocidos
 
