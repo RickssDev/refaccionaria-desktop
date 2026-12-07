@@ -10,3 +10,6 @@ dist/
 out/
 *.sqlite
 *.db
+test-results/
+playwright-report/
+coverage/
