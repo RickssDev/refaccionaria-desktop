@@ -1,0 +1,45 @@
+# Instalador de Windows (spec 001, ADR 0004). Ruta protegida: cambios solo con tarea aprobada.
+appId: mx.refaccionaria.escritorio
+productName: Refaccionaria
+copyright: Refaccionaria
+
+directories:
+  output: dist
+  buildResources: build
+
+# Todo el código va empaquetado por electron-vite en out/; no se copian node_modules.
+files:
+  - out/**
+  - package.json
+
+asar: true
+icon: build/icon.png
+
+win:
+  executableName: Refaccionaria
+  target:
+    - target: nsis
+      arch: [x64]
+
+nsis:
+  oneClick: false
+  perMachine: false
+  # T048: carpeta fija y propia (%LOCALAPPDATA%\Programs\Refaccionaria). Si se pudiera elegir y la carpeta
+  # se llamara como el producto, NSIS instalaría ahí sin subcarpeta y el desinstalador la borraría entera.
+  allowToChangeInstallationDirectory: false
+  deleteAppDataOnUninstall: false            # CA11: la base y sus respaldos se conservan
+  createDesktopShortcut: true
+  shortcutName: Refaccionaria
+  artifactName: ${productName} Setup ${version}.${ext}
+
+# Sin actualizador automático ni metadatos de publicación (P12).
+publish: null
+
+# TM7, TM8: Electron no puede usarse como Node ni depurarse, y solo carga un app.asar íntegro.
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  onlyLoadAppFromAsar: true
+  enableEmbeddedAsarIntegrityValidation: true
+  enableCookieEncryption: true
