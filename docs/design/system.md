@@ -6,7 +6,7 @@ html: docs/design/system.html
 canvas: null
 widths: [390, 1440]          # del ciclo del sistema; pantallas del escritorio: 1366, 1920
 created: 2026-12-03
-updated: 2026-12-03
+updated: 2026-12-04
 ---
 
 # Sistema de diseño de Refaccionaria
@@ -165,6 +165,7 @@ Vista: `system.html#compartir`.
 | `favicon.svg` | vectorial (retícula de 64) | monograma provisional "R" en sello | pendiente (spec del catálogo) |
 | `favicon-32.png` | 32×32 | rasterizado del SVG | pendiente |
 | `apple-touch-icon.png` | 180×180 | el mismo dibujo con fondo `--color-bg` y margen interior | pendiente |
+| `icon.ico` (escritorio) | 16, 32, 48 y 256 px | rasterizado del monograma sobre `--color-bg` (`build/icon.png` 256 px → `.ico` por electron-builder) | en esta spec (001) |
 
 - **Dibujo:** cuadro de sello de 50/64 con trazo 6 en `--color-primary`, girado −4°, y una "R"
   construida con trazos rectos y un arco (no es texto) sobre fondo `--color-bg`.
@@ -229,3 +230,4 @@ sistema; peso ≤ 300 kB.
 | 2026-12-03 | implícita | Contraste y toque | 4.5:1 y 44 px | docs/constitution.md (P21) |
 | 2026-12-03 | supuesto | Observaciones del evaluador no bloqueantes | Año en su propio renglón entre 900 y 1100 px; mismo intervalo entre secciones; renglones de catálogo en columnas con encabezado discreto a ≥ 1200 px. Se aplican en la spec de la portada | /design-spec · acta-sistema.md |
 | 2026-12-03 | diseño | Anchos del escritorio | El sistema se aceptó sobre la portada web (390/1440). Las pantallas del escritorio se miden a 1366 y 1920 px (`.ai/project.yaml → design.widths`) en el `/design-spec NNN` de cada spec; la primera es el mostrador (`system.html#mostrador-d`) | usuario · /init |
+| 2026-12-04 | diseño | Ícono de la app de escritorio | `icon.ico` (16/32/48/256) desde el monograma provisional para ventana, barra de tareas e instalador | /design-spec 001 · docs/specs/001-proyecto-base/design.md |
