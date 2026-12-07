@@ -1,0 +1,40 @@
+{
+  "rules": {
+    "color-no-hex": true,
+    "color-named": "never",
+    "function-disallowed-list": [
+      "rgb",
+      "rgba",
+      "hsl",
+      "hsla"
+    ],
+    "declaration-property-value-allowed-list": {
+      "/^(color|background|background-color|border|border-(top|right|bottom|left|color|width|radius)|outline|outline-(color|width|offset)|box-shadow|margin|margin-(top|right|bottom|left|block|inline)|padding|padding-(top|right|bottom|left|block|inline)|gap|row-gap|column-gap|font|font-(family|size|weight)|line-height|letter-spacing|max-width|min-height|transition|transition-duration|animation-duration)$/": [
+        "/^var\\(--[a-z0-9-]+\\)$/",
+        "/^(calc|max|min)\\(.*var\\(--.*\\)$/",
+        "0",
+        "inherit",
+        "none",
+        "transparent",
+        "auto",
+        "currentColor",
+        "100%",
+        "normal",
+        "1",
+        "/^var\\(--[a-z0-9-]+\\) var\\(--[a-z0-9-]+\\)( var\\(--[a-z0-9-]+\\))*$/",
+        "/^var\\(--[a-z0-9-]+\\) solid var\\(--[a-z0-9-]+\\)$/"
+      ]
+    }
+  },
+  "overrides": [
+    {
+      "files": [
+        "src/renderer/styles/tokens.css"
+      ],
+      "rules": {
+        "color-no-hex": null,
+        "function-disallowed-list": null
+      }
+    }
+  ]
+}
