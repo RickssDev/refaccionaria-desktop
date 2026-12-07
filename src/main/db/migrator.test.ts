@@ -1,0 +1,154 @@
+import { copyFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { checksum, migrate, parseMigrations, bundledMigrations, type Migration } from './migrator'
+import { startDatabase } from './startup'
+import type { Logger } from '../logging/logger'
+
+const fixture = resolve(import.meta.dirname, '../../../test/fixtures/schema-1.sqlite')
+const silent: Logger = { level: 'error', debug() {}, info() {}, warn() {}, error() {} }
+
+let dir: string
+// En Windows un archivo abierto no se puede borrar: se cierran todas las bases al terminar cada test.
+const opened: DatabaseSync[] = []
+const open = (file: string, options?: ConstructorParameters<typeof DatabaseSync>[1]) => {
+  const db = options ? new DatabaseSync(file, options) : new DatabaseSync(file)
+  opened.push(db)
+  return db
+}
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), 'refaccionaria-db-'))
+})
+afterEach(() => {
+  for (const db of opened.splice(0)) {
+    try {
+      db.close()
+    } catch {
+      // ya estaba cerrada
+    }
+  }
+  rmSync(dir, { recursive: true, force: true })
+})
+
+const backupsDir = () => join(dir, 'backups')
+const backups = () => (existsSync(backupsDir()) ? readdirSync(backupsDir()) : [])
+const rows = (db: DatabaseSync, sql: string) => db.prepare(sql).all().map((r) => ({ ...r }))
+const pending: Migration = { version: 2, name: 'prueba', sql: 'CREATE TABLE prueba (id INTEGER PRIMARY KEY) STRICT;' }
+
+function fixtureCopy(): DatabaseSync {
+  const file = join(dir, 'refaccionaria.sqlite')
+  copyFileSync(fixture, file)
+  return open(file)
+}
+
+describe('parseMigrations', () => {
+  it('ordena por versión y toma el nombre del archivo', () => {
+    const list = parseMigrations({ '/migrations/0002-b.sql': 'B', '/migrations/0001-inicial.sql': 'A' })
+    expect(list.map((m) => [m.version, m.name, m.sql])).toEqual([
+      [1, 'inicial', 'A'],
+      [2, 'b', 'B']
+    ])
+  })
+
+  it('rechaza nombres que no siguen NNNN-nombre.sql y versiones repetidas', () => {
+    expect(() => parseMigrations({ '/migrations/inicial.sql': 'A' })).toThrow()
+    expect(() => parseMigrations({ '/migrations/0001-a.sql': 'A', '/migrations/0001-b.sql': 'B' })).toThrow()
+  })
+
+  it('incluye en el bundle la migración inicial de migrations/', () => {
+    expect(bundledMigrations().map((m) => m.version)).toEqual([1])
+  })
+})
+
+describe('migrate (P8)', () => {
+  it('sobre una base vacía aplica todo, registra checksums y no respalda (no hay datos)', async () => {
+    const db = open(join(dir, 'nueva.sqlite'))
+    const result = await migrate(db, bundledMigrations(), { backupsDir: backupsDir() })
+    expect(result).toMatchObject({ status: 'ok', schemaVersion: 1, applied: [1] })
+    const [m1] = bundledMigrations()
+    expect(rows(db, 'SELECT version, name, checksum FROM schema_migrations')).toEqual([
+      { version: 1, name: 'inicial', checksum: checksum(m1!.sql) }
+    ])
+    expect(backups()).toEqual([])
+    db.close()
+  })
+
+  it('sin migraciones pendientes no hace nada ni respalda', async () => {
+    const db = fixtureCopy()
+    const result = await migrate(db, bundledMigrations(), { backupsDir: backupsDir() })
+    expect(result).toEqual({ status: 'ok', schemaVersion: 1, applied: [] })
+    expect(backups()).toEqual([])
+    db.close()
+  })
+
+  it('con la base de la versión anterior respalda antes de migrar y conserva los datos (CA4)', async () => {
+    const db = fixtureCopy()
+    const before = rows(db, 'SELECT key, value FROM app_meta ORDER BY key')
+    expect(before.length).toBeGreaterThan(0)
+    const result = await migrate(db, [...bundledMigrations(), pending], { backupsDir: backupsDir(), now: new Date(2026, 11, 4, 10, 0, 0) })
+    expect(result).toMatchObject({ status: 'ok', schemaVersion: 2, applied: [2] })
+    expect(backups()).toEqual(['refaccionaria-20261204-100000-esquema-1.sqlite'])
+    const copy = open(join(backupsDir(), backups()[0]!))
+    expect(rows(copy, 'SELECT key, value FROM app_meta ORDER BY key')).toEqual(before)
+    expect(rows(copy, 'SELECT MAX(version) AS v FROM schema_migrations')).toEqual([{ v: 1 }])
+    copy.close()
+    expect(rows(db, 'SELECT key, value FROM app_meta ORDER BY key')).toEqual(before)
+    db.close()
+  })
+
+  it('si una migración falla a medio camino revierte todo lo suyo (CA5, TM9)', async () => {
+    const db = fixtureCopy()
+    const broken: Migration = { version: 2, name: 'rota', sql: 'CREATE TABLE a (x INTEGER); INSERT INTO app_meta (key, value) VALUES (\'k\', \'v\'); SELECT * FROM tabla_que_no_existe;' }
+    const result = await migrate(db, [...bundledMigrations(), broken], { backupsDir: backupsDir() })
+    expect(result).toMatchObject({ status: 'failed', reason: 'sql', version: 2, schemaVersion: 1 })
+    expect(rows(db, "SELECT name FROM sqlite_master WHERE name = 'a'")).toEqual([])
+    expect(rows(db, "SELECT key FROM app_meta WHERE key = 'k'")).toEqual([])
+    expect(rows(db, 'SELECT MAX(version) AS v FROM schema_migrations')).toEqual([{ v: 1 }])
+    expect(backups()).toHaveLength(1)
+    db.close()
+  })
+
+  it('si una migración ya aplicada cambió, no aplica nada ni toca la base (CA5, TM9)', async () => {
+    const db = fixtureCopy()
+    const [m1] = bundledMigrations()
+    const edited: Migration = { ...m1!, sql: `${m1!.sql}\n-- editada` }
+    const result = await migrate(db, [edited, pending], { backupsDir: backupsDir() })
+    expect(result).toMatchObject({ status: 'failed', reason: 'checksum', version: 1, schemaVersion: 1 })
+    expect(rows(db, "SELECT name FROM sqlite_master WHERE name = 'prueba'")).toEqual([])
+    expect(backups()).toEqual([])
+    db.close()
+  })
+})
+
+describe('startDatabase', () => {
+  it('crea la base en <userData>/data con las migraciones y queda lista (CA3)', async () => {
+    const { status, close } = await startDatabase({ userDataDir: dir, version: '0.1.0', logger: silent })
+    close()
+    expect(status).toEqual({ version: '0.1.0', schemaVersion: 1, state: 'ready' })
+    expect(existsSync(join(dir, 'data', 'refaccionaria.sqlite'))).toBe(true)
+  })
+
+  it('con una migración editada queda en migration-failed e indica la carpeta de respaldos (CA5)', async () => {
+    const first = await startDatabase({ userDataDir: dir, version: '0.1.0', logger: silent })
+    first.close()
+    const [m1] = bundledMigrations()
+    const { status, close } = await startDatabase({
+      userDataDir: dir,
+      version: '0.1.0',
+      logger: silent,
+      migrations: [{ ...m1!, sql: `${m1!.sql} ` }]
+    })
+    close()
+    expect(status).toEqual({ version: '0.1.0', schemaVersion: 1, state: 'migration-failed', backupDir: join(dir, 'backups') })
+  })
+
+  it('el fixture de la versión anterior coincide con la migración 0001 vigente', () => {
+    const db = open(fixture, { readOnly: true })
+    const [m1] = bundledMigrations()
+    expect(rows(db, 'SELECT checksum FROM schema_migrations WHERE version = 1')).toEqual([{ checksum: checksum(m1!.sql) }])
+    expect(readFileSync(fixture).byteLength).toBeGreaterThan(0)
+    db.close()
+  })
+})
