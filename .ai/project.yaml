@@ -9,7 +9,7 @@ stack:
   languages: [typescript]
   frontend: React + Vite (TSX) en el renderer de Electron
   backend: proceso main de Electron (Node 24) con IPC
-  database: SQLite local (better-sqlite3, por confirmar en spec 001)
+  database: SQLite local con el módulo integrado node:sqlite (ADR 0005)
   package_manager: pnpm
 packages: []
 constitution_version: 1.0.0
@@ -38,14 +38,14 @@ security:
   masvs_level: null
   sensitive_data: [personal, financial, credentials]
   tools:
-    secrets: { command: "gitleaks detect --no-banner", status: propuesta }
-    sast: { command: "semgrep scan --config p/typescript --config p/react --config p/nodejs --metrics=off --error", status: propuesta }
-    sca: { command: "pnpm audit --audit-level=high && osv-scanner scan source -r .", status: propuesta }
+    secrets: { command: "gitleaks detect --no-banner --redact", status: en-ci }
+    sast: { command: "semgrep scan --config p/typescript --config p/react --config p/nodejs --metrics=off --error", status: en-ci }
+    sca: { command: "pnpm audit --audit-level=high && osv-scanner scan source -r . (CI falla solo con severidad >= 7.0)", status: en-ci }
     containers: { command: null, status: no-aplica }   # no hay contenedores
     dast: { command: null, status: no-aplica }         # no hay servicio de red que escanear
   agent:
     min_package_age_days: 7
-    protected_paths: [electron-builder.yml]
+    protected_paths: [electron-builder.yml, .github/workflows/ci.yml]
 observability:
   log_level_prod: info
   correlation_header: null     # sin servidor: operation_id por operación IPC
@@ -89,4 +89,10 @@ template_hashes:
   review.md: b307b807a00f
   spec.md: e637a4225050
   tasks.md: 77ed236f954b
-verification: []               # proyecto base pendiente: lo crea la spec 001-proyecto-base
+verification:                  # spec 001, 2026-12-09
+  - { command: "pnpm install --frozen-lockfile", result: pass, note: "" }
+  - { command: "pnpm lint", result: pass, note: "ESLint + stylelint" }
+  - { command: "pnpm typecheck", result: pass, note: "" }
+  - { command: "pnpm test", result: pass, note: "91 tests" }
+  - { command: "pnpm test:e2e", result: pass, note: "11 e2e + 3 de la app empaquetada tras build:win" }
+  - { command: "pnpm build:win", result: pass, note: "instalador NSIS sin firma (RD4)" }

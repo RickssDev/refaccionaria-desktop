@@ -1,7 +1,7 @@
 ---
 id: 001
 slug: proyecto-base
-status: approved
+status: implemented
 created: 2026-12-04
 extends: []
 ---
@@ -26,19 +26,19 @@ correcciones quedan fuera y tienen destino en el roadmap.
 - Como responsable de la seguridad del equipo del cliente, quiero que la ventana de la app no pueda acceder al sistema ni a internet aunque se le inyecte contenido malicioso.
 
 ## Criterios de aceptación
-- [ ] CA1 · Dado una PC con Windows 10 u 11 de 64 bits sin conexión a internet, cuando se abre la app instalada, entonces en menos de 5 s se muestra la pantalla provisional con el nombre "Refaccionaria", el número de versión y el estado de la base ("Base lista · esquema N").
-- [ ] CA2 · Dado que toda conexión de red está bloqueada, cuando la app arranca y muestra la pantalla provisional, entonces no se registra ningún intento de conexión y la pantalla se ve completa, con la tipografía del sistema de diseño (no la de respaldo).
-- [ ] CA3 · Dado que no existe base de datos, cuando la app arranca por primera vez, entonces se crea en la carpeta de datos del usuario de Windows (nunca junto al programa instalado) con todas las migraciones aplicadas, y la pantalla muestra el esquema resultante.
-- [ ] CA4 · Dado una base de una versión anterior con datos y una migración pendiente, cuando la app arranca, entonces antes de aplicarla existe una copia de la base con fecha y versión de esquema en su nombre, y después de aplicarla los datos previos siguen intactos.
-- [ ] CA5 · Dado una migración pendiente que falla a medio camino, o una migración ya aplicada cuyo contenido cambió, cuando la app arranca, entonces la base queda exactamente como estaba, la app muestra en español que no pudo actualizar la información y en qué carpeta está el respaldo, y no permite operar.
-- [ ] CA6 · Dado que la app ya está abierta, cuando se intenta abrir otra vez, entonces no se abre una segunda ventana ni un segundo proceso con la base: se trae al frente la ventana existente.
-- [ ] CA7 · (abuso) Dado contenido de la ventana que intenta leer o escribir archivos, ejecutar programas o usar cualquier función del sistema que no esté en la lista cerrada de funciones expuestas, cuando lo ejecuta, entonces no tiene acceso; y la lista de funciones expuestas coincide exactamente con la documentada en el plan.
-- [ ] CA8 · (abuso) Dado contenido de la ventana que intenta navegar a otra dirección, abrir una ventana nueva, cargar un script, hoja de estilos, fuente o imagen remota, o evaluar código generado en tiempo de ejecución, cuando lo intenta, entonces se bloquea, la ventana sigue en la pantalla de la app y el intento queda en el log local.
-- [ ] CA9 · (abuso) Dado una llamada a una función expuesta con datos con forma o tipo inesperados, cuando llega al proceso principal, entonces se rechaza sin ejecutar nada, el error devuelto no revela rutas, consultas ni detalles internos, y el log local registra el rechazo con su identificador de operación.
-- [ ] CA10 · Dado una función expuesta registrada sin una regla de acceso por rol declarada, cuando se ejecutan las pruebas o arranca la app, entonces falla e indica qué función no tiene regla.
-- [ ] CA11 · Dado el instalador de entrega, cuando se instala en una PC con Windows 10/11 x64 y se usan los atajos o menús de herramientas de desarrollo, entonces no se abren; y al desinstalar, la carpeta de datos y sus respaldos se conservan.
-- [ ] CA12 · Dado el repositorio recién clonado en la PC del desarrollador, cuando se ejecutan los comandos de instalar, ejecutar en desarrollo, probar, revisar estilo, revisar tipos y generar el instalador, entonces cada uno termina sin errores y el último produce un instalador de Windows x64.
-- [ ] CA13 · Dado un cambio subido al repositorio remoto, cuando se ejecuta la verificación automática, entonces corre revisión de estilo, de tipos, pruebas, búsqueda de secretos, análisis estático y análisis de dependencias, y si cualquiera falla (p. ej. un secreto de prueba añadido o una dependencia con vulnerabilidad alta) la verificación queda en rojo.
+- [x] CA1 · Dado una PC con Windows 10 u 11 de 64 bits sin conexión a internet, cuando se abre la app instalada, entonces en menos de 5 s se muestra la pantalla provisional con el nombre "Refaccionaria", el número de versión y el estado de la base ("Base lista · esquema N").
+- [x] CA2 · Dado que toda conexión de red está bloqueada, cuando la app arranca y muestra la pantalla provisional, entonces no se registra ningún intento de conexión y la pantalla se ve completa, con la tipografía del sistema de diseño (no la de respaldo).
+- [x] CA3 · Dado que no existe base de datos, cuando la app arranca por primera vez, entonces se crea en la carpeta de datos del usuario de Windows (nunca junto al programa instalado) con todas las migraciones aplicadas, y la pantalla muestra el esquema resultante.
+- [x] CA4 · Dado una base de una versión anterior con datos y una migración pendiente, cuando la app arranca, entonces antes de aplicarla existe una copia de la base con fecha y versión de esquema en su nombre, y después de aplicarla los datos previos siguen intactos.
+- [x] CA5 · Dado una migración pendiente que falla a medio camino, o una migración ya aplicada cuyo contenido cambió, cuando la app arranca, entonces la base queda exactamente como estaba, la app muestra en español que no pudo actualizar la información y en qué carpeta está el respaldo, y no permite operar.
+- [x] CA6 · Dado que la app ya está abierta, cuando se intenta abrir otra vez, entonces no se abre una segunda ventana ni un segundo proceso con la base: se trae al frente la ventana existente.
+- [x] CA7 · (abuso) Dado contenido de la ventana que intenta leer o escribir archivos, ejecutar programas o usar cualquier función del sistema que no esté en la lista cerrada de funciones expuestas, cuando lo ejecuta, entonces no tiene acceso; y la lista de funciones expuestas coincide exactamente con la documentada en el plan.
+- [x] CA8 · (abuso) Dado contenido de la ventana que intenta navegar a otra dirección, abrir una ventana nueva, cargar un script, hoja de estilos, fuente o imagen remota, o evaluar código generado en tiempo de ejecución, cuando lo intenta, entonces se bloquea, la ventana sigue en la pantalla de la app y el intento queda en el log local.
+- [x] CA9 · (abuso) Dado una llamada a una función expuesta con datos con forma o tipo inesperados, cuando llega al proceso principal, entonces se rechaza sin ejecutar nada, el error devuelto no revela rutas, consultas ni detalles internos, y el log local registra el rechazo con su identificador de operación.
+- [x] CA10 · Dado una función expuesta registrada sin una regla de acceso por rol declarada, cuando se ejecutan las pruebas o arranca la app, entonces falla e indica qué función no tiene regla.
+- [x] CA11 · Dado el instalador de entrega, cuando se instala en una PC con Windows 10/11 x64 y se usan los atajos o menús de herramientas de desarrollo, entonces no se abren; y al desinstalar, la carpeta de datos y sus respaldos se conservan.
+- [x] CA12 · Dado el repositorio recién clonado en la PC del desarrollador, cuando se ejecutan los comandos de instalar, ejecutar en desarrollo, probar, revisar estilo, revisar tipos y generar el instalador, entonces cada uno termina sin errores y el último produce un instalador de Windows x64.
+- [x] CA13 · Dado un cambio subido al repositorio remoto, cuando se ejecuta la verificación automática, entonces corre revisión de estilo, de tipos, pruebas, búsqueda de secretos, análisis estático y análisis de dependencias, y si cualquiera falla (p. ej. un secreto de prueba añadido o una dependencia con vulnerabilidad alta) la verificación queda en rojo.
 
 ## Fuera de alcance
 - Usuarios, inicio de sesión y roles reales (spec del objetivo 2); aquí solo existe la obligación de declarar la regla de acceso de cada función (CA10).
@@ -137,3 +137,4 @@ Ninguna.
 |---|---|---|
 | 2026-12-04 | Creación | /specify |
 | 2026-12-04 | Aprobada (status: approved) | usuario |
+| 2026-12-09 | Implementada (status: implemented) | /implement 001: 13/13 CA con test en verde; CI 48373849937 |

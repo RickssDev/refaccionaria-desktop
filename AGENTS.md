@@ -13,12 +13,13 @@ TypeScript · Electron · React/Vite · SQLite local · pnpm · Vitest · tipo: 
 
 ## Comandos
 ```bash
-# TODO(init): los fija la spec 001-proyecto-base. Propuesta:
-pnpm install        # instalar
-pnpm dev            # app en modo desarrollo
-pnpm test           # tests (Vitest)
-pnpm lint && pnpm typecheck
-pnpm build:win      # instalador .exe
+pnpm install --frozen-lockfile   # instalar (pnpm 12, minimumReleaseAge 7 días)
+pnpm dev                         # app en modo desarrollo
+pnpm test                        # tests unitarios e integración (Vitest)
+pnpm test:e2e                    # compila y corre los e2e de Electron (Playwright)
+pnpm lint && pnpm typecheck      # ESLint + stylelint, tsc de main/preload y renderer
+pnpm build:win                   # instalador NSIS x64 en dist/ (carpeta de instalación fija)
+pnpm build:icon                  # regenera build/icon.png desde el monograma
 ```
 
 ## Flujo de trabajo
@@ -55,11 +56,16 @@ Nunca escribas secretos en el código, los logs ni los docs.
 ## Mapa del repositorio
 | Ruta | Contenido |
 |---|---|
-| `src/main/` | Proceso main: IPC, datos, respaldos, impresión (spec 001) |
-| `src/preload/` | API cerrada expuesta al renderer (spec 001) |
-| `src/renderer/` | Pantallas React (spec 001) |
-| `src/shared/` | Dominio y esquemas zod (spec 001) |
-| `migrations/` | Migraciones de SQLite (spec 001) |
+| `src/main/` | Proceso main: `index.ts` (arranque), `window/` (ventana endurecida, guardián de red), `ipc/` (registro y canales), `db/` (SQLite, respaldo, migrador), `logging/` |
+| `src/preload/` | API cerrada `window.api` expuesta al renderer (CommonJS) |
+| `src/renderer/` | Pantallas React, componentes y estilos con tokens (`styles/tokens.css`) |
+| `src/shared/` | Contrato renderer ↔ main: `ipc/channels.ts`, esquemas zod, roles y regla de acceso |
+| `migrations/` | Migraciones SQL `NNNN-nombre.sql` (se incluyen en el bundle del main) |
+| `test/` | Tests de repositorio (dependencias, lint, instalador) y fixtures |
+| `e2e/` | e2e de Electron con Playwright (app compilada y empaquetada) |
+| `build/`, `scripts/` | Ícono de la app y su script de generación |
+| `electron-builder.yml` | Configuración del instalador (ruta protegida) |
+| `.github/workflows/ci.yml` | CI: Windows + secretos, SAST y dependencias (ruta protegida) |
 | `docs/` | Constitución, arquitectura, specs, ADRs, diseño, seguridad |
 | `.ai/` | Configuración del flujo AI-DD y validador `aidd.py` |
 

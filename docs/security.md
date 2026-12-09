@@ -47,9 +47,9 @@ updated: 2026-12-03
 ## Herramientas
 | Tipo | Herramienta | Comando | Estado | Cuándo corre |
 |---|---|---|---|---|
-| Secretos | gitleaks | `gitleaks detect --no-banner` | propuesta | /implement, CI |
-| SAST | semgrep (reglas fijadas, sin métricas) | `semgrep scan --config p/typescript --config p/react --config p/nodejs --metrics=off --error` | propuesta | /implement (archivos tocados), /review |
-| SCA (dependencias) | pnpm audit + osv-scanner | `pnpm audit --audit-level=high && osv-scanner scan source -r .` | propuesta | /review, /release |
+| Secretos | gitleaks 8.30.1 | `gitleaks detect --no-banner --redact` | en-ci | /implement, CI |
+| SAST | semgrep (reglas fijadas, sin métricas) | `semgrep scan --config p/typescript --config p/react --config p/nodejs --metrics=off --error` | en-ci (semgrep 1.187.0) | /implement (archivos tocados), /review |
+| SCA (dependencias) | pnpm audit + osv-scanner 2.7.1 | `pnpm audit --audit-level=high && osv-scanner scan source -r .` (en CI falla solo con severidad ≥ 7.0, P19) | en-ci | /review, /release |
 | Contenedores / IaC | — | — | no-aplica | no hay contenedores |
 | DAST | — | — | no-aplica | no hay servicio de red |
 
@@ -95,6 +95,6 @@ Correcciones:
 Un XSS en el renderer con Electron mal configurado da acceso a archivos y procesos.
 
 Correcciones:
-- RS4.a `contextIsolation`, `sandbox`, sin `nodeIntegration` y preload con lista cerrada, con test (P11) — estado: pendiente
-- RS4.b CSP sin orígenes remotos ni `unsafe-eval`; navegación y `window.open` bloqueados — estado: pendiente
-- RS4.c DevTools deshabilitadas en builds de release — estado: pendiente
+- RS4.a `contextIsolation`, `sandbox`, sin `nodeIntegration` y preload con lista cerrada, con test (P11) — estado: mitigada (spec 001: `e2e/security.e2e.ts`)
+- RS4.b CSP sin orígenes remotos ni `unsafe-eval`; navegación y `window.open` bloqueados — estado: mitigada (spec 001: `e2e/security.e2e.ts`, `e2e/offline.e2e.ts`)
+- RS4.c DevTools deshabilitadas en builds de release — estado: mitigada (spec 001: `e2e/packaged.e2e.ts`, verificación manual de T046)
