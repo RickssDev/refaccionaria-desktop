@@ -1,19 +1,19 @@
 ---
-status: proposed
-updated: 2026-12-03
+status: accepted
+updated: 2026-12-09
 ---
 
 # Observabilidad y auditoría de Refaccionaria Escritorio
 
 Estado de cada capacidad: **presente** · **configurada** · **en uso**. Solo "en uso" cuenta como
-cubierta. Hoy no hay código: todo es **propuesto**.
+cubierta. Desde la spec 001 el log local y la correlación están en uso; la auditoría llega con el objetivo 2.
 
 ## Resumen
 | Capacidad | Herramienta | Estado | Evidencia |
 |---|---|---|---|
-| Logs de aplicación | archivo rotativo en `%APPDATA%/Refaccionaria/logs` | propuesta | — |
+| Logs de aplicación | archivo rotativo en `%APPDATA%/Refaccionaria/logs` | en uso | `src/main/logging/logger.ts`, `logger.test.ts` |
 | Agregación de logs | No aplica: sin red (P12) | — | — |
-| Correlación por petición | `operation_id` por operación IPC | propuesta | — |
+| Correlación por petición | `operation_id` por operación IPC | en uso | `src/main/ipc/registry.ts`, `registry.test.ts` |
 | Registro de auditoría | tabla `audit_events` solo anexada en SQLite | propuesta | — |
 | Métricas | No aplica: sin servidor | — | — |
 | Trazas distribuidas | No aplica | — | — |
@@ -22,9 +22,15 @@ cubierta. Hoy no hay código: todo es **propuesto**.
 ## Logs
 - Formato: JSON por línea; campos: `timestamp`, `level`, `operation_id`, `actor_id` (si hay sesión), `message`, `context`.
 - Nivel: desarrollo `debug` · release `info`.
-- Destino y retención: archivo local con rotación (TODO(init): tamaño y días; propuesta 5 archivos de 5 MB).
+- Destino y retención: `logs/app.log` con rotación por tamaño: 5 archivos de 5 MB (`app.log`, `app.1.log` … `app.4.log`).
 - Qué **nunca** se registra: contraseñas, salarios, nombres y teléfonos de clientes, contenido de
-  notas completas. El logger elimina claves de una lista negra.
+  notas completas. El logger reemplaza por `[redactado]` el valor de toda clave que contenga (sin
+  mayúsculas ni acentos) `password`, `contraseña`, `salario`, `sueldo`, `phone`, `teléfono`, `celular`,
+  `token`, `secret`, `customer`, `cliente`, `email` o `correo`, también en objetos anidados y listas.
+- Eventos actuales (spec 001): `app.start`, `app.second-instance`, `app.uncaught`, `app.unhandled`,
+  `window.created`, `db.backup.created`, `db.migration.applied`, `db.migration.failed`, `db.open.failed`,
+  `ipc.rejected`, `ipc.failed`, `ipc.handled` (debug), `navigation.blocked`, `window.blocked`,
+  `webview.blocked`, `network.blocked`, `permission.denied`. Las URL bloqueadas se registran solo con esquema y host.
 
 ## Correlación
 - No hay peticiones HTTP. Cada llamada IPC genera un `operation_id` que acompaña sus logs y su evento de auditoría.

@@ -1,6 +1,6 @@
 ---
-status: proposed
-updated: 2026-12-03
+status: accepted
+updated: 2026-12-09
 ---
 
 # Despliegue de Refaccionaria Escritorio
@@ -18,9 +18,12 @@ usuario, 2026-12-03). No hay servidor.
 | entrega | instalador `.exe` instalado en la PC del cliente | tag `vX.Y.Z` | **humana** | reales del cliente |
 
 ## Plataforma e infraestructura
-- Windows 10/11 x64. Empaquetador por decidir en la spec 001 (p. ej. electron-builder con NSIS);
-  configuración en `electron-builder.yml` (ruta protegida).
-- La base vive en `%APPDATA%/Refaccionaria/data.sqlite`; respaldos en `%APPDATA%/Refaccionaria/backups/`.
+- Windows 10/11 x64. electron-builder 26 con NSIS (ADR 0004); configuración en `electron-builder.yml` (ruta protegida).
+- Instalación por usuario en una **carpeta fija** `%LOCALAPPDATA%/Programs/Refaccionaria`, sin elegir ruta (T048): con
+  carpeta elegible, el desinstalador podía borrar una carpeta ajena (incidente del 2026-12-07).
+- Fuses de Electron: sin RunAsNode, sin `NODE_OPTIONS`, sin `--inspect`, solo `app.asar` con integridad verificada.
+- Desinstalar conserva los datos (`deleteAppDataOnUninstall: false`).
+- La base vive en `%APPDATA%/Refaccionaria/data/refaccionaria.sqlite`; respaldos en `%APPDATA%/Refaccionaria/backups/`; log en `%APPDATA%/Refaccionaria/logs/`.
 - Sin actualizador automático (P12): cada versión se instala a mano.
 
 ## Pipeline
@@ -28,25 +31,29 @@ usuario, 2026-12-03). No hay servidor.
 flowchart LR
   PR --> CI[validate + lint + test + build] --> RC[Instalador candidato] --> Prueba[Prueba de actualización] --> Aprob{Aprobación humana} --> Entrega
 ```
-CI en GitHub Actions (`.github/workflows/ai-dd.yml`, runner Windows para el build): se crea en
-la spec 001, cuando existan los comandos reales.
+CI en GitHub Actions (`.github/workflows/ci.yml`, ruta protegida) en cada push a `main` y cada PR:
+- `windows-latest`: `pnpm install --frozen-lockfile` → `lint` → `typecheck` → `test` → `test:e2e` → `build:win` → e2e de la app empaquetada.
+- `ubuntu-latest` en paralelo: gitleaks (secretos), semgrep (SAST), `pnpm audit --audit-level=high` y osv-scanner (falla solo con severidad ≥ 7.0, P19).
+- Acciones fijadas por SHA; binarios de gitleaks y osv-scanner verificados con su SHA-256.
 
 ## Cómo desplegar
 ```bash
-# TODO(init): comandos reales en la spec 001. Propuesta:
-pnpm build:win        # genera dist/Refaccionaria-Setup-X.Y.Z.exe
+pnpm install --frozen-lockfile
+pnpm lint && pnpm typecheck && pnpm test && pnpm test:e2e
+pnpm build:win        # genera dist/Refaccionaria Setup X.Y.Z.exe (sin firma: SmartScreen avisará, RD4)
 ```
 Después: copiar el instalador a la PC del taller (USB), cerrar la app, instalar y comprobar.
 
 ## Migraciones de base de datos
 - La app aplica las migraciones pendientes al arrancar, **después** de copiar la base a
-  `backups/AAAA-MM-DD-HHmm-vX.Y.Z.sqlite` (P7), dentro de una transacción (P8).
-- Si una migración falla, la transacción se revierte y la app avisa sin abrir la base a medio migrar.
+  `backups/refaccionaria-AAAAMMDD-HHmmss-esquema-N.sqlite` (P7), cada una en su transacción (P8).
+- Si una migración falla o una ya aplicada cambió (checksum), la base queda como estaba, se garantiza un
+  respaldo y la app muestra el error con la carpeta de respaldos y solo permite cerrar.
 
 ## Rollback
 1. Desinstalar la versión nueva e instalar el instalador de la versión anterior.
 2. Si la versión nueva migró la base, restaurar el respaldo previo desde la pantalla de respaldos
-   (o copiar el `.sqlite` del respaldo sobre `data.sqlite` con la app cerrada).
+   (o copiar el `.sqlite` del respaldo sobre `data/refaccionaria.sqlite` con la app cerrada).
 - Tiempo estimado: < 15 minutos en sitio.
 - Las ventas registradas entre la migración y el rollback se pierden si se restaura el respaldo:
   se anotan antes de restaurar.
@@ -73,7 +80,7 @@ Después: copiar el instalador a la PC del taller (USB), cerrar la app, instalar
 ### RD1 · Alta — Actualizar puede corromper o perder datos del cliente
 No hay servidor del que recuperar la base.
 Correcciones:
-- RD1.a Respaldo automático antes de migrar (P7) con test — estado: pendiente
+- RD1.a Respaldo automático antes de migrar (P7) con test — estado: mitigada (spec 001: `src/main/db/migrator.test.ts`)
 - RD1.b Pantalla de respaldo manual y restauración (a USB o carpeta elegida) — estado: pendiente
 - RD1.c Prueba de actualización desde la versión instalada antes de cada entrega — estado: pendiente
 
