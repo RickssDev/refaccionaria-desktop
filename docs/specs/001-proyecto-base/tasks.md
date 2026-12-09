@@ -138,6 +138,52 @@ autorizada por el usuario el 2026-12-04.
   - nota: osv-scanner falla por cualquier severidad: en CI se filtra su JSON y falla solo con ≥ 7.0 (P19), igual que `pnpm audit --audit-level=high`. Quedan 6 avisos medios/bajos de glob/minimatch (desarrollo)
   - nota: verificación manual OK 2026-12-09: PR #1 con un secreto falso → job de secretos en rojo; PR #2 sin el override de tar (7.5.24) → job de dependencias en rojo. Ambos cerrados y sus ramas borradas (autorizado por el usuario)
 
+## Correcciones de /review (ronda 1)
+- [ ] T052 Test: cada intento que corta la CSP queda en el log como `csp.blocked` con directiva, esquema y host (sin query): `<script src>`, `<link rel=stylesheet>`, `<img>` y fuente remotos, `fetch` externo y `eval` — `e2e/security.e2e.ts` — hecho cuando: falla hoy porque no hay entradas `csp.blocked` — cubre: CA8 — depende: T018
+  - nota: añadida por /review: R1
+- [ ] T053 Registrar en el main las violaciones de CSP que Chromium escribe en la consola de la ventana (`webContents.on('console-message')`, mensajes «Refused to …» con «Content Security Policy»), como `csp.blocked` con directiva, esquema y host, sin la URL completa — `src/main/window/csp-log.ts`, `src/main/window/create-main-window.ts` — hecho cuando: T052 pasa y `pnpm lint` limpio — cubre: CA8 — depende: T052
+  - nota: añadida por /review: R1. Sin canal IPC nuevo: el contrato (`CHANNELS`, `window.api`) no cambia
+- [ ] T054 Test: navegar a otro archivo local (`location.href = 'file:///C:/Windows/win.ini'`) se bloquea, la ventana sigue en la app con «Base lista · esquema 1» y el log tiene `navigation.blocked` con esquema `file` — `e2e/security.e2e.ts` — hecho cuando: falla hoy porque la navegación a `file://` se permite — cubre: CA7, CA8 — depende: T052
+  - nota: añadida por /review: R2
+- [ ] T055 Permitir navegar solo a la URL de `renderer/index.html` (comparada con `pathToFileURL`, sin hash ni query) y limitar las peticiones `file:` del guardián de red a la carpeta del renderer empaquetado — `src/main/window/create-main-window.ts`, `src/main/window/network-guard.ts` — hecho cuando: T054 pasa y los e2e de arranque, offline y seguridad siguen en verde — cubre: CA7, CA8 — depende: T054
+  - nota: añadida por /review: R2. Cierra el hueco de RS4.b
+- [ ] T056 Test: si `app:get-status` responde `{ ok: false, error: { code: 'INTERNAL', operationId } }`, la pantalla muestra una alerta «No se pudo iniciar Refaccionaria» con el código de operación en mono y «Cerrar Refaccionaria» (Esc, con foco), y axe sin violaciones serias — `e2e/startup.e2e.ts` — hecho cuando: falla hoy porque la pantalla se queda en «Preparando la información…» — cubre: CA1, CA5 — depende: T016
+  - nota: añadida por /review: R3
+- [ ] T057 Manejar `ok: false` y el rechazo de `getStatus` con el estado de error de T056 (texto: «No se pudo iniciar Refaccionaria» · «Cierra el programa y vuelve a abrirlo. Si se repite, comunícate con soporte.» · «Código: <operationId>»), y añadir ese estado a `design.md` (Pantallas, decisión `refinado`) — `src/renderer/startup/startup-screen.tsx`, `docs/specs/001-proyecto-base/design.md` — hecho cuando: T056 pasa · verificación manual: captura del estado a 1366×768 contra design.md — cubre: CA1, CA5 — depende: T056
+  - nota: añadida por /review: R3
+- [ ] T058 Test: con dos migraciones pendientes sobre el fixture de esquema 1, si falla la segunda la primera tampoco queda aplicada (sin su tabla, `schema_migrations` en 1) y el resultado es `failed` con el respaldo hecho — `src/main/db/migrator.test.ts` — hecho cuando: falla hoy porque la primera queda confirmada — cubre: CA5 — depende: T013
+  - nota: añadida por /review: R4
+- [ ] T059 Aplicar todas las migraciones pendientes en una sola transacción (`BEGIN IMMEDIATE` … `COMMIT`, `ROLLBACK` ante cualquier fallo) — `src/main/db/migrator.ts` — hecho cuando: T058 y el resto de `migrator.test.ts` pasan — cubre: CA5 — depende: T058
+  - nota: añadida por /review: R4. Ajusta la decisión del plan «una transacción por migración» para cumplir CA5 con varias pendientes
+- [ ] T060 Tests: (a) `startDatabase` con un archivo llamado `backups` en la carpeta de datos (el respaldo no se puede crear) y una migración editada devuelve `migration-failed` **sin** `backupDir`; (b) e2e del mismo caso: la alerta dice «No se pudo crear un respaldo» y no muestra «Hay un respaldo en» — `src/main/db/migrator.test.ts`, `e2e/startup.e2e.ts` — hecho cuando: ambos fallan hoy porque se promete un respaldo que no existe — cubre: CA5 — depende: T059, T056
+  - nota: añadida por /review: R5
+- [ ] T061 `backupDir` solo cuando existe un respaldo (también en los fallos al abrir la base y en las excepciones de `migrate`); en la pantalla, sin `backupDir`: «No se pudo crear un respaldo. No uses el programa y comunícate con soporte.» (añadido a design.md, decisión `refinado`) — `src/main/db/startup.ts`, `src/renderer/startup/startup-screen.tsx`, `docs/specs/001-proyecto-base/design.md` — hecho cuando: T060 pasa — cubre: CA5 — depende: T060, T057
+  - nota: añadida por /review: R5
+- [ ] T062 Test: `bootstrap` con un registro de canales que lanza registra `app.fatal` con el mensaje del error (incluye el nombre del canal) y llama a `exit(1)`; con todo correcto crea la ventana — `src/main/bootstrap.test.ts`, `src/main/bootstrap.ts (esqueleto)` — hecho cuando: falla por «sin implementar» — cubre: CA10 — depende: T039
+  - nota: añadida por /review: R6
+- [ ] T063 Extraer el arranque de `index.ts` a `bootstrap(deps)` con dependencias inyectables (logger, datos, registro, ventana, exit); `index.ts` lo llama con Electron real y `app.exit` — `src/main/bootstrap.ts`, `src/main/index.ts` — hecho cuando: T062 pasa y los e2e de arranque e instancia única siguen en verde — cubre: CA10 — depende: T062
+  - nota: añadida por /review: R6. El mensaje de error no es dato sensible (nombres de canal)
+- [ ] T064 Tests: (a) el logger no lanza si la rotación falla (`app.1.log` es una carpeta); (b) con un logger que lanza, el registro IPC sigue respondiendo `{ ok: false, error: { code, operationId } }` sin mensaje — `src/main/logging/logger.test.ts`, `src/main/ipc/registry.test.ts` — hecho cuando: ambos fallan hoy — cubre: CA9 — depende: T031, T035
+  - nota: añadida por /review: R7
+- [ ] T065 Envolver todo `write` del logger (tamaño, rotación y escritura) en `try`, y el listener del registro en un `try` externo que devuelva `INTERNAL` — `src/main/logging/logger.ts`, `src/main/ipc/registry.ts` — hecho cuando: T064 pasa — cubre: CA9 — depende: T064
+  - nota: añadida por /review: R7
+- [ ] T066 Test: la región `role=status` existe desde el primer render, es el mismo nodo en «preparando» y en «lista» (marcado con un script de inicio), no tiene `aria-busy` cuando está lista, y la región `role=alert` existe vacía antes de recibir el error — `e2e/startup.e2e.ts` — hecho cuando: falla hoy porque las regiones se montan con su texto — cubre: CA1, CA5 — depende: T056
+  - nota: añadida por /review: R8
+- [ ] T067 Montar una región `status` (`aria-live=polite`, `aria-atomic`) y una `alert` desde el inicio y cambiar solo su contenido; `aria-busy` en el contenedor de la hoja, no en la región — `src/renderer/components/notice.tsx`, `src/renderer/startup/startup-screen.tsx` — hecho cuando: T066 y los e2e de arranque pasan; axe sin violaciones serias · verificación manual: los tres estados se ven igual que en las capturas aprobadas — cubre: CA1, CA5 — depende: T066, T061
+  - nota: añadida por /review: R8
+- [ ] T068 Test: stylelint rechaza fuera de `tokens.css` `width: 10px`, `transform: translateY(1px)`, `margin: calc(4px + var(--space-1))` y `box-shadow: 0 1px 2px var(--color-rule)` — `test/repo/lint-rules.test.ts` — hecho cuando: falla hoy porque esos valores pasan — depende: T011
+  - nota: añadida por /review: R9
+- [ ] T069 Añadir el token `--press-offset: 1px` (botón activo «baja 1 px») a `system.md` y `tokens.css`, y usarlo en `.button:active` — `docs/design/system.md`, `src/renderer/styles/tokens.css`, `src/renderer/styles/base.css` — hecho cuando: `base.css` no tiene ningún número con unidad — depende: T068
+  - nota: añadida por /review: R9
+- [ ] T070 Prohibir unidades literales (`unit-disallowed-list`: px, rem, em, ms, s, vh, vw, deg) en todo el CSS salvo `tokens.css` — `.stylelintrc.json` — hecho cuando: T068 pasa y `pnpm lint` limpio — depende: T069
+  - nota: añadida por /review: R9
+- [ ] T071 Test: cada override de `pnpm-workspace.yaml` y cada acción `uses:` de `.github/workflows/ci.yml` (con su SHA) figuran en ADR 0006 — `test/repo/dependencies.test.ts` — hecho cuando: falla hoy porque ADR 0006 no existe — depende: T010
+  - nota: añadida por /review: R10
+- [ ] T072 Crear ADR 0006 «Override de tar y acciones del CI» (`tar` 8.0.2 con EX1; las 6 acciones con versión, SHA, licencia y repositorio; gitleaks, osv-scanner y semgrep con su verificación) — `docs/adr/0006-override-y-acciones-ci.md` — hecho cuando: T071 pasa — depende: T071
+  - nota: añadida por /review: R10. Un ADR aceptado no se edita (ADR 0001): por eso es uno nuevo y no una modificación de ADR 0004
+- [ ] T073 Crear el motor de ESLint una sola vez en `beforeAll` con timeout de 30 s en `lint-rules.test.ts` — `test/repo/lint-rules.test.ts` — hecho cuando: `pnpm test` pasa 5 veces seguidas con `playwright test` corriendo en paralelo — depende: T068
+  - nota: añadida por /review: R11
+
 ## Integración y documentación
 - [x] T050 Actualizar los comandos reales (quitar `TODO(init)`) y el mapa del repositorio (**ruta protegida `AGENTS.md`, autorizada 2026-12-04**); `stack.database: SQLite integrado de Node (node:sqlite)`, `security.tools.*.status: en-uso`, `verification` con los comandos — `AGENTS.md`, `.ai/project.yaml` — hecho cuando: `python .ai/bin/aidd.py validate` sin errores y los comandos de `AGENTS.md` funcionan tal cual — cubre: CA12 — depende: T047
   - nota: `AGENTS.md` (ruta protegida, autorizada 2026-12-04): comandos reales y mapa del repositorio. `.ai/project.yaml`: `stack.database` = node:sqlite, herramientas en `en-ci`, `.github/workflows/ci.yml` añadido a rutas protegidas, `verification` con los comandos
@@ -147,7 +193,7 @@ autorizada por el usuario el 2026-12-04.
   - nota: Módulos con rutas reales, Datos (node:sqlite, ubicaciones, schema_migrations), Contrato entre capas y tabla de auditoría de la plantilla rellenada; añadida la fila de la carpeta de instalación (T048). Arquitectura pasa a `accepted`
 - [x] T091 Actualizar `docs/deployment.md` y `docs/observability.md` si cambiaron variables, entornos, pasos de deploy, logs, eventos de auditoría o métricas — log local y `operation_id` → `en uso`; eventos de log del plan; comando `pnpm build:win` y `publish: null` en despliegue
   - nota: deployment.md: plataforma real (NSIS, carpeta fija, fuses), rutas de datos, pipeline `ci.yml`, comandos, formato de respaldo; RD1.a → mitigada. observability.md: log y `operation_id` en uso, retención 5 × 5 MB, lista de claves redactadas y de eventos. El estado de las herramientas de CI se actualiza en T050/T051 tras el primer run
-- [x] T092 Marcar spec como `implemented`
+- [ ] T092 Marcar spec como `implemented`
   - nota: spec en `implemented`; los 13 CA marcados con su test en verde (local y CI 48373849937)
 
 ## Despliegue (lo ejecuta `/release`)
@@ -161,16 +207,16 @@ autorizada por el usuario el 2026-12-04.
 ## Cobertura
 | Criterio | Tarea(s) de test | Tarea(s) de implementación |
 |---|---|---|
-| CA1 | T016 | T034, T036, T039, T043, T044, T046 |
+| CA1 | T016, T056, T066 | T034, T036, T039, T043, T044, T046, T057, T067 |
 | CA2 | T017 | T038, T041, T042, T044 |
 | CA3 | T013, T016 | T032, T033 |
 | CA4 | T013 | T032, T033 |
-| CA5 | T013, T016 | T033, T034, T036, T043, T044 |
+| CA5 | T013, T016, T056, T058, T060, T066 | T033, T034, T036, T043, T044, T057, T059, T061, T067 |
 | CA6 | T019 | T039 |
-| CA7 | T018 | T030, T037, T040 |
-| CA8 | T018 | T037, T038, T041 |
-| CA9 | T012, T014 | T031, T035 |
-| CA10 | T014 | T030, T035 |
+| CA7 | T018, T054 | T030, T037, T040, T055 |
+| CA8 | T018, T052, T054 | T037, T038, T041, T053, T055 |
+| CA9 | T012, T014, T064 | T031, T035, T065 |
+| CA10 | T014, T062 | T030, T035, T063 |
 | CA11 | T015, T020, T048 | T037, T046, T048 |
 | CA12 | T010, T011 | T002, T004, T005, T006, T045, T046, T047, T050 |
 | CA13 | T047 (verificación manual con ramas desechables) | T047 |
@@ -178,41 +224,45 @@ autorizada por el usuario el 2026-12-04.
 | Amenaza (TM#) | Tarea(s) de control | Tarea(s) de test |
 |---|---|---|
 | TM1 | T037, T040 | T018 |
-| TM2 | T037 | T018 |
-| TM3 | T038, T041 | T017, T018 |
+| TM2 | T037, T055 | T018, T054 |
+| TM3 | T038, T041, T053, T055 | T017, T018, T052 |
 | TM4 | T035 | T014 |
-| TM5 | T035 | T014 |
-| TM6 | T035 | T014 |
+| TM5 | T035, T065 | T014, T064 |
+| TM6 | T035, T063 | T014, T062 |
 | TM7 | T037, T046 | T015, T020 |
 | TM8 | T046 | T015 |
-| TM9 | T033 | T013 |
+| TM9 | T033, T059, T061 | T013, T058, T060 |
 | TM10 | T039 | T019 |
-| TM11 | T031 | T012 |
-| TM12 | T002, T008, T047 | T010 |
+| TM11 | T031, T065 | T012, T064 |
+| TM12 | T002, T008, T047, T072 | T010, T071 |
 
 | Cambio del plan (módulo) | Tarea(s) |
 |---|---|
 | Raíz (package.json, pnpm, tsconfig, configs, .gitattributes) | T002, T008, T003, T004, T005, T006, T007 |
 | electron-builder.yml | T046, T048 |
 | .github/workflows/ci.yml | T047 |
-| src/main/index.ts | T039 |
-| src/main/window/create-main-window.ts | T037 |
-| src/main/window/network-guard.ts | T038 |
-| src/main/ipc/registry.ts | T035 |
+| src/main/index.ts | T039, T063 |
+| src/main/bootstrap.ts (añadido por /review R6) | T062, T063 |
+| src/main/window/create-main-window.ts | T037, T053, T055 |
+| src/main/window/csp-log.ts (añadido por /review R1) | T053 |
+| src/main/window/network-guard.ts | T038, T055 |
+| src/main/ipc/registry.ts | T035, T065 |
 | src/main/ipc/channels/app.ts | T036 |
 | src/main/db/connection.ts, backup.ts | T032 |
-| src/main/db/migrator.ts | T033 |
-| src/main/db/startup.ts | T034 |
-| src/main/logging/logger.ts | T031 |
+| src/main/db/migrator.ts | T033, T059 |
+| src/main/db/startup.ts | T034, T061 |
+| src/main/logging/logger.ts | T031, T065 |
 | src/preload/index.ts | T040 |
 | src/shared/ipc, schemas, access | T030 |
 | src/renderer/index.html, main.tsx | T041 |
-| src/renderer/styles | T042 |
-| src/renderer/startup, components | T043, T044 |
+| src/renderer/styles | T042, T069 |
+| src/renderer/startup, components | T043, T044, T057, T061, T067 |
 | migrations/0001-inicial.sql | T033 |
 | build/icon.png, scripts/build-icon.mjs | T045 |
-| test/fixtures, test/repo | T010, T011, T013, T015 |
-| docs/design/system.md, system.html | T001 |
+| test/fixtures, test/repo | T010, T011, T013, T015, T068, T071, T073 |
+| docs/design/system.md, system.html | T001, T069 |
+| .stylelintrc.json | T006, T070 |
+| docs/adr/0006 (añadido por /review R10) | T072 |
 
 | Requisito no funcional | Tarea(s) de test o verificación manual (T095) |
 |---|---|

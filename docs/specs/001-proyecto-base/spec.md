@@ -1,7 +1,7 @@
 ---
 id: 001
 slug: proyecto-base
-status: implemented
+status: approved
 created: 2026-12-04
 extends: []
 ---
@@ -137,4 +137,5 @@ Ninguna.
 |---|---|---|
 | 2026-12-04 | Creación | /specify |
 | 2026-12-04 | Aprobada (status: approved) | usuario |
+| 2026-12-09 | Vuelve a approved: /review ronda 1 pide cambios (R1–R11) | /review 001 |
 | 2026-12-09 | Implementada (status: implemented) | /implement 001: 13/13 CA con test en verde; CI 48373849937 |
