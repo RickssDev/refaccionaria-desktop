@@ -13,3 +13,5 @@ out/
 test-results/
 playwright-report/
 coverage/
+# Fixture de la base de una versión anterior (P8): sí va en el repo.
+!test/fixtures/*.sqlite
