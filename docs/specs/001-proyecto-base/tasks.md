@@ -194,9 +194,11 @@ autorizada por el usuario el 2026-12-04.
 - [x] T070 Prohibir unidades literales (`unit-disallowed-list`: px, rem, em, ms, s, vh, vw, deg) en todo el CSS salvo `tokens.css` — `.stylelintrc.json` — hecho cuando: T068 pasa y `pnpm lint` limpio — depende: T069
   - nota: `fonts.css` solo tiene `@import`; `pnpm lint` limpio
   - nota: añadida por /review: R9
-- [ ] T071 Test: cada override de `pnpm-workspace.yaml` y cada acción `uses:` de `.github/workflows/ci.yml` (con su SHA) figuran en ADR 0006 — `test/repo/dependencies.test.ts` — hecho cuando: falla hoy porque ADR 0006 no existe — depende: T010
+- [x] T071 Test: cada override de `pnpm-workspace.yaml` y cada acción `uses:` de `.github/workflows/ci.yml` (con su SHA) figuran en ADR 0006 — `test/repo/dependencies.test.ts` — hecho cuando: falla hoy porque ADR 0006 no existe — depende: T010
+  - nota: 7 casos fallaron por la razón esperada (ADR 0006 no existe); comprobado cambiando un SHA en el ADR: falla
   - nota: añadida por /review: R10
-- [ ] T072 Crear ADR 0006 «Override de tar y acciones del CI» (`tar` 8.0.2 con EX1; las 6 acciones con versión, SHA, licencia y repositorio; gitleaks, osv-scanner y semgrep con su verificación) — `docs/adr/0006-override-y-acciones-ci.md` — hecho cuando: T071 pasa — depende: T071
+- [x] T072 Crear ADR 0006 «Override de tar y acciones del CI» (`tar` 8.0.2 con EX1; las 6 acciones con versión, SHA, licencia y repositorio; gitleaks, osv-scanner y semgrep con su verificación) — `docs/adr/0006-override-y-acciones-ci.md` — hecho cuando: T071 pasa — depende: T071
+  - nota: SHA, fecha y licencia de cada acción comprobados con la API de GitHub el 2026-12-09 (el SHA coincide con la etiqueta); fechas de release de gitleaks, osv-scanner y semgrep también
   - nota: añadida por /review: R10. Un ADR aceptado no se edita (ADR 0001): por eso es uno nuevo y no una modificación de ADR 0004
 - [x] T073 Crear el motor de ESLint una sola vez en `beforeAll` con timeout de 30 s en `lint-rules.test.ts` — `test/repo/lint-rules.test.ts` — hecho cuando: `pnpm test` pasa 5 veces seguidas con `playwright test` corriendo en paralelo — depende: T068
   - nota: el `beforeAll` hace una pasada vacía para cargar configuración y plugins; `pnpm test` 5/5 en verde con `playwright test` en paralelo. El commit de T068–T070 (de10a11) entró con este timeout en rojo; queda corregido aquí
