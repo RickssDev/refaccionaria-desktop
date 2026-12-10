@@ -7,14 +7,27 @@ import { Notice } from '../components/notice'
 import { Sheet } from '../components/sheet'
 
 /** Pantalla provisional de la spec 001 (docs/specs/001-proyecto-base/design.md): preparando, lista o error. */
+/** Fallo al pedir el estado: el main respondió un error (con su código) o la llamada se rechazó. */
+interface StartFailure {
+  operationId: string | undefined
+}
+
 export function StartupScreen({ api }: { api: Api }) {
   const [status, setStatus] = useState<AppStatus | null>(null)
+  const [failure, setFailure] = useState<StartFailure | null>(null)
 
   useEffect(() => {
     let active = true
-    void api.getStatus().then((result) => {
-      if (active && result.ok) setStatus(result.data)
-    })
+    api.getStatus().then(
+      (result) => {
+        if (!active) return
+        if (result.ok) setStatus(result.data)
+        else setFailure({ operationId: result.error.operationId })
+      },
+      () => {
+        if (active) setFailure({ operationId: undefined })
+      }
+    )
     return () => {
       active = false
     }
@@ -37,7 +50,8 @@ export function StartupScreen({ api }: { api: Api }) {
           </>
         }
       >
-        {status === null && <Notice tone="info">Preparando la información…</Notice>}
+        {status === null && failure === null && <Notice tone="info">Preparando la información…</Notice>}
+        {failure && <StartFailed operationId={failure.operationId} onClose={() => void api.quit()} />}
         {status?.state === 'ready' && (
           <Notice tone="success">
             Base lista · esquema <span className="mono">{status.schemaVersion}</span>
@@ -49,8 +63,8 @@ export function StartupScreen({ api }: { api: Api }) {
   )
 }
 
-/** CA5: la base no cambió, dónde está el respaldo y una sola acción: cerrar (Esc). */
-function UpdateFailed({ backupDir, onClose }: { backupDir: string | undefined; onClose: () => void }) {
+/** Foco inicial en «Cerrar Refaccionaria» y `Esc` cierra (design.md → Accesibilidad). */
+function useCloseWithEscape(onClose: () => void) {
   const closeButton = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
@@ -61,6 +75,30 @@ function UpdateFailed({ backupDir, onClose }: { backupDir: string | undefined; o
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
+  return closeButton
+}
+
+/** El main no pudo dar el estado: no se puede operar; se muestra el código para soporte. */
+function StartFailed({ operationId, onClose }: { operationId: string | undefined; onClose: () => void }) {
+  const closeButton = useCloseWithEscape(onClose)
+  return (
+    <Notice tone="error" title="No se pudo iniciar Refaccionaria">
+      <p>Cierra el programa y vuelve a abrirlo. Si se repite, comunícate con soporte.</p>
+      {operationId && (
+        <p>
+          Código: <span className="mono">{operationId}</span>
+        </p>
+      )}
+      <Button ref={closeButton} shortcut="Esc" onClick={onClose}>
+        Cerrar Refaccionaria
+      </Button>
+    </Notice>
+  )
+}
+
+/** CA5: la base no cambió, dónde está el respaldo y una sola acción: cerrar (Esc). */
+function UpdateFailed({ backupDir, onClose }: { backupDir: string | undefined; onClose: () => void }) {
+  const closeButton = useCloseWithEscape(onClose)
 
   return (
     <Notice tone="error" title="No se pudo actualizar la información">

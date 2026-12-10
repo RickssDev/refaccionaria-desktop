@@ -69,6 +69,44 @@ test('estado "preparando" accesible mientras la base no responde', async ({}, te
   await testInfo.attach('preparando-1366x768', { body: await window.screenshot(), contentType: 'image/png' })
 })
 
+for (const { name, handler } of [
+  { name: 'responde INTERNAL', handler: 'ok-false' },
+  { name: 'la llamada se rechaza', handler: 'reject' }
+] as const) {
+  test(`si app:get-status ${name} muestra "No se pudo iniciar" con el código y Esc cierra (CA1, CA5)`, async ({}, testInfo) => {
+    launched = await launchApp()
+    const { window, app } = launched
+    await expect(window.getByRole('status')).toHaveText('Base lista · esquema 1')
+    await app.evaluate(({ ipcMain }, mode) => {
+      ipcMain.removeHandler('app:get-status')
+      ipcMain.handle('app:get-status', () => {
+        if (mode === 'reject') throw new Error('fallo')
+        return { ok: false, error: { code: 'INTERNAL', operationId: 'op-7f3a9c' } }
+      })
+    }, handler)
+    await window.reload()
+    const alert = window.getByRole('alert')
+    await expect(alert).toContainText('No se pudo iniciar Refaccionaria')
+    await expect(alert).toContainText('Cierra el programa y vuelve a abrirlo. Si se repite, comunícate con soporte.')
+    if (handler === 'ok-false') {
+      await expect(alert).toContainText('Código: op-7f3a9c')
+      await expect(alert.locator('.mono', { hasText: 'op-7f3a9c' })).toBeVisible()
+    }
+    await expect(window.getByText('Preparando la información…')).toHaveCount(0)
+    const close = window.getByRole('button', { name: /Cerrar Refaccionaria/ })
+    await expect(close).toBeFocused()
+    await expect(close.locator('kbd')).toHaveText('Esc')
+    expect(await seriousA11yViolations(window)).toEqual([])
+    await resizeTo(launched, sizes[0]!)
+    await expectVisibleWithoutScroll(window, ['No se pudo iniciar Refaccionaria', 'Cerrar Refaccionaria'])
+    await testInfo.attach(`fallo-inicio-${handler}-1366x768`, { body: await window.screenshot(), contentType: 'image/png' })
+
+    const closed = app.waitForEvent('close')
+    await window.keyboard.press('Escape').catch(() => undefined)
+    await closed
+  })
+}
+
 test('si la actualización falla muestra el error, la carpeta de respaldos y Esc cierra (CA5)', async ({}, testInfo) => {
   const userDataDir = makeUserDataDir()
   const first = await launchApp({ userDataDir, keepData: true })

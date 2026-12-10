@@ -9,7 +9,7 @@ accepted: none
 score: 0
 system_version: 1.0.0
 created: 2026-12-04
-updated: 2026-12-04
+updated: 2026-12-09
 ---
 
 # Diseño · 001 Proyecto base
@@ -59,6 +59,7 @@ Contenido de la hoja, de arriba abajo:
 |---|---|---|---|---|
 | Arranque · preparando | 1366×768 | 1920×1080 | Aviso informativo `aria-busy`: "Preparando la información…" | CA1 |
 | Arranque · lista | 1366×768 | 1920×1080 | Aviso de éxito (`role="status"`, `--color-success` con texto): "Base lista · esquema **N**" (N en mono) | CA1, CA3, CA4 |
+| Arranque · no se pudo iniciar | 1366×768 | 1920×1080 | Aviso de error (`role="alert"`) cuando el estado no llega (error del main o llamada rechazada): título "No se pudo iniciar Refaccionaria"; texto "Cierra el programa y vuelve a abrirlo. Si se repite, comunícate con soporte."; "Código: **<operationId>**" (en `--font-mono`; se omite si no hay código). Botón primario **"Cerrar Refaccionaria"** con `<kbd>Esc</kbd>` y foco inicial | CA1, CA5 |
 | Arranque · error de actualización | 1366×768 | 1920×1080 | Aviso de error (`role="alert"`): título "No se pudo actualizar la información"; texto "Tus datos no se modificaron. Hay un respaldo en:" + ruta de la carpeta en `--font-mono` con corte de línea permitido; "Comunícate con soporte antes de volver a abrir el programa." Botón primario **"Cerrar Refaccionaria"** con atajo visible `<kbd>Esc</kbd>` | CA5 |
 
 En 1920×1080 la hoja conserva su ancho (`--measure`); no crece.
@@ -84,7 +85,7 @@ Ninguno. Solo la respuesta del botón (`--duration-fast`); 0 con movimiento redu
 - **Contraste y foco:** solo tokens del sistema con contraste declarado; anillo de foco de 3 px.
 - **Encabezados y estructura:** un `h1` ("Refaccionaria"); el estado es una región viva
   (`status` o `alert`) para lectores de pantalla.
-- **Teclado:** en estado de error el foco inicia en "Cerrar Refaccionaria" y `Esc` cierra; en los
+- **Teclado:** en estado de error el foco inicia en "Cerrar Refaccionaria" y `Esc` cierra (en los dos estados de error); en los
   demás estados no hay elementos enfocables.
 - **Decorativos ocultos:** el monograma lleva `aria-hidden="true"`; el nombre está en texto.
 - **Idioma:** `lang="es-MX"`.
@@ -99,3 +100,4 @@ Ninguno. Solo la respuesta del botón (`--duration-fast`); 0 con movimiento redu
 | 2026-12-04 | supuesto | Tamaños de medición | 1366×768 y 1920×1080 (anchos de `design.widths` con su alto habitual) | /design-spec |
 | 2026-12-04 | supuesto | Acción en el estado de error | Solo "Cerrar Refaccionaria" (`Esc`); la spec pide no permitir operar | /design-spec · spec CA5 |
 | 2026-12-04 | supuesto | Ícono de la app | `icon.ico` desde el monograma provisional hasta que haya logo | /design-spec · docs/design/brief.md |
+| 2026-12-09 | refinado | ¿Qué ve el usuario si el estado no llega (review R3)? | Estado «No se pudo iniciar Refaccionaria» con el código de operación y «Cerrar Refaccionaria» (`Esc`), con los mismos componentes que el error de actualización | /review R3 · usuario |
