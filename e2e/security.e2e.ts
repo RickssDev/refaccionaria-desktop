@@ -114,3 +114,47 @@ test('el guardián de red cancela peticiones externas que no pasan por la CSP y 
   expect(JSON.stringify(logged('network.blocked'))).toContain('example.com')
   expect(JSON.stringify(logged('network.blocked'))).not.toContain('secreto')
 })
+
+test('cada intento que corta la CSP queda en el log como csp.blocked, sin ruta ni query (CA8, TM3)', async () => {
+  const { window } = launched!
+  await window.evaluate(async () => {
+    const load = (el: HTMLElement) =>
+      new Promise<void>((resolve) => {
+        el.addEventListener('load', () => resolve())
+        el.addEventListener('error', () => resolve())
+        document.head.append(el)
+      })
+    const script = document.createElement('script')
+    script.src = 'https://scripts.example.com/x.js?q=secreto'
+    const link = document.createElement('link')
+    link.rel = 'stylesheet'
+    link.href = 'https://styles.example.com/x.css?q=secreto'
+    const img = document.createElement('img')
+    img.src = 'https://images.example.com/x.png?q=secreto'
+    await Promise.all([load(script), load(link), load(img)])
+    await new FontFace('remota', 'url(https://fonts.example.com/x.woff2?q=secreto)').load().catch(() => undefined)
+    await fetch('https://api.example.com/?q=secreto').catch(() => undefined)
+    try {
+      // eslint-disable-next-line no-eval -- se prueba que la CSP lo impide y se registra
+      eval('1 + 1')
+    } catch {
+      // bloqueado
+    }
+  })
+  const expected = [
+    { directive: 'script-src-elem', host: 'scripts.example.com' },
+    { directive: 'style-src-elem', host: 'styles.example.com' },
+    { directive: 'img-src', host: 'images.example.com' },
+    { directive: 'font-src', host: 'fonts.example.com' },
+    { directive: 'connect-src', host: 'api.example.com' },
+    { directive: 'script-src', host: '' }
+  ]
+  await expect
+    .poll(() => logged('csp.blocked').map((e) => ({ directive: e.context?.directive, host: e.context?.host })))
+    .toEqual(expect.arrayContaining(expected))
+  const entries = logged('csp.blocked')
+  for (const entry of entries.filter((e) => e.context?.host)) expect(entry.context?.scheme).toBe('https')
+  expect(entries.find((e) => e.context?.host === '')?.context?.scheme).toBe('eval')
+  expect(JSON.stringify(entries)).not.toContain('secreto')
+  expect(JSON.stringify(entries)).not.toContain('x.js')
+})

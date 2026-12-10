@@ -1,6 +1,7 @@
 import { join } from 'node:path'
 import { BrowserWindow, Menu, app, session } from 'electron'
 import type { Logger } from '../logging/logger'
+import { installCspLog } from './csp-log'
 
 /** Origen permitido para navegar: solo la propia app (archivo local o servidor de desarrollo). */
 export function isAppUrl(url: string, devServerUrl: string | undefined): boolean {
@@ -75,6 +76,7 @@ export function createMainWindow(logger: Logger): BrowserWindow {
     logger.warn('window.blocked', { context: describeUrl(url) })
     return { action: 'deny' }
   })
+  installCspLog(window.webContents, logger)
   window.once('ready-to-show', () => window.show())
 
   if (!app.isPackaged && devServerUrl) void window.loadURL(devServerUrl)
