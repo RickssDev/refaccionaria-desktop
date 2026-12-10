@@ -96,15 +96,24 @@ function StartFailed({ operationId, onClose }: { operationId: string | undefined
   )
 }
 
-/** CA5: la base no cambió, dónde está el respaldo y una sola acción: cerrar (Esc). */
+/** CA5: la base no cambió, dónde está el respaldo (si existe) y una sola acción: cerrar (Esc). */
 function UpdateFailed({ backupDir, onClose }: { backupDir: string | undefined; onClose: () => void }) {
   const closeButton = useCloseWithEscape(onClose)
 
   return (
     <Notice tone="error" title="No se pudo actualizar la información">
-      <p>Tus datos no se modificaron. Hay un respaldo en:</p>
-      <code className="mono notice__path">{backupDir}</code>
-      <p>Comunícate con soporte antes de volver a abrir el programa.</p>
+      {backupDir ? (
+        <>
+          <p>Tus datos no se modificaron. Hay un respaldo en:</p>
+          <code className="mono notice__path">{backupDir}</code>
+          <p>Comunícate con soporte antes de volver a abrir el programa.</p>
+        </>
+      ) : (
+        <>
+          <p>Tus datos no se modificaron.</p>
+          <p>No se pudo crear un respaldo. No uses el programa y comunícate con soporte.</p>
+        </>
+      )}
       <Button ref={closeButton} shortcut="Esc" onClick={onClose}>
         Cerrar Refaccionaria
       </Button>

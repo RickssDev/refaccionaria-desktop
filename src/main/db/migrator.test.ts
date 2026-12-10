@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -153,6 +153,22 @@ describe('startDatabase', () => {
     })
     close()
     expect(status).toEqual({ version: '0.1.0', schemaVersion: 1, state: 'migration-failed', backupDir: join(dir, 'backups') })
+  })
+
+  it('si el respaldo no se puede crear no indica carpeta de respaldos (CA5)', async () => {
+    const first = await startDatabase({ userDataDir: dir, version: '0.1.0', logger: silent })
+    first.close()
+    // Un archivo llamado `backups` impide crear la carpeta de respaldos.
+    writeFileSync(join(dir, 'backups'), '')
+    const [m1] = bundledMigrations()
+    const { status, close } = await startDatabase({
+      userDataDir: dir,
+      version: '0.1.0',
+      logger: silent,
+      migrations: [{ ...m1!, sql: `${m1!.sql} ` }]
+    })
+    close()
+    expect(status).toEqual({ version: '0.1.0', schemaVersion: 1, state: 'migration-failed' })
   })
 
   it('el fixture de la versión anterior coincide con la migración 0001 vigente', () => {

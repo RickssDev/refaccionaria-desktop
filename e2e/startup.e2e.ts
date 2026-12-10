@@ -1,6 +1,6 @@
 /// <reference lib="dom" />
 // El código dentro de evaluate() corre en la ventana: necesita los tipos del DOM.
-import { existsSync, readdirSync } from 'node:fs'
+import { existsSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { expect, test, type Page } from '@playwright/test'
@@ -139,4 +139,27 @@ test('si la actualización falla muestra el error, la carpeta de respaldos y Esc
   // La app se cierra al pulsar Esc, antes de que Playwright termine de soltar la tecla.
   await window.keyboard.press('Escape').catch(() => undefined)
   await closed
+})
+
+test('si además el respaldo no se puede crear, no promete un respaldo (CA5)', async () => {
+  const userDataDir = makeUserDataDir()
+  const first = await launchApp({ userDataDir, keepData: true })
+  await expect(first.window.getByRole('status')).toHaveText('Base lista · esquema 1')
+  await first.close()
+
+  const db = new DatabaseSync(join(userDataDir, 'data', 'refaccionaria.sqlite'))
+  db.prepare('UPDATE schema_migrations SET checksum = ? WHERE version = 1').run('editada')
+  db.close()
+  // Un archivo llamado `backups` impide crear la carpeta de respaldos.
+  rmSync(join(userDataDir, 'backups'), { recursive: true, force: true })
+  writeFileSync(join(userDataDir, 'backups'), '')
+
+  launched = await launchApp({ userDataDir })
+  const { window } = launched
+  const alert = window.getByRole('alert')
+  await expect(alert).toContainText('No se pudo actualizar la información')
+  await expect(alert).toContainText('No se pudo crear un respaldo. No uses el programa y comunícate con soporte.')
+  await expect(alert).not.toContainText('Hay un respaldo en')
+  await expect(window.getByRole('button', { name: /Cerrar Refaccionaria/ })).toBeFocused()
+  expect(await seriousA11yViolations(window)).toEqual([])
 })
