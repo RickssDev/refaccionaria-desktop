@@ -62,6 +62,39 @@ test('bloquea navegar a otra dirección y lo registra (CA8, TM2)', async () => {
   expect(JSON.stringify(logged('navigation.blocked'))).not.toContain('secreto')
 })
 
+test('bloquea navegar a otro archivo local y lo registra (CA7, CA8, TM2)', async () => {
+  const { app, window } = launched!
+  const before = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.webContents.getURL())
+  await window.evaluate(() => {
+    location.href = 'file:///C:/Windows/win.ini'
+  })
+  await expect.poll(() => logged('navigation.blocked').filter((e) => e.context?.scheme === 'file').length).toBeGreaterThan(0)
+  const after = await app.evaluate(async ({ BrowserWindow }) => {
+    const contents = BrowserWindow.getAllWindows()[0]!.webContents
+    return {
+      url: contents.getURL(),
+      status: (await contents.executeJavaScript("document.querySelector('[role=status]')?.textContent ?? ''")) as string
+    }
+  })
+  expect(after.url).toBe(before)
+  expect(after.status).toBe('Base lista · esquema 1')
+  expect(JSON.stringify(logged('navigation.blocked'))).not.toContain('win.ini')
+  // El guardián de red tampoco deja leer archivos fuera de la carpeta del renderer.
+  const loaded = await app.evaluate(async ({ BrowserWindow }) => {
+    const hidden = new BrowserWindow({ show: false })
+    try {
+      await hidden.loadURL('file:///C:/Windows/win.ini')
+      return 'cargado'
+    } catch (e) {
+      return String(e)
+    } finally {
+      hidden.destroy()
+    }
+  })
+  expect(loaded).toContain('ERR_BLOCKED_BY_CLIENT')
+  await expect.poll(() => logged('network.blocked').filter((e) => e.context?.scheme === 'file').length).toBeGreaterThan(0)
+})
+
 test('bloquea abrir ventanas nuevas y lo registra (CA8, TM2)', async () => {
   const { app, window: page } = launched!
   expect(await page.evaluate(() => window.open('https://example.com') === null)).toBe(true)

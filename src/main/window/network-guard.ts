@@ -1,11 +1,27 @@
+import { isAbsolute, relative } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { app, type Session } from 'electron'
 import type { Logger } from '../logging/logger'
-import { describeUrl } from './create-main-window'
+import { describeUrl, rendererDir } from './create-main-window'
 
-const LOCAL_SCHEMES = ['file:', 'devtools:', 'data:', 'blob:', 'chrome-extension:']
+const LOCAL_SCHEMES = ['devtools:', 'data:', 'blob:', 'chrome-extension:']
 
-/** ¿Puede salir esta petición? Solo recursos locales y, sin empaquetar, el servidor de desarrollo. */
-export function isAllowedRequest(url: string, isPackaged: boolean, devServerUrl: string | undefined): boolean {
+/** ¿Está este `file:` dentro de la carpeta del renderer? Otros archivos del disco no se leen. */
+export function isInsideDir(url: string, dir: string): boolean {
+  try {
+    const rel = relative(dir, fileURLToPath(url))
+    return rel !== '' && !rel.startsWith('..') && !isAbsolute(rel)
+  } catch {
+    return false
+  }
+}
+
+/**
+ * ¿Puede salir esta petición? Solo archivos de la carpeta del renderer, esquemas locales y, sin
+ * empaquetar, el servidor de desarrollo.
+ */
+export function isAllowedRequest(url: string, isPackaged: boolean, devServerUrl: string | undefined, appDir = rendererDir): boolean {
+  if (url.startsWith('file:')) return isInsideDir(url, appDir)
   if (LOCAL_SCHEMES.some((scheme) => url.startsWith(scheme))) return true
   if (!isPackaged && devServerUrl) {
     const origin = new URL(devServerUrl).origin

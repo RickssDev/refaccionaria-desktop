@@ -1,13 +1,27 @@
 import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { BrowserWindow, Menu, app, session } from 'electron'
 import type { Logger } from '../logging/logger'
 import { installCspLog } from './csp-log'
 
-/** Origen permitido para navegar: solo la propia app (archivo local o servidor de desarrollo). */
+/** Carpeta del renderer compilado (`out/renderer`, dentro de app.asar si está empaquetada). */
+export const rendererDir = join(import.meta.dirname, '../renderer')
+const indexHtml = join(rendererDir, 'index.html')
+
+/**
+ * Única dirección a la que puede navegar la ventana: el `index.html` de la app (sin hash ni
+ * query) o, sin empaquetar, el servidor de desarrollo. Cualquier otro archivo local se bloquea.
+ */
 export function isAppUrl(url: string, devServerUrl: string | undefined): boolean {
-  if (url.startsWith('file://')) return true
   if (!app.isPackaged && devServerUrl) return url.startsWith(new URL(devServerUrl).origin)
-  return false
+  try {
+    const target = new URL(url)
+    target.hash = ''
+    target.search = ''
+    return target.href === pathToFileURL(indexHtml).href
+  } catch {
+    return false
+  }
 }
 
 /** Esquema y host, nunca la ruta completa ni la query (pueden llevar datos). */
@@ -80,7 +94,7 @@ export function createMainWindow(logger: Logger): BrowserWindow {
   window.once('ready-to-show', () => window.show())
 
   if (!app.isPackaged && devServerUrl) void window.loadURL(devServerUrl)
-  else void window.loadFile(join(import.meta.dirname, '../renderer/index.html'))
+  else void window.loadFile(indexHtml)
 
   logger.info('window.created', { context: { devTools, menu: !app.isPackaged, sandbox: true, contextIsolation: true } })
   return window
