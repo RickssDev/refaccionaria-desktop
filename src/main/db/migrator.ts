@@ -47,8 +47,8 @@ interface AppliedRow {
  * Aplica las migraciones pendientes (P7, P8):
  * 1. verifica que las ya aplicadas no cambiaron (checksum);
  * 2. si la base ya tenía esquema, la respalda antes de tocarla;
- * 3. aplica cada migración en su propia transacción y la registra.
- * Ante cualquier fallo la base queda como estaba antes de esa migración.
+ * 3. aplica todas las pendientes en una sola transacción y las registra.
+ * Ante cualquier fallo la base queda exactamente como estaba antes de migrar.
  */
 export async function migrate(db: DatabaseSync, migrations: Migration[], options: { backupsDir: string; now?: Date }): Promise<MigrationResult> {
   db.exec(`CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -77,22 +77,24 @@ export async function migrate(db: DatabaseSync, migrations: Migration[], options
   }
 
   const backupFile = schemaVersion > 0 ? await backupDatabase(db, options.backupsDir, schemaVersion, options.now) : undefined
-  const done: number[] = []
   const record = db.prepare('INSERT INTO schema_migrations (version, name, checksum, applied_at) VALUES (?, ?, ?, ?)')
 
-  for (const migration of pending) {
-    db.exec('BEGIN IMMEDIATE')
-    try {
+  // Todas las pendientes en una sola transacción: o se aplican todas o ninguna (TM9).
+  db.exec('BEGIN IMMEDIATE')
+  let current: Migration | undefined
+  try {
+    for (const migration of pending) {
+      current = migration
       db.exec(migration.sql)
       record.run(migration.version, migration.name, checksum(migration.sql), new Date().toISOString())
-      db.exec('COMMIT')
-    } catch {
-      db.exec('ROLLBACK')
-      return { status: 'failed', reason: 'sql', version: migration.version, schemaVersion, ...(backupFile ? { backupFile } : {}) }
     }
-    schemaVersion = migration.version
-    done.push(migration.version)
+    db.exec('COMMIT')
+  } catch {
+    if (db.isTransaction) db.exec('ROLLBACK')
+    return { status: 'failed', reason: 'sql', version: current!.version, schemaVersion, ...(backupFile ? { backupFile } : {}) }
   }
+  const done = pending.map((m) => m.version)
+  schemaVersion = done.at(-1)!
 
   return { status: 'ok', schemaVersion, applied: done, ...(backupFile ? { backupFile } : {}) }
 }

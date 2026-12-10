@@ -110,6 +110,17 @@ describe('migrate (P8)', () => {
     db.close()
   })
 
+  it('con varias pendientes, si falla la segunda tampoco queda la primera (CA5, TM9)', async () => {
+    const db = fixtureCopy()
+    const broken: Migration = { version: 3, name: 'rota', sql: 'SELECT * FROM tabla_que_no_existe;' }
+    const result = await migrate(db, [...bundledMigrations(), pending, broken], { backupsDir: backupsDir() })
+    expect(result).toMatchObject({ status: 'failed', reason: 'sql', version: 3, schemaVersion: 1 })
+    expect(rows(db, "SELECT name FROM sqlite_master WHERE name = 'prueba'")).toEqual([])
+    expect(rows(db, 'SELECT MAX(version) AS v FROM schema_migrations')).toEqual([{ v: 1 }])
+    expect(backups()).toHaveLength(1)
+    db.close()
+  })
+
   it('si una migración ya aplicada cambió, no aplica nada ni toca la base (CA5, TM9)', async () => {
     const db = fixtureCopy()
     const [m1] = bundledMigrations()
