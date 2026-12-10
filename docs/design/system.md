@@ -6,7 +6,7 @@ html: docs/design/system.html
 canvas: null
 widths: [390, 1440]          # del ciclo del sistema; pantallas del escritorio: 1366, 1920
 created: 2026-12-03
-updated: 2026-12-04
+updated: 2026-12-09
 ---
 
 # Sistema de diseño de Refaccionaria
@@ -75,6 +75,7 @@ Cada token de tamaño declara su **modo**: `fijo`, `fluido` o `corte N px`. `--s
 - Radios: `--radius-sm` 2px · `--radius-md` 4px · `--radius-lg` 6px (papel, casi recto).
 - Bordes: `--border-width` 1px; regla de encabezado y total: 2 px sólida o 3 px doble de `--color-text`.
 - Sombras: `--shadow-1` = `0 1px 0 --color-rule, 0 2px 6px` tinta al 8 % (solo la hoja).
+- Desplazamiento del botón activo: `--press-offset` 1px.
 - Objetivo de toque mínimo: `--touch-min` 44px (botón de búsqueda principal: 52 px).
 - Medida de texto: `--measure` 34rem; ancho máximo de página `--page-max` 1200px.
 
@@ -83,7 +84,7 @@ Cada token de tamaño declara su **modo**: `fijo`, `fluido` o `corte N px`. `--s
 ### Botón
 Primario (azul de sello, una acción principal por pantalla), secundario (hoja con borde de
 tinta: "Agregar a la nota"), peligro (borde y texto `--color-danger`). Estados: reposo, hover
-(primario → tinta), foco (anillo 3 px), activo (baja 1 px), deshabilitado (50 %), cargando
+(primario → tinta), foco (anillo 3 px), activo (baja `--press-offset`), deshabilitado (50 %), cargando
 (`aria-busy`, giro que se detiene con movimiento reducido). Altura ≥ `--touch-min`. En escritorio
 admite atajo visible con `<kbd>`.
 
@@ -231,3 +232,4 @@ sistema; peso ≤ 300 kB.
 | 2026-12-03 | supuesto | Observaciones del evaluador no bloqueantes | Año en su propio renglón entre 900 y 1100 px; mismo intervalo entre secciones; renglones de catálogo en columnas con encabezado discreto a ≥ 1200 px. Se aplican en la spec de la portada | /design-spec · acta-sistema.md |
 | 2026-12-03 | diseño | Anchos del escritorio | El sistema se aceptó sobre la portada web (390/1440). Las pantallas del escritorio se miden a 1366 y 1920 px (`.ai/project.yaml → design.widths`) en el `/design-spec NNN` de cada spec; la primera es el mostrador (`system.html#mostrador-d`) | usuario · /init |
 | 2026-12-04 | diseño | Ícono de la app de escritorio | `icon.ico` (16/32/48/256) desde el monograma provisional para ventana, barra de tareas e instalador | /design-spec 001 · docs/specs/001-proyecto-base/design.md |
+| 2026-12-09 | refinado | Valor literal en el botón activo (review R9) | Token `--press-offset` 1px; ningún CSS fuera de `tokens.css` usa unidades literales | /review 001 R9 |

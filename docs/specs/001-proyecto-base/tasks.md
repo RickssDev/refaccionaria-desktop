@@ -185,11 +185,14 @@ autorizada por el usuario el 2026-12-04.
   - nota: añadida por /review: R8
 - [ ] T067 Montar una región `status` (`aria-live=polite`, `aria-atomic`) y una `alert` desde el inicio y cambiar solo su contenido; `aria-busy` en el contenedor de la hoja, no en la región — `src/renderer/components/notice.tsx`, `src/renderer/startup/startup-screen.tsx` — hecho cuando: T066 y los e2e de arranque pasan; axe sin violaciones serias · verificación manual: los tres estados se ven igual que en las capturas aprobadas — cubre: CA1, CA5 — depende: T066, T061
   - nota: añadida por /review: R8
-- [ ] T068 Test: stylelint rechaza fuera de `tokens.css` `width: 10px`, `transform: translateY(1px)`, `margin: calc(4px + var(--space-1))` y `box-shadow: 0 1px 2px var(--color-rule)` — `test/repo/lint-rules.test.ts` — hecho cuando: falla hoy porque esos valores pasan — depende: T011
+- [x] T068 Test: stylelint rechaza fuera de `tokens.css` `width: 10px`, `transform: translateY(1px)`, `margin: calc(4px + var(--space-1))` y `box-shadow: 0 1px 2px var(--color-rule)` — `test/repo/lint-rules.test.ts` — hecho cuando: falla hoy porque esos valores pasan — depende: T011
+  - nota: falló por la razón esperada (`width: 10px` sin aviso); pasa tras T070
   - nota: añadida por /review: R9
-- [ ] T069 Añadir el token `--press-offset: 1px` (botón activo «baja 1 px») a `system.md` y `tokens.css`, y usarlo en `.button:active` — `docs/design/system.md`, `src/renderer/styles/tokens.css`, `src/renderer/styles/base.css` — hecho cuando: `base.css` no tiene ningún número con unidad — depende: T068
+- [x] T069 Añadir el token `--press-offset: 1px` (botón activo «baja 1 px») a `system.md` y `tokens.css`, y usarlo en `.button:active` — `docs/design/system.md`, `src/renderer/styles/tokens.css`, `src/renderer/styles/base.css` — hecho cuando: `base.css` no tiene ningún número con unidad — depende: T068
+  - nota: `system.html` no lista los tokens de bordes ni medidas: solo se actualizó `system.md` (con su decisión `refinado`)
   - nota: añadida por /review: R9
-- [ ] T070 Prohibir unidades literales (`unit-disallowed-list`: px, rem, em, ms, s, vh, vw, deg) en todo el CSS salvo `tokens.css` — `.stylelintrc.json` — hecho cuando: T068 pasa y `pnpm lint` limpio — depende: T069
+- [x] T070 Prohibir unidades literales (`unit-disallowed-list`: px, rem, em, ms, s, vh, vw, deg) en todo el CSS salvo `tokens.css` — `.stylelintrc.json` — hecho cuando: T068 pasa y `pnpm lint` limpio — depende: T069
+  - nota: `fonts.css` solo tiene `@import`; `pnpm lint` limpio
   - nota: añadida por /review: R9
 - [ ] T071 Test: cada override de `pnpm-workspace.yaml` y cada acción `uses:` de `.github/workflows/ci.yml` (con su SHA) figuran en ADR 0006 — `test/repo/dependencies.test.ts` — hecho cuando: falla hoy porque ADR 0006 no existe — depende: T010
   - nota: añadida por /review: R10

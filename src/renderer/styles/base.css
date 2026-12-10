@@ -154,7 +154,7 @@ body {
 }
 
 .button:active {
-  transform: translateY(1px);
+  transform: translateY(var(--press-offset));
 }
 
 kbd {

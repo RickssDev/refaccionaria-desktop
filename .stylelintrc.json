@@ -24,7 +24,17 @@
         "/^var\\(--[a-z0-9-]+\\) var\\(--[a-z0-9-]+\\)( var\\(--[a-z0-9-]+\\))*$/",
         "/^var\\(--[a-z0-9-]+\\) solid var\\(--[a-z0-9-]+\\)$/"
       ]
-    }
+    },
+    "unit-disallowed-list": [
+      "px",
+      "rem",
+      "em",
+      "ms",
+      "s",
+      "vh",
+      "vw",
+      "deg"
+    ]
   },
   "overrides": [
     {
@@ -33,7 +43,8 @@
       ],
       "rules": {
         "color-no-hex": null,
-        "function-disallowed-list": null
+        "function-disallowed-list": null,
+        "unit-disallowed-list": null
       }
     }
   ]

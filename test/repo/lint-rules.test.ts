@@ -49,6 +49,13 @@ describe('stylelint · solo tokens (P22)', () => {
     expect(warnings.some((w) => w.includes('4px'))).toBe(true)
   })
 
+  it('rechaza unidades literales en cualquier propiedad, también dentro de funciones y calc', async () => {
+    for (const declaration of ['width: 10px', 'transform: translateY(1px)', 'margin: calc(4px + var(--space-1))', 'box-shadow: 0 1px 2px var(--color-rule)']) {
+      const warnings = await stylelintWarnings(`.a { ${declaration}; }`)
+      expect(warnings, declaration).not.toEqual([])
+    }
+  })
+
   it('acepta tokens', async () => {
     const warnings = await stylelintWarnings('.a { color: var(--color-text); padding: var(--space-1); margin: 0; }')
     expect(warnings).toEqual([])
