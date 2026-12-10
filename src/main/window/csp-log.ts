@@ -43,8 +43,8 @@ export function installCspLog(contents: WebContents, logger: Logger): void {
   contents.on('dom-ready', () => {
     void contents.executeJavaScriptInIsolatedWorld(CSP_WORLD_ID, [{ code: LISTENER }]).catch(() => undefined)
   })
-  contents.on('console-message', (event: { message?: string }, _level?: unknown, legacyMessage?: string) => {
-    const violation = parseCspViolation(event.message ?? legacyMessage ?? '')
+  contents.on('console-message', (event: { message?: string }) => {
+    const violation = parseCspViolation(event.message ?? '')
     if (violation) logger.warn('csp.blocked', { context: { ...violation } })
   })
 }
