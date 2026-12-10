@@ -3,7 +3,7 @@ import type { Api } from '@shared/ipc/channels'
 import type { AppStatus } from '@shared/schemas/app-status'
 import { Button } from '../components/button'
 import { Monogram } from '../components/monogram'
-import { Notice } from '../components/notice'
+import { AlertRegion, NoticeTitle, StatusRegion } from '../components/notice'
 import { Sheet } from '../components/sheet'
 
 /** Pantalla provisional de la spec 001 (docs/specs/001-proyecto-base/design.md): preparando, lista o error. */
@@ -33,8 +33,13 @@ export function StartupScreen({ api }: { api: Api }) {
     }
   }, [api])
 
+  const preparing = status === null && failure === null
+  const ready = status?.state === 'ready' ? status : null
+  const failed = status?.state === 'migration-failed' ? status : null
+  const quit = () => void api.quit()
+
   return (
-    <main className="screen">
+    <main className="screen" aria-busy={preparing || undefined}>
       <Sheet
         header={
           <>
@@ -50,14 +55,22 @@ export function StartupScreen({ api }: { api: Api }) {
           </>
         }
       >
-        {status === null && failure === null && <Notice tone="info">Preparando la información…</Notice>}
-        {failure && <StartFailed operationId={failure.operationId} onClose={() => void api.quit()} />}
-        {status?.state === 'ready' && (
-          <Notice tone="success">
-            Base lista · esquema <span className="mono">{status.schemaVersion}</span>
-          </Notice>
-        )}
-        {status?.state === 'migration-failed' && <UpdateFailed backupDir={status.backupDir} onClose={() => void api.quit()} />}
+        <StatusRegion tone={preparing ? 'info' : 'success'}>
+          {preparing ? (
+            'Preparando la información…'
+          ) : ready ? (
+            <>
+              Base lista · esquema <span className="mono">{ready.schemaVersion}</span>
+            </>
+          ) : null}
+        </StatusRegion>
+        <AlertRegion>
+          {failure ? (
+            <StartFailed operationId={failure.operationId} onClose={quit} />
+          ) : failed ? (
+            <UpdateFailed backupDir={failed.backupDir} onClose={quit} />
+          ) : null}
+        </AlertRegion>
       </Sheet>
     </main>
   )
@@ -82,7 +95,8 @@ function useCloseWithEscape(onClose: () => void) {
 function StartFailed({ operationId, onClose }: { operationId: string | undefined; onClose: () => void }) {
   const closeButton = useCloseWithEscape(onClose)
   return (
-    <Notice tone="error" title="No se pudo iniciar Refaccionaria">
+    <>
+      <NoticeTitle>No se pudo iniciar Refaccionaria</NoticeTitle>
       <p>Cierra el programa y vuelve a abrirlo. Si se repite, comunícate con soporte.</p>
       {operationId && (
         <p>
@@ -92,7 +106,7 @@ function StartFailed({ operationId, onClose }: { operationId: string | undefined
       <Button ref={closeButton} shortcut="Esc" onClick={onClose}>
         Cerrar Refaccionaria
       </Button>
-    </Notice>
+    </>
   )
 }
 
@@ -101,7 +115,8 @@ function UpdateFailed({ backupDir, onClose }: { backupDir: string | undefined; o
   const closeButton = useCloseWithEscape(onClose)
 
   return (
-    <Notice tone="error" title="No se pudo actualizar la información">
+    <>
+      <NoticeTitle>No se pudo actualizar la información</NoticeTitle>
       {backupDir ? (
         <>
           <p>Tus datos no se modificaron. Hay un respaldo en:</p>
@@ -117,6 +132,6 @@ function UpdateFailed({ backupDir, onClose }: { backupDir: string | undefined; o
       <Button ref={closeButton} shortcut="Esc" onClick={onClose}>
         Cerrar Refaccionaria
       </Button>
-    </Notice>
+    </>
   )
 }

@@ -107,6 +107,38 @@ for (const { name, handler } of [
   })
 }
 
+test('las regiones vivas existen desde el inicio y solo cambia su contenido (CA1, CA5)', async () => {
+  launched = await launchApp()
+  const { window, app } = launched
+  await expect(window.getByRole('status')).toHaveText('Base lista · esquema 1')
+  // El main retiene la respuesta de app:get-status hasta que el test la suelte.
+  await app.evaluate(({ ipcMain }) => {
+    const g = globalThis as unknown as { releaseStatus?: (value: unknown) => void }
+    ipcMain.removeHandler('app:get-status')
+    ipcMain.handle('app:get-status', () => new Promise((resolve) => (g.releaseStatus = resolve)))
+  })
+  await window.reload()
+  const status = window.locator('[role=status]')
+  const alert = window.locator('[role=alert]')
+  await expect(status).toHaveText('Preparando la información…')
+  await expect(alert).toHaveCount(1)
+  await expect(alert).toHaveText('')
+  await status.evaluate((el) => el.setAttribute('data-mismo-nodo', 'si'))
+
+  await app.evaluate(() => {
+    const g = globalThis as unknown as { releaseStatus?: (value: unknown) => void }
+    g.releaseStatus?.({ ok: true, data: { version: '0.1.0', schemaVersion: 1, state: 'ready' } })
+  })
+  await expect(status).toHaveText('Base lista · esquema 1')
+  await expect(status).toHaveAttribute('data-mismo-nodo', 'si')
+  await expect(status).toHaveAttribute('aria-live', 'polite')
+  await expect(status).toHaveAttribute('aria-atomic', 'true')
+  await expect(status).not.toHaveAttribute('aria-busy', /.*/)
+  await expect(window.locator('[role=status] [aria-busy], [role=status][aria-busy]')).toHaveCount(0)
+  await expect(alert).toHaveText('')
+  expect(await seriousA11yViolations(window)).toEqual([])
+})
+
 test('si la actualización falla muestra el error, la carpeta de respaldos y Esc cierra (CA5)', async ({}, testInfo) => {
   const userDataDir = makeUserDataDir()
   const first = await launchApp({ userDataDir, keepData: true })

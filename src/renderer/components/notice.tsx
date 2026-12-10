@@ -1,23 +1,27 @@
 import type { ReactNode } from 'react'
 
-type Tone = 'info' | 'success' | 'error'
-
 /**
- * Aviso del sistema. Informativo y éxito son una región `status` (el informativo con
- * `aria-busy` mientras carga); el error es `alert`. El color nunca va solo: siempre hay texto.
+ * Avisos del sistema como regiones vivas montadas desde el primer render (design.md →
+ * Accesibilidad): el lector de pantalla anuncia un cambio de contenido, no una región que aparece.
+ * Vacías, no ocupan espacio ni muestran el marco del aviso. El color nunca va solo: siempre hay texto.
  */
-export function Notice({ tone, title, children }: { tone: Tone; title?: string; children: ReactNode }) {
-  if (tone === 'error') {
-    return (
-      <div role="alert" className="notice notice--error">
-        {title && <p className="notice__title">{title}</p>}
-        {children}
-      </div>
-    )
-  }
+export function StatusRegion({ tone, children }: { tone: 'info' | 'success'; children?: ReactNode }) {
   return (
-    <p role="status" aria-busy={tone === 'info' ? true : undefined} className={`notice notice--${tone}`}>
+    <div role="status" aria-live="polite" aria-atomic="true" className={children ? `notice notice--${tone}` : undefined}>
       {children}
-    </p>
+    </div>
   )
+}
+
+/** Región de error (`alert`). El título va dentro del contenido con `NoticeTitle`. */
+export function AlertRegion({ children }: { children?: ReactNode }) {
+  return (
+    <div role="alert" className={children ? 'notice notice--error' : undefined}>
+      {children}
+    </div>
+  )
+}
+
+export function NoticeTitle({ children }: { children: ReactNode }) {
+  return <p className="notice__title">{children}</p>
 }
