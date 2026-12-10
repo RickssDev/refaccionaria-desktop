@@ -30,8 +30,8 @@ flowchart LR
 |---|---|---|---|
 | Contrato | `src/shared/ipc/channels.ts`, `src/shared/schemas/`, `src/shared/access/policy.ts` | Lista cerrada de canales, esquemas zod, tipos de la API del preload, roles y regla de acceso | zod |
 | Dominio | `src/shared/domain` (desde el objetivo 2) | Productos, movimientos, ventas, gastos, ganancias, nómina semanal; cálculos en centavos (sin E/S) | — |
-| Main · arranque | `src/main/index.ts` | Instancia única, carpeta de datos, log, base, canales, guardián de red, ventana | todos los de main |
-| Main · ventana | `src/main/window/` | Ventana endurecida (sandbox, aislamiento, sin DevTools en entrega, navegación y ventanas bloqueadas) y guardián de red | Electron |
+| Main · arranque | `src/main/index.ts`, `src/main/bootstrap.ts` | Instancia única, carpeta de datos, log y guardián de red; `bootstrap` hace base → canales → ventana y, si algo falla, registra `app.fatal` y sale con 1 | todos los de main |
+| Main · ventana | `src/main/window/` | Ventana endurecida (sandbox, aislamiento, sin DevTools en entrega, solo navega a su `index.html`, ventanas bloqueadas), guardián de red (solo archivos de la carpeta del renderer) y registro de violaciones de CSP (`csp.blocked`) | Electron |
 | Main · IPC | `src/main/ipc/registry.ts`, `src/main/ipc/channels/` | Registro de canales: regla de acceso obligatoria → zod → handler; errores con código fijo y `operation_id` | Contrato, log |
 | Main · datos | `src/main/db/` | Conexión `node:sqlite` (WAL), respaldo en caliente, migrador con checksum y transacción, arranque de datos | `node:sqlite` |
 | Main · log | `src/main/logging/logger.ts` | Log JSON por línea con rotación, niveles y redacción de claves sensibles | — |
@@ -53,7 +53,7 @@ agrega a la nota → cobra:
 - Ubicación: `app.getPath('userData')` = `%APPDATA%/Refaccionaria` (nunca junto al ejecutable):
   `data/refaccionaria.sqlite`, `backups/refaccionaria-AAAAMMDD-HHmmss-esquema-N.sqlite`, `logs/app.log` (+ `app.1…4.log`).
 - Acceso: SQL siempre parametrizado en módulos de `src/main/db/`; ESLint rechaza plantillas con expresiones y concatenación en `prepare`/`exec` (P10).
-- Migraciones: archivos `migrations/NNNN-nombre.sql` incluidos en el bundle del main; tabla `schema_migrations(version, name, checksum, applied_at)` con SHA-256 del SQL. Al arrancar: verificar checksums → respaldar si hay pendientes sobre una base con esquema → aplicar cada una en su transacción. Una migración editada o fallida deja la base como estaba y la app en `migration-failed` (P7, P8).
+- Migraciones: archivos `migrations/NNNN-nombre.sql` incluidos en el bundle del main; tabla `schema_migrations(version, name, checksum, applied_at)` con SHA-256 del SQL. Al arrancar: verificar checksums → respaldar si hay pendientes sobre una base con esquema → aplicar todas las pendientes en una sola transacción. Una migración editada o fallida deja la base como estaba y la app en `migration-failed`; la pantalla solo indica la carpeta de respaldos si el respaldo existe (P7, P8).
 - Entidades: Producto (código, nº de parte, marca, categoría, medidas, ubicación en anaquel,
   precio y costo en centavos), Compatibilidad (marca/modelo/año), Proveedor, Movimiento de
   inventario, Venta y líneas (folio, método, nº de operación), Gasto, Empleado, Periodo y pago de

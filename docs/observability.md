@@ -28,9 +28,9 @@ cubierta. Desde la spec 001 el log local y la correlación están en uso; la aud
   mayúsculas ni acentos) `password`, `contraseña`, `salario`, `sueldo`, `phone`, `teléfono`, `celular`,
   `token`, `secret`, `customer`, `cliente`, `email` o `correo`, también en objetos anidados y listas.
 - Eventos actuales (spec 001): `app.start`, `app.second-instance`, `app.uncaught`, `app.unhandled`,
-  `window.created`, `db.backup.created`, `db.migration.applied`, `db.migration.failed`, `db.open.failed`,
+  `app.fatal`, `window.created`, `db.backup.created`, `db.backup.failed`, `db.migration.applied`, `db.migration.failed`, `db.open.failed`,
   `ipc.rejected`, `ipc.failed`, `ipc.handled` (debug), `navigation.blocked`, `window.blocked`,
-  `webview.blocked`, `network.blocked`, `permission.denied`. Las URL bloqueadas se registran solo con esquema y host.
+  `webview.blocked`, `network.blocked`, `csp.blocked` (directiva efectiva), `permission.denied`. Las URL bloqueadas se registran solo con esquema y host.
 
 ## Correlación
 - No hay peticiones HTTP. Cada llamada IPC genera un `operation_id` que acompaña sus logs y su evento de auditoría.
