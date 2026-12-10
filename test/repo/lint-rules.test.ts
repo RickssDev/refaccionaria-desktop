@@ -1,13 +1,20 @@
 import { resolve } from 'node:path'
 import { ESLint } from 'eslint'
 import stylelint from 'stylelint'
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 
 // P10 (SQL parametrizado) y P22 (solo tokens) se verifican con lint; aquí se prueba que las reglas existen y muerden.
 const root = resolve(import.meta.dirname, '..', '..')
 
+// El motor de ESLint se crea una vez: la primera pasada carga la configuración y los plugins y,
+// con la máquina cargada (p. ej. e2e en paralelo), supera los 5 s por defecto de un test.
+let eslint: ESLint
+beforeAll(async () => {
+  eslint = new ESLint({ cwd: root })
+  await eslint.lintText('', { filePath: resolve(root, 'src/main/db/sample.ts') })
+}, 30_000)
+
 async function eslintMessages(code: string): Promise<string[]> {
-  const eslint = new ESLint({ cwd: root })
   const [result] = await eslint.lintText(code, { filePath: resolve(root, 'src/main/db/sample.ts') })
   return (result?.messages ?? []).map((m) => `${m.ruleId}: ${m.message}`)
 }

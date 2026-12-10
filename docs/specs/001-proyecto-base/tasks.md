@@ -198,7 +198,8 @@ autorizada por el usuario el 2026-12-04.
   - nota: añadida por /review: R10
 - [ ] T072 Crear ADR 0006 «Override de tar y acciones del CI» (`tar` 8.0.2 con EX1; las 6 acciones con versión, SHA, licencia y repositorio; gitleaks, osv-scanner y semgrep con su verificación) — `docs/adr/0006-override-y-acciones-ci.md` — hecho cuando: T071 pasa — depende: T071
   - nota: añadida por /review: R10. Un ADR aceptado no se edita (ADR 0001): por eso es uno nuevo y no una modificación de ADR 0004
-- [ ] T073 Crear el motor de ESLint una sola vez en `beforeAll` con timeout de 30 s en `lint-rules.test.ts` — `test/repo/lint-rules.test.ts` — hecho cuando: `pnpm test` pasa 5 veces seguidas con `playwright test` corriendo en paralelo — depende: T068
+- [x] T073 Crear el motor de ESLint una sola vez en `beforeAll` con timeout de 30 s en `lint-rules.test.ts` — `test/repo/lint-rules.test.ts` — hecho cuando: `pnpm test` pasa 5 veces seguidas con `playwright test` corriendo en paralelo — depende: T068
+  - nota: el `beforeAll` hace una pasada vacía para cargar configuración y plugins; `pnpm test` 5/5 en verde con `playwright test` en paralelo. El commit de T068–T070 (de10a11) entró con este timeout en rojo; queda corregido aquí
   - nota: añadida por /review: R11
 
 ## Integración y documentación
