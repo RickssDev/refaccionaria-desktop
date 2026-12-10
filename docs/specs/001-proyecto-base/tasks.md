@@ -175,9 +175,11 @@ autorizada por el usuario el 2026-12-04.
 - [x] T063 Extraer el arranque de `index.ts` a `bootstrap(deps)` con dependencias inyectables (logger, datos, registro, ventana, exit); `index.ts` lo llama con Electron real y `app.exit` — `src/main/bootstrap.ts`, `src/main/index.ts` — hecho cuando: T062 pasa y los e2e de arranque e instancia única siguen en verde — cubre: CA10 — depende: T062
   - nota: el guardián de red se instala antes de `bootstrap`, en `index.ts`; e2e de arranque e instancia única en verde dos veces
   - nota: añadida por /review: R6. El mensaje de error no es dato sensible (nombres de canal)
-- [ ] T064 Tests: (a) el logger no lanza si la rotación falla (`app.1.log` es una carpeta); (b) con un logger que lanza, el registro IPC sigue respondiendo `{ ok: false, error: { code, operationId } }` sin mensaje — `src/main/logging/logger.test.ts`, `src/main/ipc/registry.test.ts` — hecho cuando: ambos fallan hoy — cubre: CA9 — depende: T031, T035
+- [x] T064 Tests: (a) el logger no lanza si la rotación falla (`app.1.log` es una carpeta); (b) con un logger que lanza, el registro IPC sigue respondiendo `{ ok: false, error: { code, operationId } }` sin mensaje — `src/main/logging/logger.test.ts`, `src/main/ipc/registry.test.ts` — hecho cuando: ambos fallan hoy — cubre: CA9 — depende: T031, T035
+  - nota: ambos fallaron por la razón esperada (`ERR_FS_EISDIR` en la rotación; rechazo «disco lleno» en el registro)
   - nota: añadida por /review: R7
-- [ ] T065 Envolver todo `write` del logger (tamaño, rotación y escritura) en `try`, y el listener del registro en un `try` externo que devuelva `INTERNAL` — `src/main/logging/logger.ts`, `src/main/ipc/registry.ts` — hecho cuando: T064 pasa — cubre: CA9 — depende: T064
+- [x] T065 Envolver todo `write` del logger (tamaño, rotación y escritura) en `try`, y el listener del registro en un `try` externo que devuelva `INTERNAL` — `src/main/logging/logger.ts`, `src/main/ipc/registry.ts` — hecho cuando: T064 pasa — cubre: CA9 — depende: T064
+  - nota: si la rotación falla se sigue escribiendo en `app.log`; el registro separa `handleCall` y el listener solo añade el `try` externo
   - nota: añadida por /review: R7
 - [ ] T066 Test: la región `role=status` existe desde el primer render, es el mismo nodo en «preparando» y en «lista» (marcado con un script de inicio), no tiene `aria-busy` cuando está lista, y la región `role=alert` existe vacía antes de recibir el error — `e2e/startup.e2e.ts` — hecho cuando: falla hoy porque las regiones se montan con su texto — cubre: CA1, CA5 — depende: T056
   - nota: añadida por /review: R8

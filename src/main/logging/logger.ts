@@ -86,13 +86,20 @@ export function createLogger(options: LoggerOptions): Logger {
       ...(fields.actorId ? { actor_id: fields.actorId } : {}),
       ...(fields.context ? { context: redact(fields.context) } : {})
     }
-    const line = `${JSON.stringify(entry)}\n`
-    const size = existsSync(file) ? statSync(file).size : 0
-    if (size > 0 && size + Buffer.byteLength(line) > maxBytes) rotate()
+    // El log nunca debe tumbar la app: tamaño, rotación y escritura pueden fallar (disco, permisos).
     try {
+      const line = `${JSON.stringify(entry)}\n`
+      const size = existsSync(file) ? statSync(file).size : 0
+      if (size > 0 && size + Buffer.byteLength(line) > maxBytes) {
+        try {
+          rotate()
+        } catch {
+          // Si no se puede rotar, se sigue escribiendo en el archivo activo.
+        }
+      }
       appendFileSync(file, line, 'utf8')
     } catch {
-      // El log nunca debe tumbar la app.
+      // Sin log antes que sin app.
     }
   }
 

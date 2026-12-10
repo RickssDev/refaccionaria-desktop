@@ -61,27 +61,36 @@ export function registerChannels(definitions: readonly ChannelDefinition[], opti
   for (const definition of definitions) {
     options.ipc.handle(definition.name, async (_event, ...args): Promise<IpcResult<unknown>> => {
       const operationId = randomUUID()
-      const reject = (code: IpcErrorCode): IpcResult<unknown> => {
-        logger.warn('ipc.rejected', { operationId, context: { channel: definition.name, code } })
-        return { ok: false, error: { code, operationId } }
-      }
-
-      const session = options.getSession()
-      if (!allows(definition.access, session)) return reject('FORBIDDEN')
-      if (args.length > 1) return reject('INVALID_INPUT')
-      const parsed = definition.input.safeParse(args[0])
-      if (!parsed.success) return reject('INVALID_INPUT')
-
       try {
-        const data = await definition.handler(parsed.data, { operationId, session })
-        logger.debug('ipc.handled', { operationId, context: { channel: definition.name } })
-        return { ok: true, data }
-      } catch (error) {
-        // El detalle se queda en el log local; al renderer solo llega el código (TM5).
-        logger.error('ipc.failed', { operationId, context: { channel: definition.name, error: error instanceof Error ? error.name : 'desconocido' } })
+        return await handleCall(definition, operationId, args)
+      } catch {
+        // Red de seguridad (p. ej. el log falló): al renderer solo llega el código.
         return { ok: false, error: { code: 'INTERNAL', operationId } }
       }
     })
+  }
+
+  async function handleCall(definition: ChannelDefinition, operationId: string, args: unknown[]): Promise<IpcResult<unknown>> {
+    const reject = (code: IpcErrorCode): IpcResult<unknown> => {
+      logger.warn('ipc.rejected', { operationId, context: { channel: definition.name, code } })
+      return { ok: false, error: { code, operationId } }
+    }
+
+    const session = options.getSession()
+    if (!allows(definition.access, session)) return reject('FORBIDDEN')
+    if (args.length > 1) return reject('INVALID_INPUT')
+    const parsed = definition.input.safeParse(args[0])
+    if (!parsed.success) return reject('INVALID_INPUT')
+
+    try {
+      const data = await definition.handler(parsed.data, { operationId, session })
+      logger.debug('ipc.handled', { operationId, context: { channel: definition.name } })
+      return { ok: true, data }
+    } catch (error) {
+      // El detalle se queda en el log local; al renderer solo llega el código (TM5).
+      logger.error('ipc.failed', { operationId, context: { channel: definition.name, error: error instanceof Error ? error.name : 'desconocido' } })
+      return { ok: false, error: { code: 'INTERNAL', operationId } }
+    }
   }
   return [...seen]
 }

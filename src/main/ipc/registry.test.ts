@@ -116,4 +116,20 @@ describe('registro de canales IPC', () => {
     expect(appChannels.map((c) => c.name).sort()).toEqual([...CHANNELS].sort())
     for (const channel of appChannels) expect(channel.access).toBe('public')
   })
+
+  it('con un logger que lanza sigue respondiendo un error con código y operationId, sin mensaje (CA9, TM5)', async () => {
+    const { ipc, invoke } = fakeIpc()
+    const boom = () => {
+      throw new Error('disco lleno')
+    }
+    const logger: Logger = { level: 'debug', debug: boom, info: boom, warn: boom, error: boom }
+    const fallaChannel = defineChannel({ name: 'test:falla', access: 'public', input: z.undefined(), handler: boom })
+    registerChannels([sumarChannel, fallaChannel], { ipc, logger, getSession: () => null, allowed })
+    for (const call of [invoke('test:falla'), invoke('test:sumar', { a: 'x' })]) {
+      const result = (await call) as { ok: boolean; error: Record<string, unknown> }
+      expect(result.ok).toBe(false)
+      expect(Object.keys(result.error).sort()).toEqual(['code', 'operationId'])
+      expect(JSON.stringify(result)).not.toContain('disco lleno')
+    }
+  })
 })

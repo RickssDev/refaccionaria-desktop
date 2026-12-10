@@ -1,4 +1,4 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -66,5 +66,13 @@ describe('logger', () => {
     expect(files).toEqual(['app.1.log', 'app.2.log', 'app.log'])
     for (const f of files) expect(readFileSync(join(dir, f)).byteLength).toBeLessThanOrEqual(300)
     expect(lines().at(-1)?.context).toEqual({ i: 39 })
+  })
+
+  it('no lanza si la rotación falla (app.1.log es una carpeta) (CA9)', () => {
+    mkdirSync(join(dir, 'app.1.log'))
+    const log = createLogger({ dir, level: 'debug', maxBytes: 200, maxFiles: 2 })
+    expect(() => {
+      for (let i = 0; i < 20; i++) log.info('evento', { context: { i } })
+    }).not.toThrow()
   })
 })
