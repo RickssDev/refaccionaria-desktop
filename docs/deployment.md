@@ -1,6 +1,6 @@
 ---
 status: accepted
-updated: 2026-12-09
+updated: 2026-12-13
 ---
 
 # Despliegue de Refaccionaria Escritorio
@@ -46,9 +46,10 @@ Después: copiar el instalador a la PC del taller (USB), cerrar la app, instalar
 
 ## Migraciones de base de datos
 - La app aplica las migraciones pendientes al arrancar, **después** de copiar la base a
-  `backups/refaccionaria-AAAAMMDD-HHmmss-esquema-N.sqlite` (P7), cada una en su transacción (P8).
-- Si una migración falla o una ya aplicada cambió (checksum), la base queda como estaba, se garantiza un
-  respaldo y la app muestra el error con la carpeta de respaldos y solo permite cerrar.
+  `backups/refaccionaria-AAAAMMDD-HHmmss-esquema-N.sqlite` (P7), todas las pendientes en una sola transacción (P8).
+- Si una migración falla o una ya aplicada cambió (checksum), la base queda como estaba, se intenta un
+  respaldo y la app muestra el error y solo permite cerrar; la carpeta de respaldos solo se indica si el
+  respaldo existe.
 
 ## Rollback
 1. Desinstalar la versión nueva e instalar el instalador de la versión anterior.
