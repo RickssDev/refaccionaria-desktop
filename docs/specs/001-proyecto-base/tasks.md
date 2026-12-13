@@ -205,8 +205,9 @@ autorizada por el usuario el 2026-12-04.
 - [x] T073 Crear el motor de ESLint una sola vez en `beforeAll` con timeout de 30 s en `lint-rules.test.ts` — `test/repo/lint-rules.test.ts` — hecho cuando: `pnpm test` pasa 5 veces seguidas con `playwright test` corriendo en paralelo — depende: T068
   - nota: el `beforeAll` hace una pasada vacía para cargar configuración y plugins; `pnpm test` 5/5 en verde con `playwright test` en paralelo. El commit de T068–T070 (de10a11) entró con este timeout en rojo; queda corregido aquí
   - nota: añadida por /review: R11
-- [ ] T074 Test: cada línea `uses:` de `.github/workflows/ci.yml` está fijada por SHA de 40 caracteres (`owner/repo[/ruta]@<sha>`) y tiene su fila en ADR 0006 — `test/repo/dependencies.test.ts` — hecho cuando: pasa hoy y, comprobado rompiendo, falla al añadir temporalmente `uses: foo/bar@v1` y `uses: actions/cache/restore@<sha>` al workflow (hoy no fallaría) — depende: T071
+- [x] T074 Test: cada línea `uses:` de `.github/workflows/ci.yml` está fijada por SHA de 40 caracteres (`owner/repo[/ruta]@<sha>`) y tiene su fila en ADR 0006 — `test/repo/dependencies.test.ts` — hecho cuando: pasa hoy y, comprobado rompiendo, falla al añadir temporalmente `uses: foo/bar@v1` y `uses: actions/cache/restore@<sha>` al workflow (hoy no fallaría) — depende: T071
   - nota: añadida por /review: R36
+  - nota: en vez de editar el workflow (ruta protegida), la comprobación es una función pura (`actionProblems`) con un caso de ejemplo permanente: acción por etiqueta, subruta sin registrar y SHA distinto del ADR. Comprobado rompiendo: aceptar cualquier versión tras `@` y no comparar el SHA con el ADR hacen fallar el test. Las 6 filas `it.each` por acción pasan a una sola aserción (`pnpm test`: 103)
 
 ## Integración y documentación
 - [x] T050 Actualizar los comandos reales (quitar `TODO(init)`) y el mapa del repositorio (**ruta protegida `AGENTS.md`, autorizada 2026-12-04**); `stack.database: SQLite integrado de Node (node:sqlite)`, `security.tools.*.status: en-uso`, `verification` con los comandos — `AGENTS.md`, `.ai/project.yaml` — hecho cuando: `python .ai/bin/aidd.py validate` sin errores y los comandos de `AGENTS.md` funcionan tal cual — cubre: CA12 — depende: T047
@@ -217,7 +218,7 @@ autorizada por el usuario el 2026-12-04.
   - nota: Módulos con rutas reales, Datos (node:sqlite, ubicaciones, schema_migrations), Contrato entre capas y tabla de auditoría de la plantilla rellenada; añadida la fila de la carpeta de instalación (T048). Arquitectura pasa a `accepted`
 - [x] T091 Actualizar `docs/deployment.md` y `docs/observability.md` si cambiaron variables, entornos, pasos de deploy, logs, eventos de auditoría o métricas — log local y `operation_id` → `en uso`; eventos de log del plan; comando `pnpm build:win` y `publish: null` en despliegue
   - nota: deployment.md: plataforma real (NSIS, carpeta fija, fuses), rutas de datos, pipeline `ci.yml`, comandos, formato de respaldo; RD1.a → mitigada. observability.md: log y `operation_id` en uso, retención 5 × 5 MB, lista de claves redactadas y de eventos. El estado de las herramientas de CI se actualiza en T050/T051 tras el primer run
-- [ ] T092 Marcar spec como `implemented`
+- [x] T092 Marcar spec como `implemented`
   - nota: spec en `implemented`; los 13 CA marcados con su test en verde (local y CI 48373849937)
 
 ## Despliegue (lo ejecuta `/release`)

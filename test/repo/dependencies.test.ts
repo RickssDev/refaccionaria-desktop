@@ -58,21 +58,50 @@ describe('overrides y acciones del CI (ADR 0006)', () => {
 
   const overridesBlock = /^overrides:\r?\n((?:[ \t]+.*\r?\n?)*)/m.exec(read('pnpm-workspace.yaml'))?.[1] ?? ''
   const overrides = [...overridesBlock.matchAll(/^\s+([\w@/.-]+):\s*['"]?([\w.^~-]+)['"]?/gm)].map((m) => [m[1]!, m[2]!] as const)
-  const actions = [...new Set([...read('.github/workflows/ci.yml').matchAll(/uses:\s*([\w.-]+\/[\w.-]+)@([0-9a-f]{40})/g)].map((m) => `${m[1]}@${m[2]}`))]
+  const workflow = read('.github/workflows/ci.yml')
 
   it('hay overrides y acciones que comprobar', () => {
     expect(overrides.length).toBeGreaterThan(0)
-    expect(actions.length).toBeGreaterThan(0)
+    expect(usesOf(workflow).length).toBeGreaterThan(0)
   })
 
   it.each(overrides)('el override %s %s está en ADR 0006 con la misma versión', (name, version) => {
     expect(adrVersions(adr).get(name), `${name} no está registrado en ADR 0006`).toBe(version)
   })
 
-  it.each(actions)('la acción %s está en ADR 0006 con su SHA', (action) => {
-    const [name, sha] = action.split('@') as [string, string]
-    const row = adr.split('\n').find((line) => line.startsWith('|') && line.includes(`\`${name}\``))
-    expect(row, `${name} no está en ADR 0006`).toBeDefined()
-    expect(row).toContain(sha)
+  it('cada acción del workflow está fijada por SHA y registrada en ADR 0006 con ese SHA', () => {
+    expect(actionProblems(workflow, adr)).toEqual([])
+  })
+
+  it('detecta una acción por etiqueta, una con subruta sin registrar y un SHA distinto del ADR (R36)', () => {
+    const sha = 'caa296126883cff596d87d8935842f9db880ef25'
+    const otherSha = '0'.repeat(40)
+    const sample = `steps:\n  - uses: foo/bar@v1\n  - uses: actions/cache/restore@${sha} # v5\n  - uses: actions/cache@${sha}\n  - uses: actions/checkout@${otherSha}\n`
+    expect(actionProblems(sample, adr)).toEqual([
+      'foo/bar@v1 no está fijada por SHA',
+      'actions/cache/restore no está en ADR 0006 con su SHA',
+      'actions/checkout no está en ADR 0006 con su SHA'
+    ])
   })
 })
+
+/** Todo lo que el workflow usa con `uses:` (acciones, subrutas, acciones locales o imágenes). */
+function usesOf(workflow: string): string[] {
+  return [...workflow.matchAll(/^\s*-?\s*uses:\s*['"]?([^\s'"#]+)/gm)].map((m) => m[1]!)
+}
+
+/** Problemas de cada `uses:`: sin SHA de 40 caracteres o sin fila en el ADR con ese SHA. */
+function actionProblems(workflow: string, adr: string): string[] {
+  const problems: string[] = []
+  for (const use of new Set(usesOf(workflow))) {
+    const pinned = /^([\w.-]+\/[\w./-]+)@([0-9a-f]{40})$/.exec(use)
+    if (!pinned) {
+      problems.push(`${use} no está fijada por SHA`)
+      continue
+    }
+    const [, name, sha] = pinned
+    const row = adr.split('\n').find((line) => line.startsWith('|') && line.includes(`\`${name}\``))
+    if (!row?.includes(sha!)) problems.push(`${name} no está en ADR 0006 con su SHA`)
+  }
+  return problems
+}
