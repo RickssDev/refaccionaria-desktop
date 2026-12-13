@@ -1,7 +1,7 @@
 ---
 id: 002
 slug: usuarios-sesion
-status: draft
+status: approved
 created: 2026-12-13
 extends: []
 ---
@@ -136,7 +136,7 @@ Ninguna.
 | 2026-12-13 | supuesto | ¿Se borran perfiles? | No: se desactivan para conservar su historial | /specify |
 | 2026-12-13 | supuesto | Contraseña temporal al crear o restablecer | La pone el admin; el perfil debe cambiarla al entrar (CA6) | /specify |
 | 2026-12-13 | supuesto | Tiempo de entrada aceptable | < 2 s desde Enter | /specify |
-| 2026-12-13 | brecha | La spec queda con 14 criterios | Se mantiene junta: perfiles, entrada y bitácora de accesos no sirven por separado | /specify (confirmar al aprobar) |
+| 2026-12-13 | brecha | La spec queda con 14 criterios | Se mantiene junta: perfiles, entrada y bitácora de accesos no sirven por separado | usuario (al aprobar) |
 
 ## Notas para /plan
 - Deuda 001/R26: validar el emisor de cada mensaje IPC antes de los canales con rol.
@@ -152,3 +152,4 @@ Ninguna.
 | Fecha | Cambio | Motivo |
 |---|---|---|
 | 2026-12-13 | Creación | /specify |
+| 2026-12-13 | Aprobada (status: approved) | usuario |
