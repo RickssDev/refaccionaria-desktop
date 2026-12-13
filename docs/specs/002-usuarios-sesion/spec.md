@@ -1,0 +1,154 @@
+---
+id: 002
+slug: usuarios-sesion
+status: draft
+created: 2026-12-13
+extends: []
+---
+
+# 002 · Usuarios y sesión
+
+## Problema
+Hoy cualquiera que abra el programa puede usarlo: no hay perfiles ni permisos. En el taller
+comparten la misma PC el dueño y hasta dos empleados, y el empleado no debe ver nómina,
+ganancias ni gastos, ni cambiar precios. Sin perfiles no se sabe quién hizo cada operación, y
+las siguientes specs (catálogo, existencias, mostrador) no pueden proteger nada. Esta spec crea
+los perfiles, la entrada con contraseña, el marco de la app por rol y la bitácora de accesos.
+Atiende RS2, RS3 y OB1 por completo; RS1 queda fuera (ver Cobertura de riesgos).
+
+## Historias de usuario
+- Como dueño, quiero crear mi perfil de administrador la primera vez que abro el programa para que nadie más pueda configurarlo.
+- Como empleado o administrador, quiero entrar eligiendo mi nombre y escribiendo mi contraseña para empezar a trabajar rápido en el mostrador.
+- Como administrador, quiero dar de alta, desactivar y restablecer la contraseña de los perfiles para controlar quién usa el programa.
+- Como cualquier usuario, quiero cambiar mi contraseña y salir cuando termino para que nadie use mi cuenta.
+- Como administrador, quiero ver en una bitácora quién entró y quién cambió perfiles para detectar el uso de una cuenta ajena.
+- Como soporte, quiero restablecer el acceso de un administrador con acceso físico a la PC para que el taller no pierda sus datos si los dos admins olvidan su contraseña.
+
+## Criterios de aceptación
+- [ ] CA1 · Dado un equipo sin perfiles, cuando se abre el programa, entonces solo se muestra «Crear administrador» (nombre, contraseña y confirmación); al guardarlo se entra como ese administrador y no hay forma de usar el programa sin crearlo.
+- [ ] CA2 · Dado que existen perfiles activos, cuando se abre el programa o alguien sale, entonces la pantalla de entrada muestra los perfiles activos por nombre; elegir uno (con flechas y Enter o con el ratón) y escribir su contraseña correcta lleva al marco de la app con su nombre y rol visibles, en < 2 s desde Enter.
+- [ ] CA3 · Dada la pantalla de entrada, cuando la contraseña es incorrecta, entonces se muestra «Contraseña incorrecta» sin más detalle y se sigue en la misma pantalla; tras 5 intentos fallidos seguidos en un perfil, ese perfil queda en espera 5 minutos con el tiempo restante visible, y un intento correcto antes de que termine también se rechaza. (abuso)
+- [ ] CA4 · Dada una sesión abierta, cuando el usuario elige «Salir» (botón siempre visible con atajo de teclado), entonces vuelve a la pantalla de entrada; la sesión no se cierra sola por tiempo, y al cerrar y volver a abrir el programa siempre se pide la contraseña.
+- [ ] CA5 · Dado un administrador, cuando crea un perfil (nombre, rol y contraseña temporal), entonces el perfil aparece en la entrada; si ya hay 3 perfiles activos o el nuevo sería un tercer administrador, se rechaza con un mensaje que dice el límite (3 perfiles, 2 administradores), y un nombre repetido se rechaza.
+- [ ] CA6 · Dado un administrador, cuando restablece la contraseña de otro perfil con una contraseña temporal, entonces la próxima vez que ese perfil entra debe elegir una contraseña nueva antes de poder hacer cualquier otra cosa.
+- [ ] CA7 · Dado un administrador, cuando desactiva un perfil, entonces deja de aparecer en la entrada y no puede entrar, pero su historial se conserva y se puede reactivar; no se puede desactivar ni quitar el rol al último administrador activo.
+- [ ] CA8 · Dado cualquier usuario con sesión, cuando cambia su contraseña escribiendo la actual y la nueva dos veces, entonces la nueva queda vigente; toda contraseña nueva debe tener al menos 8 caracteres, ser distinta del nombre del perfil y coincidir con su confirmación, y cada regla incumplida se indica junto a su campo.
+- [ ] CA9 · Dado un empleado o alguien sin sesión, cuando intenta una operación de administrador (gestionar perfiles, restablecer contraseñas, ver la bitácora) aunque sea sin pasar por la pantalla, entonces el programa la rechaza sin hacer cambios y lo registra; al empleado esas opciones no le aparecen en el marco. (abuso)
+- [ ] CA10 · Dada cualquier contraseña creada o cambiada, cuando se revisan la base de datos, el log local, la bitácora o cualquier pantalla, entonces la contraseña no aparece en forma legible ni recuperable; solo se guarda una huella que no permite obtenerla. (abuso)
+- [ ] CA11 · Dado que ningún administrador puede entrar, cuando soporte sigue el procedimiento documentado frente a la PC (con acceso a la cuenta de Windows), entonces puede poner una contraseña temporal a un administrador sin perder datos; sin ese acceso físico el procedimiento no funciona, y el restablecimiento queda en la bitácora. (abuso)
+- [ ] CA12 · Dado el marco de la app, cuando entra un administrador, entonces ve su nombre, su rol, «Salir», «Mi contraseña», «Usuarios» y «Bitácora»; un empleado ve su nombre, su rol, «Salir» y «Mi contraseña»; todo se alcanza con teclado y con atajos visibles.
+
+## Fuera de alcance
+- Recuperación de contraseña por correo, pregunta secreta o código (decisión del usuario, 2026-12-03 y 2026-12-13).
+- Cierre automático de sesión por inactividad (decisión del usuario, 2026-12-13).
+- Más de 3 perfiles activos o más de 2 administradores.
+- Permisos personalizados por usuario: solo los roles admin y empleado.
+- PIN, huella o tarjeta para entrar.
+- Secciones del negocio (catálogo, existencias, mostrador, gastos, nómina): llegan en las specs 003 en adelante; el marco solo prepara dónde irán.
+- Filtros, búsqueda y exportación de la bitácora (solo lista cronológica).
+- Retención y depuración de la bitácora (por definir con el cliente).
+- Cifrado de la base y de los respaldos (RS1.b, spec propia si el cliente lo pide).
+
+## Seguridad y privacidad
+- Datos sensibles involucrados: contraseñas (restringida) y nombres de los perfiles (empleados, confidencial). `docs/security.md` → Clasificación de datos.
+- Quién puede hacer qué:
+  - Sin sesión → solo crear el primer administrador (si no hay perfiles) o entrar.
+  - Empleado → entrar, salir, cambiar su contraseña.
+  - Administrador → todo lo del empleado más crear, desactivar, reactivar y cambiar el rol de perfiles, restablecer contraseñas de otros y ver la bitácora.
+- Casos de abuso:
+  - Como empleado curioso, intento adivinar la contraseña del administrador → tras 5 intentos el perfil queda en espera y queda en la bitácora (CA3, CA13).
+  - Como empleado, intento gestionar perfiles o ver la bitácora sin la opción en pantalla → se rechaza y se registra (CA9).
+  - Como alguien con acceso a la base o al log, intento leer contraseñas → solo hay huellas irrecuperables (CA10).
+  - Como persona sin acceso a la cuenta de Windows, intento usar el procedimiento de soporte → no funciona (CA11).
+
+## Cobertura de riesgos
+| Corrección | Alcance | Criterios / motivo y destino |
+|---|---|---|
+| RS2.a — Permitir dos perfiles admin | dentro | CA5, CA7 |
+| RS2.b — Procedimiento de soporte documentado (restablecimiento con acceso físico a la PC y respaldo) | dentro | CA11 |
+| RS3.a — Matriz de permisos por rol usada por las guardas | dentro | CA9, CA12 |
+| RS3.b — Tests de rechazo por operación sin sesión o sin permiso | dentro | CA9 |
+| OB1.a — Registrar logins exitosos y fallidos en el log local (sin datos personales) | dentro | CA13 |
+| OB1.b — Confirmar si los logins y cambios de usuarios van a la auditoría formal | dentro | sí, decisión del usuario 2026-12-13 → CA13, CA14 |
+| RS1.a — Recomendar al cliente cuenta de Windows con contraseña y BitLocker | fuera | recomendación al cliente, no comportamiento de la app → spec 005 (respaldo) y objetivo 5 (manual del cliente) |
+| RS1.b — Evaluar cifrado de la base y de los respaldos | fuera | solo si el cliente lo pide → spec propia (roadmap, pendientes) |
+
+## Auditoría
+`audit.required: true`. Por decisión del usuario (2026-12-13, OB1.b) se añaden a la auditoría
+formal los accesos y los cambios de perfiles (`docs/observability.md` se actualiza en el plan).
+- [ ] CA13 · Dado cualquier intento de entrada (correcto, incorrecto o en espera), salida, alta, desactivación, reactivación o cambio de rol de un perfil, restablecimiento o cambio de contraseña, o un rechazo por permiso, cuando ocurre, entonces queda en la bitácora quién (o «sin sesión»), qué acción, sobre qué perfil, con qué resultado y cuándo, sin ninguna contraseña; y en el log local un evento equivalente sin el nombre de la persona.
+- [ ] CA14 · Dada la bitácora, cuando un administrador la abre, entonces ve los eventos del más reciente al más antiguo; ningún usuario (ni el administrador) puede editar ni borrar un evento, y un intento de modificarla por fuera del programa se rechaza.
+
+## Diseño
+Primeras pantallas reales de la app. Deben sentirse como el mostrador de siempre: rápidas,
+claras, sin adornos, hechas para teclado. Sistema: [docs/design/system.md](../../design/system.md).
+
+Pantallas y qué debe lograr cada una:
+- **Crear administrador** (primer arranque): entender en 5 s que es la configuración inicial y que este perfil manda.
+- **Entrada**: elegir tu nombre y escribir la contraseña sin tocar el ratón; el error y la espera se entienden sin leer dos veces.
+- **Contraseña nueva obligatoria** (tras un restablecimiento): no se puede saltar.
+- **Marco de la app**: encabezado con nombre, rol, «Salir» y la navegación del rol; es el armazón que usarán catálogo, existencias y mostrador. Se diseña con ciclo de candidatos a 1366 y 1920 px (decisión de la spec 001).
+- **Usuarios** (admin): lista de perfiles con estado y rol; crear, desactivar/reactivar, cambiar rol y restablecer contraseña.
+- **Mi contraseña**.
+- **Bitácora** (admin): lista cronológica legible.
+
+Recursos de marca: monograma provisional «R», paleta y tipografía del sistema; no hay logo.
+
+## Criterios de diseño
+Modo: operar · umbral 80 · mínimo por punto 3 · presupuesto 5 candidatos (para el marco; el resto se compone con componentes del sistema).
+
+| ID | Qué se mide | Objetivo | Sale de |
+|---|---|---|---|
+| K1 | Entrar sin ratón | flujo completo de entrada solo con teclado (e2e) | CA2, P21 |
+| K2 | Nombre, rol y «Salir» a la vista en el marco | visibles sin desplazamiento a 1366 y 1920 px | CA4, CA12 |
+| K3 | Atajos visibles | toda acción principal muestra su atajo | CA4, CA12, P21 |
+| K4 | Errores junto a su campo y anunciados | cada regla de CA3 y CA8 con mensaje junto al campo y en región viva | CA3, CA8 |
+| K5 | Estilos con valores literales | 0 | P22 |
+| K6 | Violaciones serias o críticas de accesibilidad | 0 en todas las pantallas | P21 |
+
+Puertas: las de `design-spec/references/criterios.md` §2. Rúbrica: pesos por defecto.
+
+## Requisitos no funcionales
+- Entrada: < 2 s desde Enter hasta el marco en la PC de desarrollo (CA2).
+- Accesibilidad: WCAG 2.2 AA en todas las pantallas; todos los flujos completos solo con teclado (P21).
+- Ninguna petición de red (P12).
+- Ni contraseñas ni nombres de personas en el log local (P16); contraseñas fuera también de la bitácora (CA10, CA13).
+- Toda operación del programa verifica sesión y rol en el proceso principal, no en la pantalla (P9).
+
+## Preguntas abiertas
+Ninguna.
+
+## Decisiones
+| Fecha | Tipo | Pregunta / conflicto | Decisión | Fuente |
+|---|---|---|---|---|
+| 2026-12-13 | brecha | ¿Cómo dividir el objetivo 2? | 4 specs en orden: 002 Usuarios y sesión → 003 Catálogo y compatibilidades → 004 Existencias por movimientos → 005 Respaldo y restauración | usuario |
+| 2026-12-13 | brecha | Recuperación si todos los admins olvidan su contraseña (RS2) | Hasta 2 admins y procedimiento de soporte con acceso físico a la PC; sin recuperación dentro de la app | usuario |
+| 2026-12-13 | brecha | ¿Logins y cambios de usuarios en la auditoría formal? (OB1.b) | Sí: van a la bitácora además del log local | usuario |
+| 2026-12-13 | contradicción | `docs/security.md` dice que la sesión «expira por inactividad»; el usuario no quiere cierre automático | La sesión solo se cierra con «Salir» o al cerrar el programa; `security.md` se actualiza en el plan. Riesgo aceptado: una sesión abierta la puede usar otra persona (la bitácora registra quién hizo qué) | usuario |
+| 2026-12-13 | contradicción | `docs/security.md` dice «correo y contraseña» | Se elige el perfil por nombre y se escribe la contraseña; sin correo. `security.md` se actualiza en el plan | usuario |
+| 2026-12-13 | implícita | Máximo de perfiles | 3 perfiles activos | docs/constitution.md → Restricciones |
+| 2026-12-13 | implícita | Sin recuperación de contraseña; el admin restablece la de los empleados | Se mantiene | docs/security.md → Autenticación |
+| 2026-12-13 | implícita | Contraseñas solo como huella irreversible | CA10 | docs/security.md → Clasificación de datos |
+| 2026-12-13 | implícita | Permisos se comprueban en el proceso principal, no ocultando botones | CA9 | docs/constitution.md P9 |
+| 2026-12-13 | implícita | Bitácora solo anexada, visible solo para el admin | CA14 | docs/observability.md, constitución P15 |
+| 2026-12-13 | supuesto | Intentos fallidos antes de la espera y duración | 5 intentos seguidos por perfil → espera de 5 minutos | /specify |
+| 2026-12-13 | supuesto | Reglas de contraseña | ≥ 8 caracteres, distinta del nombre del perfil, sin reglas de composición (criterio NIST) | /specify |
+| 2026-12-13 | supuesto | ¿Se borran perfiles? | No: se desactivan para conservar su historial | /specify |
+| 2026-12-13 | supuesto | Contraseña temporal al crear o restablecer | La pone el admin; el perfil debe cambiarla al entrar (CA6) | /specify |
+| 2026-12-13 | supuesto | Tiempo de entrada aceptable | < 2 s desde Enter | /specify |
+| 2026-12-13 | brecha | La spec queda con 14 criterios | Se mantiene junta: perfiles, entrada y bitácora de accesos no sirven por separado | /specify (confirmar al aprobar) |
+
+## Notas para /plan
+- Deuda 001/R26: validar el emisor de cada mensaje IPC antes de los canales con rol.
+- `src/shared/access/policy.ts` ya define `Role`, `Access` y `Session`; el registro IPC ya exige regla de acceso por canal y tiene `getSession` (hoy devuelve `null`).
+- Huella de contraseña: scrypt o argon2id según `docs/security.md` (scrypt está en `node:crypto`, sin dependencia nueva).
+- Sesión solo en memoria del proceso main, nunca en el renderer (`docs/security.md`).
+- Bitácora: tabla `audit_events` solo anexada con triggers que rechazan `UPDATE`/`DELETE` (`docs/observability.md`, P15); añadir los eventos de acceso y usuarios a `.ai/project.yaml → observability.audit.events`.
+- Actualizar `docs/security.md` (identificación por nombre, sesión sin expiración por inactividad, RS2/RS3) y `docs/observability.md` (OB1).
+- RS2.b: el procedimiento de soporte debe exigir acceso físico (p. ej. un archivo o argumento que solo se puede poner con la sesión de Windows abierta) y documentarse en `docs/deployment.md`.
+- La pantalla provisional de la 001 se sustituye por el marco.
+
+## Historial
+| Fecha | Cambio | Motivo |
+|---|---|---|
+| 2026-12-13 | Creación | /specify |
