@@ -226,7 +226,8 @@ autorizada por el usuario el 2026-12-04.
   - Instalar el instalador candidato en Windows 10 u 11 x64 sin red → abre en < 5 s con "Base lista · esquema 1" (CA1, CA2).
   - Desinstalar → `%APPDATA%/Refaccionaria` se conserva (CA11).
   - nota: verificación manual OK 2026-12-13 (usuario) con `Refaccionaria Setup 0.1.0.exe` (SHA-256 7eb1c3d8…fd89a, commit 03749e0): abre en < 5 s con «Base lista · esquema 1» y «Versión 0.1.0», segunda apertura trae la ventana existente, al desinstalar `%APPDATA%/Refaccionaria/data` se conserva. Hecha **con red** por decisión del usuario; el modo sin red lo cubre `e2e/offline.e2e.ts` (CI en verde). La primera entrega al taller debe probarse sin red
-- [ ] T096 Aprobación humana para producción
+- [x] T096 Aprobación humana para producción
+  - aprobado por RickssDev el 2026-12-13 02:24 para v0.1.0 («desplegar v0.1.0 a producción»)
 - [ ] T097 Desplegar a producción y vigilar métricas del plan (Rollout) — en la 001 no hay entrega al cliente: se etiqueta la versión `v0.1.0` y se vigila que CI siga en verde
 - [ ] T098 Marcar spec como `released`
 
