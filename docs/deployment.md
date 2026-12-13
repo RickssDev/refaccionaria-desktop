@@ -81,7 +81,7 @@ Después: copiar el instalador a la PC del taller (USB), cerrar la app, instalar
 ### RD1 · Alta — Actualizar puede corromper o perder datos del cliente
 No hay servidor del que recuperar la base.
 Correcciones:
-- RD1.a Respaldo automático antes de migrar (P7) con test — estado: mitigada (spec 001: `src/main/db/migrator.test.ts`)
+- RD1.a Respaldo automático antes de migrar (P7) con test — estado: mitigada (v0.1.0; spec 001: `src/main/db/migrator.test.ts`)
 - RD1.b Pantalla de respaldo manual y restauración (a USB o carpeta elegida) — estado: pendiente
 - RD1.c Prueba de actualización desde la versión instalada antes de cada entrega — estado: pendiente
 

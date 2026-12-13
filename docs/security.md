@@ -95,6 +95,8 @@ Correcciones:
 Un XSS en el renderer con Electron mal configurado da acceso a archivos y procesos.
 
 Correcciones:
-- RS4.a `contextIsolation`, `sandbox`, sin `nodeIntegration` y preload con lista cerrada, con test (P11) — estado: mitigada (spec 001: `e2e/security.e2e.ts`)
-- RS4.b CSP sin orígenes remotos ni `unsafe-eval`; navegación y `window.open` bloqueados — estado: mitigada (spec 001: `e2e/security.e2e.ts`, `e2e/offline.e2e.ts`)
-- RS4.c DevTools deshabilitadas en builds de release — estado: mitigada (spec 001: `e2e/packaged.e2e.ts`, verificación manual de T046)
+- RS4.a `contextIsolation`, `sandbox`, sin `nodeIntegration` y preload con lista cerrada, con test (P11) — estado: mitigada (v0.1.0; spec 001: `e2e/security.e2e.ts`)
+- RS4.b CSP sin orígenes remotos ni `unsafe-eval`; navegación y `window.open` bloqueados — estado: mitigada (v0.1.0; spec 001: `e2e/security.e2e.ts`, `e2e/offline.e2e.ts`; navegación solo a `index.html` y `csp.blocked` tras la review)
+- RS4.c DevTools deshabilitadas en builds de release — estado: mitigada (v0.1.0; spec 001: `e2e/packaged.e2e.ts`, verificación manual de T046)
+
+Estado del riesgo: mitigado en v0.1.0 (todas sus correcciones mitigadas).
