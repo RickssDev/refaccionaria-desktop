@@ -1,7 +1,7 @@
 ---
 id: 001
 slug: proyecto-base
-status: implemented
+status: approved
 created: 2026-12-04
 extends: []
 ---
