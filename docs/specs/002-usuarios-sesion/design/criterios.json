@@ -1,0 +1,96 @@
+{
+  "spec": "002-usuarios-sesion · marco con Usuarios",
+  "mode": "operar",
+  "widths": [
+    1366,
+    1920
+  ],
+  "threshold": 80,
+  "floor": 3,
+  "budget": 5,
+  "tokens": {
+    "colors": [
+      "#F5EFE3",
+      "#FFFDF7",
+      "#1D1B17",
+      "#5B554A",
+      "#1F45A0",
+      "#FFFFFF",
+      "#8A8273",
+      "#D9CFBC",
+      "#A42A1F",
+      "#1F6B3A",
+      "#8A5A00",
+      "#FBEFD0"
+    ]
+  },
+  "gates": {
+    "contrast": 4.5,
+    "touch": 44,
+    "external_hosts": []
+  },
+  "rubric": {
+    "weights": {
+      "jerarquia": 25,
+      "primera_pantalla": 25,
+      "sistema": 20,
+      "lectura": 15,
+      "plantilla": 15
+    }
+  },
+  "kpis": [
+    {
+      "id": "K3",
+      "name": "Identidad y navegación del marco",
+      "type": "above_fold_all",
+      "texts": [
+        "Salir",
+        "Mi contraseña",
+        "Usuarios",
+        "Bitácora",
+        "Administrador"
+      ],
+      "ca": "CA4, CA12"
+    },
+    {
+      "id": "K4",
+      "name": "Límite de perfiles",
+      "type": "visible",
+      "texts": [
+        "3 perfiles, 2 administradores"
+      ],
+      "ca": "CA5"
+    },
+    {
+      "id": "K5",
+      "name": "Titulares",
+      "type": "max_heading_lines",
+      "value": 2,
+      "ca": "criterios §4"
+    },
+    {
+      "id": "K6",
+      "name": "Estabilidad visual",
+      "type": "max_cls",
+      "value": 0.1,
+      "ca": "criterios §4"
+    },
+    {
+      "id": "K7",
+      "name": "Fuentes de marca",
+      "type": "fonts_loaded",
+      "families": [
+        "Atkinson Hyperlegible Next",
+        "Atkinson Hyperlegible Mono"
+      ],
+      "ca": "P22"
+    },
+    {
+      "id": "K8",
+      "name": "Imágenes de muestra",
+      "type": "max_samples",
+      "value": 0,
+      "ca": "criterios §7"
+    }
+  ]
+}

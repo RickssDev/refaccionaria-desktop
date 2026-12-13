@@ -94,19 +94,33 @@ Pantallas y qué debe lograr cada una:
 
 Recursos de marca: monograma provisional «R», paleta y tipografía del sistema; no hay logo.
 
+Acta de diseño: [design.md](design.md) — candidato aceptado `c6` (81/100): la Entrada y Usuarios
+comparten la hoja con título, regla y **renglón elegible que se abre en su sitio**, bajo la barra de la app.
+
 ## Criterios de diseño
-Modo: operar · umbral 80 · mínimo por punto 3 · presupuesto 5 candidatos (para el marco; el resto se compone con componentes del sistema).
+Modo: operar · umbral 80 · mínimo por punto 3 · presupuesto 5 candidatos. Se miden dos pantallas a
+1366 y 1920 px: **Entrada** (`design/criterios-entrada.json`) y **Marco con Usuarios**
+(`design/criterios.json`). Crear administrador, Contraseña nueva, Mi contraseña y Bitácora se
+componen con las mismas piezas y se miden en sus tareas.
 
 | ID | Qué se mide | Objetivo | Sale de |
 |---|---|---|---|
-| K1 | Entrar sin ratón | flujo completo de entrada solo con teclado (e2e) | CA2, P21 |
-| K2 | Nombre, rol y «Salir» a la vista en el marco | visibles sin desplazamiento a 1366 y 1920 px | CA4, CA12 |
-| K3 | Atajos visibles | toda acción principal muestra su atajo | CA4, CA12, P21 |
-| K4 | Errores junto a su campo y anunciados | cada regla de CA3 y CA8 con mensaje junto al campo y en región viva | CA3, CA8 |
-| K5 | Estilos con valores literales | 0 | P22 |
-| K6 | Violaciones serias o críticas de accesibilidad | 0 en todas las pantallas | P21 |
+| K1 | Entrada: acción principal | «Entrar» visible sin desplazarse a 1366 y 1920 px | CA2 |
+| K2 | Entrada: perfiles y estados | perfiles, «Contraseña incorrecta» y «En espera» visibles sin desplazarse | CA2, CA3 |
+| K3 | Marco: identidad y navegación | nombre, rol, «Salir», «Mi contraseña», «Usuarios» y «Bitácora» visibles sin desplazarse | CA4, CA12 |
+| K4 | Usuarios: límite de perfiles | «3 perfiles, 2 administradores» visible | CA5 |
+| K5 | Titulares | ≤ 2 líneas | criterios §4 |
+| K6 | Estabilidad visual | CLS ≤ 0.1 | criterios §4 |
+| K7 | Fuentes de marca | Atkinson Hyperlegible Next y Mono cargadas | P22 |
+| K8 | Imágenes de muestra | 0 | criterios §7 |
 
-Puertas: las de `design-spec/references/criterios.md` §2. Rúbrica: pesos por defecto.
+Puertas: las de `design-spec/references/criterios.md` §2 (contraste 4.5:1, foco visible, solo
+colores del sistema, un `h1`, nada tapado, sin red, sin errores). Rúbrica: pesos por defecto.
+
+A las tareas (no se miden en un boceto estático): entrar, salir y gestionar perfiles solo con
+teclado (e2e, CA2, CA12, P21) · cada acción principal con su atajo en `<kbd>` (CA4, CA12) · errores
+de CA3 y CA8 junto a su campo y anunciados en región viva (e2e y axe) · 0 violaciones serias o
+críticas de axe en las seis pantallas (P21) · estilos solo con tokens (stylelint, P22).
 
 ## Requisitos no funcionales
 - Entrada: < 2 s desde Enter hasta el marco en la PC de desarrollo (CA2).
@@ -137,6 +151,7 @@ Ninguna.
 | 2026-12-13 | supuesto | Contraseña temporal al crear o restablecer | La pone el admin; el perfil debe cambiarla al entrar (CA6) | /specify |
 | 2026-12-13 | supuesto | Tiempo de entrada aceptable | < 2 s desde Enter | /specify |
 | 2026-12-13 | brecha | La spec queda con 14 criterios | Se mantiene junta: perfiles, entrada y bitácora de accesos no sirven por separado | usuario (al aprobar) |
+| 2026-12-13 | diseño | Diseño de Entrada y Marco con Usuarios | Ciclo de 6 candidatos (presupuesto ampliado a 7 por el usuario); `c6` aceptado con 81/100, puertas 11/11 y KPIs 6/6 en las dos pantallas | /design-spec 002 · [design.md](design.md) |
 
 ## Notas para /plan
 - Deuda 001/R26: validar el emisor de cada mensaje IPC antes de los canales con rol.
