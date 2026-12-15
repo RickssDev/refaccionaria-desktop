@@ -96,11 +96,11 @@ describe('registro de canales IPC', () => {
   it('niega un canal con roles cuando no hay sesión o el rol no está permitido (P9)', async () => {
     const admin = defineChannel({ name: 'test:admin', access: ['admin'], input: z.undefined(), handler: () => 'ok' })
     await expect(setup([admin]).invoke('test:admin')).resolves.toMatchObject({ ok: false, error: { code: 'FORBIDDEN' } })
-    await expect(setup([admin], { userId: 'u2', role: 'empleado' }).invoke('test:admin')).resolves.toMatchObject({
+    await expect(setup([admin], { userId: 'u2', role: 'empleado', mustChangePassword: false }).invoke('test:admin')).resolves.toMatchObject({
       ok: false,
       error: { code: 'FORBIDDEN' }
     })
-    await expect(setup([admin], { userId: 'u1', role: 'admin' }).invoke('test:admin')).resolves.toEqual({ ok: true, data: 'ok' })
+    await expect(setup([admin], { userId: 'u1', role: 'admin', mustChangePassword: false }).invoke('test:admin')).resolves.toEqual({ ok: true, data: 'ok' })
   })
 
   it('da un operationId distinto a cada llamada', async () => {
