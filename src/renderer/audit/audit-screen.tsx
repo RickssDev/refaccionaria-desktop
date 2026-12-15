@@ -41,11 +41,20 @@ function label(event: AuditEvent): string {
 }
 
 const ROLE = { admin: 'administrador', empleado: 'empleado' } as Record<string, string>
+const SUPPORT_REASON: Record<string, string> = {
+  malformed: 'archivo dañado',
+  'bad-signature': 'firma no válida',
+  'other-equipment': 'de otro equipo',
+  expired: 'vencido',
+  'nonce-used': 'ya usado',
+  'unknown-admin': 'administrador desconocido'
+}
 function extra(event: AuditEvent): string | null {
   const d = event.detail
   if (!d) return null
   if (event.action === 'user.role-changed') return `${ROLE[String(d.from)] ?? d.from} → ${ROLE[String(d.to)] ?? d.to}`
   if (event.action === 'access.denied') return String(d.channel)
+  if (event.action === 'support.admin-reset' && event.result === 'rechazado') return SUPPORT_REASON[String(d.reason)] ?? String(d.reason)
   return null
 }
 

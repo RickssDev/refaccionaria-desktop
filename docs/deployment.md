@@ -44,6 +44,28 @@ pnpm build:win        # genera dist/Refaccionaria Setup X.Y.Z.exe (sin firma: Sm
 ```
 Después: copiar el instalador a la PC del taller (USB), cerrar la app, instalar y comprobar.
 
+**Primer administrador (desde 0.2.0, spec 002):** quien abra primero la versión nueva crea el
+administrador. Por eso la entrega la hace soporte junto al dueño, que crea su perfil en ese
+momento («Crear administrador») y después los de su equipo (máx. 3 activos, 2 administradores).
+
+### Restablecer al administrador (soporte)
+Si nadie con rol de administrador puede entrar (spec 002, ADR 0007). La clave privada vive solo en
+la PC de soporte, fuera del repo (`C:\Users\<usuario>\.refaccionaria-soporte\`); nunca se copia
+a la PC del taller ni se envía por chat o correo.
+1. En la PC del taller, leer `%APPDATA%\Refaccionaria\codigo-equipo.txt` (lo crea la app al
+   arrancar).
+2. En la PC de soporte:
+   `node scripts/support/sign-reset.mjs --clave <privada.pem> --equipo <código> --admin "<nombre del admin>"`.
+   Pide dos veces la contraseña temporal (se ve al teclearla: hacerlo sin nadie al lado; ≥ 8
+   caracteres, distinta del nombre) y escribe
+   `restablecer-soporte.json`, válido **24 h** y de **un solo uso**.
+3. Con la app cerrada, copiar el archivo por USB a `%APPDATA%\Refaccionaria\soporte\` (crear la
+   carpeta si no existe) y abrir la app. La app respalda la base, cambia la contraseña, exige una
+   nueva al entrar, borra el archivo y deja «Restablecimiento de soporte» en la Bitácora. Un
+   archivo de otro equipo, vencido, ya usado o mal firmado se rechaza y también queda en la
+   Bitácora.
+4. Dar la contraseña temporal al administrador en persona.
+
 ## Migraciones de base de datos
 - La app aplica las migraciones pendientes al arrancar, **después** de copiar la base a
   `backups/refaccionaria-AAAAMMDD-HHmmss-esquema-N.sqlite` (P7), todas las pendientes en una sola transacción (P8).
@@ -58,6 +80,9 @@ Después: copiar el instalador a la PC del taller (USB), cerrar la app, instalar
 - Tiempo estimado: < 15 minutos en sitio.
 - Las ventas registradas entre la migración y el rollback se pierden si se restaura el respaldo:
   se anotan antes de restaurar.
+- **De 0.2.0 a 0.1.0:** 0.1.0 no conoce la migración 2; hay que restaurar
+  `backups/refaccionaria-…-esquema-1.sqlite` (el respaldo que hizo 0.2.0 al migrar). Se pierden los
+  perfiles y la bitácora creados con 0.2.0.
 
 ## Hotfix
 - Rama: `hotfix/<slug>` desde el tag entregado `vX.Y.Z`.
