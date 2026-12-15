@@ -53,8 +53,10 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
   - nota: system.html muestra Barra de la app y Renglón elegible (con botones de renglón) en #componentes; --sheet-max en tokens.css y en la vista
 
 ## Tests (antes de implementar)
-- [ ] T010 [P] Test: cada token de la tabla de `docs/design/system.md` existe en `tokens.css` con el mismo valor, incluido `--sheet-max` — `test/repo/design-tokens.test.ts` — hecho cuando: pasa con T001 y falla al cambiar un valor en `tokens.css` (comprobado rompiendo) — depende: T001
-- [ ] T011 [P] Test de la migración 0002: aplica 0001+0002 sobre base vacía y 0002 sobre `test/fixtures/schema-1.sqlite`; existen `users` (con `name_key` único y CHECK de rol) y `audit_events` con su índice y sus dos triggers; respaldo previo creado — `src/main/db/migrations.test.ts` — hecho cuando: falla porque `0002-usuarios-y-bitacora.sql` no existe — cubre: CA5, CA14
+- [x] T010 [P] Test: cada token de la tabla de `docs/design/system.md` existe en `tokens.css` con el mismo valor, incluido `--sheet-max` — `test/repo/design-tokens.test.ts` — hecho cuando: pasa con T001 y falla al cambiar un valor en `tokens.css` (comprobado rompiendo) — depende: T001
+  - nota: A17 — guarda: pasa con T001; comprobado rompiendo --sheet-max (50rem) y --color-rule en tokens.css → 2 fallos; restaurado. Lee tablas de Color, Tipografía y Movimiento (sin «No se usa»/«Reservado») y la prosa de Espaciado
+- [x] T011 [P] Test de la migración 0002: aplica 0001+0002 sobre base vacía y 0002 sobre `test/fixtures/schema-1.sqlite`; existen `users` (con `name_key` único y CHECK de rol) y `audit_events` con su índice y sus dos triggers; respaldo previo creado — `src/main/db/migrations.test.ts` — hecho cuando: falla porque `0002-usuarios-y-bitacora.sql` no existe — cubre: CA5, CA14
+  - nota: falló por la razón esperada (bundle sin 0002: no such table users/audit_events)
 - [ ] T012 [P] Test de la bitácora: anexar dentro de una transacción del llamador; UPDATE y DELETE sobre `audit_events` abortan (TM6); `list` devuelve del más reciente al más antiguo, pagina con `before` y `limit ≤ 100` — `src/main/audit/audit-log.test.ts`, `src/main/audit/audit-log.ts` (esqueleto) — hecho cuando: falla en sus aserciones («sin implementar») — cubre: CA13, CA14, TM6
 - [ ] T013 [P] Tests de huellas e identificadores: `hashPassword` produce `scrypt$131072$8$1$<sal>$<huella>`, dos huellas de la misma contraseña difieren, `verifyPassword` acepta la correcta y rechaza otra, acepta huellas con otros parámetros guardados; UUID v7 válido y ordenable — `src/main/auth/passwords.test.ts`, `src/main/db/ids.test.ts` — hecho cuando: fallan porque los módulos no existen — cubre: CA10, TM5
 - [ ] T014 [P] Tests de reglas compartidas: contraseña ≥ 8 y ≤ 128, distinta del nombre (sin mayúsculas ni acentos), confirmación igual; matriz `PERMISSIONS`: admin puede todo, empleado solo `session.logout` y `account.change-password`, acción desconocida → denegada — `src/shared/domain/password-rules.test.ts`, `src/shared/access/policy.test.ts` — hecho cuando: fallan en sus aserciones — cubre: CA8, CA9
@@ -76,7 +78,8 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
 ## Implementación
 
 ### Datos y dominio
-- [ ] T030 Crear la migración `0002-usuarios-y-bitacora.sql` tal como la fija el plan (tablas, índice, triggers) — `migrations/0002-usuarios-y-bitacora.sql` — hecho cuando: T011 pasa — cubre: CA5, CA14, TM6 — depende: T011
+- [x] T030 Crear la migración `0002-usuarios-y-bitacora.sql` tal como la fija el plan (tablas, índice, triggers) — `migrations/0002-usuarios-y-bitacora.sql` — hecho cuando: T011 pasa — cubre: CA5, CA14, TM6 — depende: T011
+  - nota: archivo extra justificado: src/main/db/migrator.test.ts asumía que el bundle solo tenía la 0001; las pruebas del mecanismo usan ahora solo la 0001 real (v1()) con migraciones de prueba desde la 2, y startDatabase espera esquema 2. Ninguna aserción se quitó
 - [ ] T031 [P] Crear UUID v7 con `node:crypto` — `src/main/db/ids.ts` — hecho cuando: la parte de ids de T013 pasa — depende: T013
 - [ ] T032 [P] Crear `hashPassword`/`verifyPassword` con scrypt asíncrono N = 2^17, r = 8, p = 1, sal de 16 bytes y `timingSafeEqual` (ADR 0007) — `src/main/auth/passwords.ts` — hecho cuando: la parte de huellas de T013 pasa — cubre: CA10, TM5 — depende: T013
 - [ ] T033 Implementar anexar y listar de la bitácora — `src/main/audit/audit-log.ts` — hecho cuando: T012 pasa — cubre: CA13, CA14, TM6 — depende: T012, T030, T031
