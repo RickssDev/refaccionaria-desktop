@@ -185,7 +185,7 @@ Las specs siguientes (catálogo, existencias, mostrador) añaden filas aquí.
 | Entrada | perfiles · elegido (renglón abierto) · contraseña incorrecta · perfil en espera (cuenta atrás en `role="status"`, sin anunciar cada segundo) · entrando | `radiogroup` con ↑ ↓; Enter entra; foco en Contraseña al elegir |
 | Contraseña nueva obligatoria | reposo · error · guardando | sin navegación; solo «Salir» |
 | Marco | barra por rol | `header` + `nav aria-label="Secciones"`; `aria-current="page"` |
-| Usuarios | lista · elegido abierto · bloqueado por regla (nota escrita) · desactivado · diálogo crear/restablecer · rechazo por límite (`role="alert"` con el texto del límite) | `listbox`/`option` con ↑ ↓; atajos sobre el elegido; diálogo con foco atrapado y retorno del foco |
+| Usuarios | lista · elegido abierto · bloqueado por regla (nota escrita) · desactivado · diálogo crear/restablecer · rechazo por límite (`role="alert"` con el texto del límite) | radios en un `fieldset` con ↑ ↓ (refinado 2026-12-15: `listbox` con botones falla axe); atajos sobre el elegido; diálogo con foco atrapado y retorno del foco |
 | Mi contraseña | reposo · error por campo · guardado (`role="status"`) | igual que formularios |
 | Bitácora | lista · vacía («Aún no hay eventos») · «Cargar más» | renglones con fecha y hora en Mono; un `h1` |
 

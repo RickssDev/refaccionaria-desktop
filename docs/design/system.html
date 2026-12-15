@@ -485,12 +485,13 @@
         </div>
         <div>
           <span class="v-label">Renglón elegible: normal, elegido (abierto, con botones de renglón) y desactivado</span>
-          <ul class="c-pick" role="listbox" aria-label="Perfiles (muestra)">
-            <li role="option" aria-selected="false"><span class="c-pick-name">Administrador</span><span class="c-pick-meta">Administrador · <strong>Activo</strong> · único administrador: no se puede desactivar</span></li>
-            <li role="option" aria-selected="true"><span class="c-pick-name">Empleado de mostrador</span><span class="c-pick-meta">Empleado · <strong>Activo</strong></span>
+          <fieldset style="border:0;margin:0;padding:0"><legend class="t-small">Perfiles (muestra)</legend>
+          <ul class="c-pick">
+            <li><input type="radio" name="muestra-perfil" id="mp1"><label for="mp1" class="c-pick-name">Administrador</label><span class="c-pick-meta">Administrador · <strong>Activo</strong> · único administrador: no se puede desactivar</span></li>
+            <li aria-current="true"><input type="radio" name="muestra-perfil" id="mp2" checked><label for="mp2" class="c-pick-name">Empleado de mostrador</label><span class="c-pick-meta">Empleado · <strong>Activo</strong></span>
               <div class="c-pick-actions"><button class="c-btn c-btn--row" type="button">Restablecer contraseña <kbd>Alt+R</kbd></button><button class="c-btn c-btn--row" type="button">Desactivar <kbd>Alt+D</kbd></button></div></li>
-            <li role="option" aria-selected="false" class="is-off"><span class="c-pick-name">Empleado anterior</span><span class="c-pick-meta">Empleado · <strong>Desactivado</strong></span></li>
-          </ul>
+            <li class="is-off"><input type="radio" name="muestra-perfil" id="mp3"><label for="mp3" class="c-pick-name">Empleado anterior</label><span class="c-pick-meta">Empleado · <strong>Desactivado</strong></span></li>
+          </ul></fieldset>
           <p class="t-small" style="margin-top:var(--space-2)">Los estados se escriben; el color solo apoya.</p>
         </div>
         <div>

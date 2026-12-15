@@ -15,13 +15,15 @@ test.afterEach(async () => {
 })
 
 const heading = (window: Page) => window.getByRole('heading', { level: 1 })
-const option = (window: Page, name: string) => window.getByRole('option', { name: new RegExp(name) })
+/** Renglón (`li`) del perfil: radio, metadatos y, si está elegido, sus acciones. */
+const option = (window: Page, name: string) => window.getByRole('main').getByRole('listitem').filter({ has: window.getByRole('radio', { name: new RegExp(name) }) })
 
-/** Elige un perfil de la lista con ↑ ↓ (la lista recibe el foco con el teclado). */
+/** Elige un perfil con ↑ ↓ (radios en un fieldset; decisión 2026-12-15). */
 async function selectUser(window: Page, name: string) {
-  await window.getByRole('listbox').focus()
-  for (let i = 0; i < 6 && (await option(window, name).getAttribute('aria-selected')) !== 'true'; i++) await window.keyboard.press('ArrowDown')
-  await expect(option(window, name)).toHaveAttribute('aria-selected', 'true')
+  const radio = window.getByRole('radio', { name: new RegExp(name) })
+  await window.getByRole('radio', { checked: true }).focus()
+  for (let i = 0; i < 6 && !(await radio.isChecked()); i++) await window.keyboard.press('ArrowDown')
+  await expect(radio).toBeChecked()
 }
 
 /** Ctrl+N: Nombre → Rol (radios; ↓ cambia a Administrador) → Contraseña temporal → Enter. */

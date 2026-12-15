@@ -114,8 +114,9 @@ marca y la fecha en mono.
 Renglón de una hoja con el nombre en negrita y los metadatos debajo en `--text-small` (rol ·
 **estado** · nota). El elegido lleva un filete `--color-primary` de 3 px a la izquierda y se **abre**
 en su sitio con lo que se hace con él (en la Entrada, contraseña y «Entrar»; en Usuarios, los
-botones de renglón). Se recorre con ↑ ↓: radios en un `fieldset` cuando se elige para entrar,
-`listbox`/`option` cuando se gestiona. Estados: normal, elegido, en espera y desactivado (tinta
+botones de renglón). Se recorre con ↑ ↓ con radios en un `fieldset`, tanto para entrar como para
+gestionar: un `listbox`/`option` no admite botones dentro del renglón (axe: `nested-interactive`,
+`aria-required-children`; decisión del usuario 2026-12-15). Estados: normal, elegido, en espera y desactivado (tinta
 atenuada **y** texto), bloqueado por regla (nota escrita, sin acción). La hoja de una pantalla de
 gestión mide como máximo `--sheet-max`.
 

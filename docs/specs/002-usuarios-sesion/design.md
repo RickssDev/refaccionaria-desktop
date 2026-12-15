@@ -102,7 +102,7 @@ tarea (mismas puertas; KPIs de sus literales).
 - **Renglón elegible (nuevo):** renglón de la hoja con nombre (negrita) y metadatos debajo en
   `--text-small` (rol · **estado** · nota); el elegido lleva filete azul de 3 px a la izquierda y se
   **abre** en el sitio: en la Entrada con Contraseña + «Entrar»; en Usuarios con las acciones del
-  perfil. Se recorre con ↑ ↓ (`role="listbox"`/`option` en Usuarios; radios en la Entrada). Estados:
+  perfil. Se recorre con ↑ ↓ (radios en un `fieldset` en Usuarios y en la Entrada; ver Decisiones 2026-12-15). Estados:
   normal, elegido, en espera (tinta atenuada + texto), desactivado (tinta atenuada + texto),
   bloqueado por regla (nota escrita, sin acción).
 - **Botón de renglón (variante nueva):** botón con borde `--color-border`, fondo transparente, texto
@@ -149,3 +149,4 @@ Ninguno nuevo. Solo la respuesta de los controles del sistema (`--duration-fast`
 | 2026-12-13 | diseño | Atajos | Los de "Componentes"; `Alt+letra` para secciones y acciones de renglón, `Ctrl+Q` salir, `Ctrl+N` crear | /design-spec 002 (c6) |
 | 2026-12-13 | diseño | Observaciones del evaluador sobre c6 | Se aplican al construir (ver "Pendiente del evaluador"); no cambian la composición | /design-spec 002 |
 | 2026-12-14 | diseño | Aprobación del acta | `design.md` aprobado con `c6` | usuario |
+| 2026-12-15 | refinado | Usuarios: `listbox`/`option` con botones en el renglón abierto falla axe (`nested-interactive` serio; sin ellos dentro, `aria-required-children` crítico) | Radios en un `fieldset`, como la Entrada: misma composición, teclado (↑ ↓, atajos) y textos; cambia solo la semántica | usuario (durante /implement T059) |
