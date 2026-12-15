@@ -2,6 +2,7 @@
 spec: 002-usuarios-sesion
 plan: plan.md
 status: approved
+impl_base: 47b8a2e
 ---
 
 # Tareas · 002 Usuarios y sesión
@@ -16,6 +17,8 @@ Formato:
 - Bajo una tarea: `  - nota: …`, `  - bloqueo: AAAA-MM-DD — <qué falta> — <skill a ejecutar>`.
 - La comprobación a mano va en la tarea que construye la pieza:
   `hecho cuando: T010 pasa · verificación manual: <qué, dónde, contra qué>`.
+
+Línea base (2026-12-14): `pnpm test` 103/103 en verde en dos corridas seguidas; la primera corrida en frío dio 1 fallo intermitente que no se repitió (vigilarlo).
 
 ## Constitution Check
 Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constitución 1.0.0, en `draft`).
@@ -46,7 +49,8 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
 | P22 Solo tokens | ✅ | T001 incorpora los cambios al sistema primero; T010 compara tokens; stylelint en cada tarea de UI; `evaluate.mjs` en T057 y T059 |
 
 ## Preparación
-- [ ] T001 Incorporar los «Cambios a incorporar al sistema» de `design.md`: token `--sheet-max` (56rem), componentes «Barra de la app», «Renglón elegible», variante «Botón de renglón» y la regla «los estados se escriben» — `docs/design/system.md`, `docs/design/system.html`, `src/renderer/styles/tokens.css` — hecho cuando: `system.md` y `system.html` muestran los tres componentes y la regla, `tokens.css` tiene `--sheet-max: 56rem`, `pnpm lint` limpio y `python .ai/bin/aidd.py validate` sin errores
+- [x] T001 Incorporar los «Cambios a incorporar al sistema» de `design.md`: token `--sheet-max` (56rem), componentes «Barra de la app», «Renglón elegible», variante «Botón de renglón» y la regla «los estados se escriben» — `docs/design/system.md`, `docs/design/system.html`, `src/renderer/styles/tokens.css` — hecho cuando: `system.md` y `system.html` muestran los tres componentes y la regla, `tokens.css` tiene `--sheet-max: 56rem`, `pnpm lint` limpio y `python .ai/bin/aidd.py validate` sin errores
+  - nota: system.html muestra Barra de la app y Renglón elegible (con botones de renglón) en #componentes; --sheet-max en tokens.css y en la vista
 
 ## Tests (antes de implementar)
 - [ ] T010 [P] Test: cada token de la tabla de `docs/design/system.md` existe en `tokens.css` con el mismo valor, incluido `--sheet-max` — `test/repo/design-tokens.test.ts` — hecho cuando: pasa con T001 y falla al cambiar un valor en `tokens.css` (comprobado rompiendo) — depende: T001

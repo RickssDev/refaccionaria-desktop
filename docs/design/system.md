@@ -77,7 +77,8 @@ Cada token de tamaño declara su **modo**: `fijo`, `fluido` o `corte N px`. `--s
 - Sombras: `--shadow-1` = `0 1px 0 --color-rule, 0 2px 6px` tinta al 8 % (solo la hoja).
 - Desplazamiento del botón activo: `--press-offset` 1px.
 - Objetivo de toque mínimo: `--touch-min` 44px (botón de búsqueda principal: 52 px).
-- Medida de texto: `--measure` 34rem; ancho máximo de página `--page-max` 1200px.
+- Medida de texto: `--measure` 34rem; ancho máximo de página `--page-max` 1200px; ancho máximo de
+  la hoja de una pantalla de gestión `--sheet-max` 56rem (spec 002).
 
 ## Componentes
 
@@ -87,6 +88,9 @@ tinta: "Agregar a la nota"), peligro (borde y texto `--color-danger`). Estados: 
 (primario → tinta), foco (anillo 3 px), activo (baja `--press-offset`), deshabilitado (50 %), cargando
 (`aria-busy`, giro que se detiene con movimiento reducido). Altura ≥ `--touch-min`. En escritorio
 admite atajo visible con `<kbd>`.
+**Botón de renglón** (variante, spec 002): acciones secundarias dentro de un renglón elegido;
+alto `--touch-min`, texto `--text-small`, relleno `--space-1` `--space-3`, borde `--color-border`,
+fondo transparente y `<kbd>` con su atajo.
 
 ### Campo de formulario
 Etiqueta visible arriba en negrita pequeña, ayuda debajo en `--text-small`, error junto al campo
@@ -98,6 +102,22 @@ Dibujo de la pieza (48/64 px) · nombre (h3) · nº de parte en mono · **sello*
 ("Le queda a Italika FT150 2019–2024", o "Universal: revisa la medida") · importe en mono ·
 "Agregar a la nota". Separador: línea `--color-rule`. En ≥ 900 px, tres columnas (dibujo,
 descripción, compra alineada a la derecha). No hay rejilla de tarjetas.
+
+### Barra de la app (spec 002)
+Marco común de la app de escritorio, sobre `--color-surface` con regla inferior de 2 px de tinta.
+Marca a la izquierda; navegación del rol (`nav aria-label="Secciones"`) con su atajo en `<kbd>` y
+la sección actual en `--color-primary` con subrayado de 3 px (`aria-current="page"`); a la derecha
+nombre y rol, «Mi contraseña» (botón callado) y «Salir» (secundario). En la Entrada solo lleva la
+marca y la fecha en mono.
+
+### Renglón elegible (spec 002)
+Renglón de una hoja con el nombre en negrita y los metadatos debajo en `--text-small` (rol ·
+**estado** · nota). El elegido lleva un filete `--color-primary` de 3 px a la izquierda y se **abre**
+en su sitio con lo que se hace con él (en la Entrada, contraseña y «Entrar»; en Usuarios, los
+botones de renglón). Se recorre con ↑ ↓: radios en un `fieldset` cuando se elige para entrar,
+`listbox`/`option` cuando se gestiona. Estados: normal, elegido, en espera y desactivado (tinta
+atenuada **y** texto), bloqueado por regla (nota escrita, sin acción). La hoja de una pantalla de
+gestión mide como máximo `--sheet-max`.
 
 ### Hoja de remisión y nota
 Superficie `--color-surface` con borde, sombra mínima y **remate dentado** abajo. Encabezado con
@@ -218,6 +238,7 @@ sistema; peso ≤ 300 kB.
 - Azul de sello: nunca en párrafos; solo acción principal, enlaces, foco, sellos y estado "pagado".
 - Mono solo para datos (nº de parte, medidas, folios, importes, cantidades); etiquetas y títulos en Atkinson Next. Sin mayúsculas espaciadas.
 - Colores semánticos siempre acompañados de texto.
+- Los estados se escriben: «En espera», «Desactivado», «Activo» y los bloqueos van siempre en texto; el color y la tinta atenuada solo apoyan (spec 002).
 - Una acción principal por pantalla.
 - Productos y precios de ejemplo se rotulan "Precios de ejemplo" hasta tener datos reales.
 - Ningún valor literal de color, tamaño o espaciado fuera de los tokens (P22, verificado por lint).
@@ -233,3 +254,4 @@ sistema; peso ≤ 300 kB.
 | 2026-12-03 | diseño | Anchos del escritorio | El sistema se aceptó sobre la portada web (390/1440). Las pantallas del escritorio se miden a 1366 y 1920 px (`.ai/project.yaml → design.widths`) en el `/design-spec NNN` de cada spec; la primera es el mostrador (`system.html#mostrador-d`) | usuario · /init |
 | 2026-12-04 | diseño | Ícono de la app de escritorio | `icon.ico` (16/32/48/256) desde el monograma provisional para ventana, barra de tareas e instalador | /design-spec 001 · docs/specs/001-proyecto-base/design.md |
 | 2026-12-09 | refinado | Valor literal en el botón activo (review R9) | Token `--press-offset` 1px; ningún CSS fuera de `tokens.css` usa unidades literales | /review 001 R9 |
+| 2026-12-14 | diseño | Cambios de la spec 002 (candidato c6) | Token `--sheet-max` 56rem; componentes «Barra de la app» y «Renglón elegible»; variante «Botón de renglón»; regla «los estados se escriben» | /design-spec 002 · docs/specs/002-usuarios-sesion/design.md |
