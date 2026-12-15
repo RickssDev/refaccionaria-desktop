@@ -27,7 +27,8 @@
   "gates": {
     "contrast": 4.5,
     "touch": 44,
-    "external_hosts": []
+    "external_hosts": [],
+    "no_js_content": false
   },
   "rubric": {
     "weights": {
