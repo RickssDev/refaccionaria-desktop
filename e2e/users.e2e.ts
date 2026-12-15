@@ -20,8 +20,9 @@ const option = (window: Page, name: string) => window.getByRole('main').getByRol
 
 /** Elige un perfil con ↑ ↓ (radios en un fieldset; decisión 2026-12-15). */
 async function selectUser(window: Page, name: string) {
-  const radio = window.getByRole('radio', { name: new RegExp(name) })
-  await window.getByRole('radio', { checked: true }).focus()
+  const group = window.getByRole('group', { name: 'Elige un perfil' })
+  const radio = group.getByRole('radio', { name: new RegExp(name) })
+  await group.getByRole('radio', { checked: true }).focus()
   for (let i = 0; i < 6 && !(await radio.isChecked()); i++) await window.keyboard.press('ArrowDown')
   await expect(radio).toBeChecked()
 }
@@ -56,6 +57,7 @@ test('crear, desactivar, reactivar y cambiar rol con teclado; la Entrada refleja
   await expect(option(window, 'Luis Ortega')).toContainText('Activo')
 
   await window.keyboard.press('Control+q')
+  await expect(heading(window)).toHaveText('¿Quién atiende?')
   await expect(window.getByRole('radio', { name: /Luis Ortega/ })).toBeVisible()
   await loginAs(window, ADMIN, ADMIN_PW)
 
@@ -64,6 +66,7 @@ test('crear, desactivar, reactivar y cambiar rol con teclado; la Entrada refleja
   await window.keyboard.press('Alt+d')
   await expect(option(window, 'Luis Ortega')).toContainText('Desactivado')
   await window.keyboard.press('Control+q')
+  await expect(heading(window)).toHaveText('¿Quién atiende?')
   await expect(window.getByRole('radio', { name: /Rosa Méndez/ })).toBeVisible()
   await expect(window.getByRole('radio', { name: /Luis Ortega/ })).toHaveCount(0)
 
@@ -76,6 +79,7 @@ test('crear, desactivar, reactivar y cambiar rol con teclado; la Entrada refleja
   // Con dos administradores, Rosa ya no es la última.
   await expect(option(window, ADMIN)).not.toContainText('no se puede desactivar')
   await window.keyboard.press('Control+q')
+  await expect(heading(window)).toHaveText('¿Quién atiende?')
   await expect(window.getByRole('radio', { name: /Luis Ortega/ })).toBeVisible()
 })
 
@@ -116,7 +120,7 @@ test('restablecer, Mi contraseña y Bitácora con teclado; axe sin violaciones s
   await window.keyboard.press('Escape')
   await expect(window.getByRole('dialog')).toHaveCount(0)
 
-  await createProfile(window, 'Luis Ortega')
+  await expect(await createProfile(window, 'Luis Ortega')).toHaveCount(0)
   await selectUser(window, 'Luis Ortega')
   await window.keyboard.press('Alt+r')
   const reset = window.getByRole('dialog', { name: 'Restablecer contraseña' })

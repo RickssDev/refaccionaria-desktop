@@ -1,0 +1,87 @@
+import { useCallback, useEffect, useState } from 'react'
+import { can } from '@shared/access/policy'
+import type { Api } from '@shared/ipc/channels'
+import type { AuthState } from '@shared/schemas/auth'
+import { MyPasswordScreen } from '../account/my-password-screen'
+import { AuditScreen } from '../audit/audit-screen'
+import { LoginScreen } from '../auth/login-screen'
+import { NewPasswordScreen } from '../auth/new-password-screen'
+import { SetupAdminScreen } from '../auth/setup-admin-screen'
+import { AppBar, type Section } from '../components/app-bar'
+import { useShortcuts } from '../components/use-shortcuts'
+import { StartupScreen } from '../startup/startup-screen'
+import { UsersScreen } from '../users/users-screen'
+import { call, failureText } from './ipc'
+
+/**
+ * Máquina de estados de pantallas (ADR 0008, sin router): arranque (pantalla de la 001) → sin
+ * perfiles: Crear administrador → sin sesión: Entrada → contraseña pendiente: Contraseña nueva →
+ * sesión: Marco. El main decide; el renderer solo refleja `auth:get-state`.
+ */
+export function AppShell({ api, initialSection }: { api: Api; initialSection?: Section }) {
+  const [ready, setReady] = useState(false)
+  if (!ready) return <StartupScreen api={api} onReady={() => setReady(true)} />
+  return <Session api={api} initialSection={initialSection} />
+}
+
+function Session({ api, initialSection }: { api: Api; initialSection?: Section }) {
+  const [state, setState] = useState<AuthState | null>(null)
+  const [failure, setFailure] = useState('')
+  const refresh = useCallback(async () => {
+    const result = await call(api.getAuthState())
+    if (result?.ok) setState(result.data)
+    else setFailure(failureText(result))
+  }, [api])
+  useEffect(() => {
+    void Promise.resolve().then(refresh)
+  }, [refresh])
+  const logout = useCallback(async () => {
+    await call(api.logout())
+    await refresh()
+  }, [api, refresh])
+
+  if (failure)
+    return (
+      <main className="screen">
+        <div className="sheet" role="alert">
+          <h1 className="notice__title">No se pudo iniciar Refaccionaria</h1>
+          <p>{failure}</p>
+        </div>
+      </main>
+    )
+  if (!state) return <main className="screen" aria-busy="true" />
+  if (state.setupRequired) return <SetupAdminScreen api={api} onDone={refresh} />
+  if (!state.session) return <LoginScreen key={JSON.stringify(state.profiles)} api={api} profiles={state.profiles} onDone={refresh} />
+  if (state.session.mustChangePassword) return <NewPasswordScreen api={api} session={state.session} onDone={refresh} onLogout={logout} />
+  return <Frame api={api} session={state.session} initialSection={initialSection} onLogout={logout} />
+}
+
+function Frame({
+  api,
+  session,
+  initialSection,
+  onLogout
+}: {
+  api: Api
+  session: NonNullable<AuthState['session']>
+  initialSection?: Section
+  onLogout: () => void
+}) {
+  const [section, setSection] = useState<Section>(initialSection ?? (can(session.role, 'users.manage') ? 'users' : 'account'))
+  useShortcuts({
+    'Ctrl+Q': onLogout,
+    'Alt+C': () => setSection('account'),
+    'Alt+U': can(session.role, 'users.manage') ? () => setSection('users') : undefined,
+    'Alt+B': can(session.role, 'audit.read') ? () => setSection('audit') : undefined
+  })
+  return (
+    <div className="app">
+      <AppBar name={session.name} role={session.role} current={section} onNavigate={setSection} onLogout={onLogout} />
+      <main className="page">
+        {section === 'users' && can(session.role, 'users.manage') && <UsersScreen api={api} />}
+        {section === 'audit' && can(session.role, 'audit.read') && <AuditScreen api={api} />}
+        {section === 'account' && <MyPasswordScreen api={api} role={session.role} />}
+      </main>
+    </div>
+  )
+}

@@ -32,6 +32,11 @@ export async function launchApp(options: { userDataDir?: string; packaged?: bool
         env: { ...process.env, REFACCIONARIA_USER_DATA: userDataDir, NODE_ENV: 'test' }
       })
   const window = await app.firstWindow()
+  // Solo en los tests: con varias ventanas de prueba, la que queda detrás frena temporizadores y
+  // cuadros (axe y las esperas se colgaban). La app instalada no cambia.
+  await app.evaluate(({ BrowserWindow }) => {
+    for (const w of BrowserWindow.getAllWindows()) w.webContents.setBackgroundThrottling(false)
+  })
   return {
     app,
     window,
@@ -81,13 +86,26 @@ export async function createAdmin(window: Page, name: string, password: string):
  * Tab a la contraseña y Enter.
  */
 export async function loginAs(window: Page, name: string, password: string, options: { submit?: boolean } = {}): Promise<void> {
+  // Solo en la Entrada: Usuarios también lista perfiles con radios (refinado 2026-12-15).
+  await window.getByRole('heading', { level: 1, name: '¿Quién atiende?' }).waitFor()
   const profile = window.getByRole('radio', { name: new RegExp(escapeRegExp(name)) })
   await profile.waitFor()
   for (let i = 0; i < 6 && !(await isFocused(profile)); i++) await window.keyboard.press('ArrowDown')
   if (!(await isFocused(profile))) throw new Error(`no se pudo elegir el perfil ${name} con el teclado`)
   await window.keyboard.press('Tab')
   await window.keyboard.type(password)
-  if (options.submit !== false) await window.keyboard.press('Enter')
+  if (options.submit === false) return
+  await window.keyboard.press('Enter')
+  // Espera por condición a que el main responda: otra pantalla, la alerta o el perfil en espera.
+  await window.waitForFunction(
+    () =>
+      document.querySelector('h1')?.textContent !== '¿Quién atiende?' ||
+      Boolean(document.querySelector('#contrasena-error')?.textContent?.trim()) ||
+      Boolean(document.querySelector('input[type="radio"]:disabled')),
+    undefined,
+    // Por intervalo: requestAnimationFrame se frena si la ventana no está al frente.
+    { polling: 100 }
+  )
 }
 
 export interface AxeViolation {

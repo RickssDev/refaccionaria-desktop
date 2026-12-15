@@ -73,5 +73,6 @@ describe('privacidad del log, la base y la bitácora (CA10, CA13, TM5)', () => {
       expect(audit, secret).not.toContain(secret)
       expect(raw.includes(Buffer.from(secret)), secret).toBe(false)
     }
-  })
+    // Varios hashes scrypt (N = 2^17) a propósito lentos: el mismo margen que passwords.test.ts.
+  }, 30_000)
 })
