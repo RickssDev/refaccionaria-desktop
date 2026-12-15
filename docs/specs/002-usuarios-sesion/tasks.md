@@ -1,0 +1,198 @@
+---
+spec: 002-usuarios-sesion
+plan: plan.md
+status: draft
+---
+
+# Tareas · 002 Usuarios y sesión
+
+Formato:
+`- [ ] T### [P] <verbo + qué> — <archivos> — hecho cuando: <criterio> — cubre: CA# — depende: T###`
+- T001–T089: trabajo. T090–T099: reservadas.
+- `[P]` = paralelizable con las demás `[P]` de su grupo una vez cumplidas sus dependencias (no
+  comparte archivos con otra tarea abierta).
+- Lo generado por un comando cuenta como un archivo: `android/ (generado por npx cap add android)`.
+- `[-]` = obsoleta (`— obsoleta: <motivo> (AAAA-MM-DD)`): no cuenta como abierta ni como hecha.
+- Bajo una tarea: `  - nota: …`, `  - bloqueo: AAAA-MM-DD — <qué falta> — <skill a ejecutar>`.
+- La comprobación a mano va en la tarea que construye la pieza:
+  `hecho cuando: T010 pasa · verificación manual: <qué, dónde, contra qué>`.
+
+## Constitution Check
+Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constitución 1.0.0, en `draft`).
+
+| Principio | Resultado | Cómo lo respetan las tareas |
+|---|---|---|
+| P1 Spec aprobada | ✅ | Todas las tareas salen del plan aprobado; commits `feat(002): T0xx …` |
+| P2 Test primero | ✅ | Fase Tests (T010–T028) antes de Implementación; cada tarea de implementación `depende:` de su test; los tests de seguridad se comprueban rompiendo el control |
+| P3 Dependencias verificadas | ✅ | Ninguna tarea añade dependencias; T054 solo añade un script a `package.json` (T010 de la 001 lo sigue vigilando) |
+| P4 Secretos fuera | ✅ | T043 genera el par de claves y deja la privada **fuera** del repo; T018 prueba que no hay clave privada en el repo; gitleaks en CI |
+| P5 ADR | ✅ | ADR 0007 aceptado antes de T032 y T043 |
+| P6 Entrega con aprobación | ✅ | T096 exige aprobación; T095 incluye la prueba de actualización desde 0.1.0 |
+| P7 Respaldo antes de cambiar la base | ✅ | T011 y T018 antes de T030 y T044 |
+| P8 Migraciones versionadas | ✅ | T011 (base vacía y `schema-1.sqlite`) antes de T030; solo expand |
+| P9 Autorización por canal | ✅ | T019 y T021 antes de T040–T042 |
+| P10 Entrada validada, SQL parametrizado | ✅ | T020 antes de T035; el lint de SQL de la 001 corre en cada tarea |
+| P11 Electron endurecido | ✅ | T019 (emisor) antes de T040; T023 mantiene la lista cerrada del puente |
+| P12 Offline | ✅ | T027 amplía `offline.e2e.ts` antes de T053 |
+| P13 Centavos | ➖ | Sin importes |
+| P14 Existencias por movimientos | ➖ | Sin inventario |
+| P15 Auditoría | ✅ | T012 (triggers) antes de T030/T033; eventos por operación en T016, T017, T021 |
+| P16 Logs sin datos sensibles | ✅ | T022 antes de T038, T039 y T045 |
+| P17 Sin datos de tarjeta | ➖ | Sin cobros |
+| P18 Costo cero | ✅ | Ninguna tarea añade servicios ni licencias |
+| P19 Vulnerabilidades y amenazas | ✅ | Cada TM# con test y control (tabla de Cobertura); SCA en CI sin cambios |
+| P20 Contrato renderer ↔ main | ✅ | T035 y T036 crean el contrato antes de canales, preload y pantallas |
+| P21 Accesibilidad y teclado | ✅ | T024–T026 (sin ratón, axe en las 6 pantallas) antes de las pantallas T056–T061 |
+| P22 Solo tokens | ✅ | T001 incorpora los cambios al sistema primero; T010 compara tokens; stylelint en cada tarea de UI; `evaluate.mjs` en T057 y T059 |
+
+## Preparación
+- [ ] T001 Incorporar los «Cambios a incorporar al sistema» de `design.md`: token `--sheet-max` (56rem), componentes «Barra de la app», «Renglón elegible», variante «Botón de renglón» y la regla «los estados se escriben» — `docs/design/system.md`, `docs/design/system.html`, `src/renderer/styles/tokens.css` — hecho cuando: `system.md` y `system.html` muestran los tres componentes y la regla, `tokens.css` tiene `--sheet-max: 56rem`, `pnpm lint` limpio y `python .ai/bin/aidd.py validate` sin errores
+
+## Tests (antes de implementar)
+- [ ] T010 [P] Test: cada token de la tabla de `docs/design/system.md` existe en `tokens.css` con el mismo valor, incluido `--sheet-max` — `test/repo/design-tokens.test.ts` — hecho cuando: pasa con T001 y falla al cambiar un valor en `tokens.css` (comprobado rompiendo) — depende: T001
+- [ ] T011 [P] Test de la migración 0002: aplica 0001+0002 sobre base vacía y 0002 sobre `test/fixtures/schema-1.sqlite`; existen `users` (con `name_key` único y CHECK de rol) y `audit_events` con su índice y sus dos triggers; respaldo previo creado — `src/main/db/migrations.test.ts` — hecho cuando: falla porque `0002-usuarios-y-bitacora.sql` no existe — cubre: CA5, CA14
+- [ ] T012 [P] Test de la bitácora: anexar dentro de una transacción del llamador; UPDATE y DELETE sobre `audit_events` abortan (TM6); `list` devuelve del más reciente al más antiguo, pagina con `before` y `limit ≤ 100` — `src/main/audit/audit-log.test.ts`, `src/main/audit/audit-log.ts` (esqueleto) — hecho cuando: falla en sus aserciones («sin implementar») — cubre: CA13, CA14, TM6
+- [ ] T013 [P] Tests de huellas e identificadores: `hashPassword` produce `scrypt$131072$8$1$<sal>$<huella>`, dos huellas de la misma contraseña difieren, `verifyPassword` acepta la correcta y rechaza otra, acepta huellas con otros parámetros guardados; UUID v7 válido y ordenable — `src/main/auth/passwords.test.ts`, `src/main/db/ids.test.ts` — hecho cuando: fallan porque los módulos no existen — cubre: CA10, TM5
+- [ ] T014 [P] Tests de reglas compartidas: contraseña ≥ 8 y ≤ 128, distinta del nombre (sin mayúsculas ni acentos), confirmación igual; matriz `PERMISSIONS`: admin puede todo, empleado solo `session.logout` y `account.change-password`, acción desconocida → denegada — `src/shared/domain/password-rules.test.ts`, `src/shared/access/policy.test.ts` — hecho cuando: fallan en sus aserciones — cubre: CA8, CA9
+- [ ] T015 [P] Test de la sesión: empieza vacía, `start` la crea, `end` la borra, no caduca al avanzar el reloj, `mustChangePassword` se limpia — `src/main/auth/session.test.ts` — hecho cuando: falla porque `session.ts` no existe — cubre: CA4
+- [ ] T016 Test del servicio de autenticación (reloj inyectado, `node:sqlite` en carpeta temporal): `getState` con y sin perfiles; `setupAdmin` solo sin perfiles (CA1); `login` correcto, «wrong-password» con un único mensaje (TM10); 5 fallos → `locked` 5 min, el 6.º intento correcto se rechaza y **no** ejecuta scrypt (TM1, TM11); un servicio nuevo sobre la misma base conserva la espera; perfil desactivado no entra; `logout`; `changePassword` exige la actual salvo pendiente, aplica las reglas y limpia `must_change_password` (CA6, CA8); cada operación anexa su evento de auditoría sin contraseña (CA13) — `src/main/auth/auth-service.test.ts`, `src/main/auth/auth-service.ts` (esqueleto) — hecho cuando: falla en sus aserciones — cubre: CA1, CA2, CA3, CA6, CA8, CA13, TM1, TM10, TM11 — depende: T012, T013
+- [ ] T017 Test del servicio de perfiles: crear con contraseña temporal (`must_change_password = 1`); límite de 3 activos y 2 admins (`limit`); nombre repetido ignorando mayúsculas y acentos, también contra desactivados (`duplicate-name`); no quitar rol ni desactivar al último admin (`last-admin`); `self` en rol, desactivar y restablecer propios; reactivar respeta los límites; dos conexiones que crean a la vez no superan el límite (`BEGIN IMMEDIATE`, TM7); cada cambio anexa su evento (`user.created`, `user.role-changed` con `{from,to}`, `user.deactivated`, `user.reactivated`, `user.password-reset`) — `src/main/users/users-service.test.ts`, `src/main/users/users-service.ts` (esqueleto) — hecho cuando: falla en sus aserciones — cubre: CA5, CA6, CA7, CA13, TM7 — depende: T012, T013
+- [ ] T018 Test del restablecimiento de soporte con un par Ed25519 generado en el test: archivo válido → respaldo antes de tocar la base, contraseña temporal con cambio obligatorio, `support.admin-reset` ok en bitácora y archivo borrado; firma alterada, otro código de equipo, caducado, `nonce` ya usado o JSON malformado → rechazado, auditado, registrado (`support.reset.rejected`) y borrado sin cambiar la base; el repositorio no contiene ninguna clave privada (`BEGIN PRIVATE KEY` ni PKCS8 en archivos versionados) — `src/main/support/support-reset.test.ts`, `src/main/support/support-reset.ts` (esqueleto) — hecho cuando: falla en sus aserciones — cubre: CA11, TM8 — depende: T012
+- [ ] T019 Ampliar el test del registro IPC: emisor que no es la ventana principal o frame fuera de `isAppUrl` → FORBIDDEN y `ipc.untrusted-sender` sin ejecutar el handler (TM4); con `mustChangePassword` solo pasan los canales `allowPendingPassword` (TM3); un rechazo por permiso llama a `onDenied` con canal y sesión (CA9, CA13) — `src/main/ipc/registry.test.ts` — hecho cuando: los casos nuevos fallan y los de la 001 siguen pasando — cubre: CA6, CA9, CA13, TM3, TM4
+- [ ] T020 [P] Tests de los canales: cada canal de `auth:*`, `users:*` y `audit:list` rechaza con INVALID_INPUT tipos erróneos, nombre > 40, contraseña > 128, campos de más y más de un argumento (TM9); ninguna salida contiene `password_hash`, `failed_attempts` ni contraseñas (TM5); los resultados de negocio vuelven como `status` en `data` — `src/main/ipc/channels/auth-channels.test.ts`, `src/main/ipc/channels/users-channels.test.ts` — hecho cuando: fallan porque los canales no existen — cubre: CA10, TM5, TM9
+- [ ] T021 Test de acceso: recorre **todos** los canales de `CHANNELS` contra la matriz con cuatro sesiones (ninguna, empleado, admin, admin con contraseña pendiente); cada rechazo es FORBIDDEN y anexa `access.denied` con el canal — `src/main/ipc/access.test.ts` — hecho cuando: falla porque los canales nuevos no existen — cubre: CA9, CA13, TM2 — depende: T019
+- [ ] T022 Test de privacidad con logger real en carpeta temporal: crea perfiles, entra, falla, cambia y restablece contraseñas con un nombre y una contraseña marcados; ninguno aparece en `app.log`; la contraseña tampoco en la base (fuera de la huella) ni en `audit_events` — `src/main/privacy.test.ts` — hecho cuando: falla porque los servicios no existen — cubre: CA10, CA13, TM5 — depende: T016, T017
+- [ ] T023 Adaptar el lanzador e2e y la prueba de seguridad: `launch.ts` ofrece `createAdmin` y `loginAs` solo con teclado; `security.e2e.ts` exige que `window.api` sea exactamente la lista de `Api` y que el main atienda solo `CHANNELS` — `e2e/helpers/launch.ts`, `e2e/security.e2e.ts` — hecho cuando: `security.e2e.ts` falla porque el puente aún expone solo `getStatus` y `quit` — cubre: CA9
+- [ ] T024 e2e de acceso y sesión, todo sin ratón: primer arranque solo ofrece «Crear administrador» (CA1); entrar eligiendo con ↑ ↓ y Enter, tiempo de Enter al marco < 2 s (CA2); «Contraseña incorrecta» en la región de alerta; tras 5 fallos «En espera» con cuenta atrás (CA3); `Ctrl+Q` sale; cerrar y reabrir pide contraseña (CA4); contraseña temporal obliga a «Contraseña nueva» y no deja navegar (CA6); empleado ve la barra sin Usuarios ni Bitácora y el texto de próximas versiones; axe sin violaciones serias o críticas en Crear administrador, Entrada y Contraseña nueva; dos pasadas — `e2e/auth.e2e.ts` — hecho cuando: falla porque las pantallas no existen — cubre: CA1, CA2, CA3, CA4, CA6, CA12, TM1, TM3 — depende: T023
+- [ ] T025 e2e de administración, todo sin ratón: `Ctrl+N` crea perfil; el cuarto perfil o el tercer admin muestran el límite en `role="alert"` (CA5); `Alt+D`/`Alt+E` desactivan y reactivan, el último admin muestra la nota escrita (CA7); `Alt+A` cambia rol; `Alt+R` restablece; «Mi contraseña» (`Alt+C`) anuncia errores junto al campo y el guardado (CA8); Bitácora (`Alt+B`) lista los eventos del recorrido del más reciente al más antiguo (CA14); atajos visibles en `<kbd>` (CA12); axe en Usuarios, Mi contraseña y Bitácora; dos pasadas — `e2e/users.e2e.ts` — hecho cuando: falla porque las pantallas no existen — cubre: CA5, CA7, CA8, CA12, CA13, CA14 — depende: T023
+- [ ] T026 e2e de abuso: como empleado, `Alt+U`/`Alt+B` no hacen nada y los enlaces no existen en el DOM; llamar `users:create` y `audit:list` desde la consola del renderer devuelve FORBIDDEN; sin sesión, igual; el admin ve después `access.denied` en la Bitácora — `e2e/access.e2e.ts` — hecho cuando: falla porque los canales no existen — cubre: CA9, CA12, TM2 — depende: T023
+- [ ] T027 Adaptar los e2e de la 001 al nuevo arranque: `startup.e2e.ts` espera «Crear administrador» con la base lista y conserva la pantalla de arranque fallido; `offline.e2e.ts` recorre crear admin, entrar y Usuarios sin ninguna petición de red — `e2e/startup.e2e.ts`, `e2e/offline.e2e.ts` — hecho cuando: fallan porque la app aún abre la pantalla provisional — cubre: CA1 — depende: T023
+- [ ] T028 [P] e2e de empaquetado: el `app.asar` no contiene `design-preview` ni el `window.api` falso — `e2e/packaged.e2e.ts` — hecho cuando: el caso nuevo pasa hoy y falla si se copia la vista de diseño a `out/renderer` (comprobado rompiendo)
+
+## Implementación
+
+### Datos y dominio
+- [ ] T030 Crear la migración `0002-usuarios-y-bitacora.sql` tal como la fija el plan (tablas, índice, triggers) — `migrations/0002-usuarios-y-bitacora.sql` — hecho cuando: T011 pasa — cubre: CA5, CA14, TM6 — depende: T011
+- [ ] T031 [P] Crear UUID v7 con `node:crypto` — `src/main/db/ids.ts` — hecho cuando: la parte de ids de T013 pasa — depende: T013
+- [ ] T032 [P] Crear `hashPassword`/`verifyPassword` con scrypt asíncrono N = 2^17, r = 8, p = 1, sal de 16 bytes y `timingSafeEqual` (ADR 0007) — `src/main/auth/passwords.ts` — hecho cuando: la parte de huellas de T013 pasa — cubre: CA10, TM5 — depende: T013
+- [ ] T033 Implementar anexar y listar de la bitácora — `src/main/audit/audit-log.ts` — hecho cuando: T012 pasa — cubre: CA13, CA14, TM6 — depende: T012, T030, T031
+- [ ] T034 [P] Crear la matriz `PERMISSIONS` y `can()`, añadir `mustChangePassword` a `Session`, y las reglas de contraseña compartidas — `src/shared/access/policy.ts`, `src/shared/domain/password-rules.ts` — hecho cuando: T014 pasa y `pnpm typecheck` limpio — cubre: CA8, CA9, TM2 — depende: T014
+
+### Contrato
+- [ ] T035 Crear los esquemas zod de entrada y salida de `auth`, `users` y `audit` con las longitudes máximas del plan (`.strict()`) — `src/shared/schemas/auth.ts`, `src/shared/schemas/users.ts`, `src/shared/schemas/audit.ts` — hecho cuando: `pnpm typecheck` limpio y los casos de esquema de T020 pasan al cablearlos en T041/T042 — cubre: TM9 — depende: T020, T034
+- [ ] T036 Añadir los canales nuevos a `CHANNELS` y `Api`, y exponerlos en el preload como funciones explícitas — `src/shared/ipc/channels.ts`, `src/preload/index.ts` — hecho cuando: `pnpm typecheck` limpio — cubre: CA9 — depende: T035
+
+### Servicios del main
+- [ ] T037 [P] Implementar el almacén de sesión en memoria — `src/main/auth/session.ts` — hecho cuando: T015 pasa — cubre: CA4 — depende: T015, T034
+- [ ] T038 Implementar el servicio de autenticación: estado inicial, primer admin, entrada con bloqueo guardado en la base (sin scrypt durante la espera), salida y cambio de contraseña, con evento de auditoría y log (`auth.*` con `targetId`, sin nombres) en la misma transacción — `src/main/auth/auth-service.ts` — hecho cuando: T016 pasa (controles TM1, TM10, TM11 comprobados rompiendo) — cubre: CA1, CA2, CA3, CA6, CA8, CA13, TM1, TM10, TM11 — depende: T016, T032, T033, T037
+- [ ] T039 Implementar el servicio de perfiles con las reglas 3/2, nombre único por `name_key`, último admin y `self` dentro de `BEGIN IMMEDIATE`, con evento y log `user.*` — `src/main/users/users-service.ts` — hecho cuando: T017 pasa (TM7 comprobado rompiendo) — cubre: CA5, CA6, CA7, CA13, TM7 — depende: T017, T032, T033
+
+### Registro y canales
+- [ ] T040 Ampliar el registro: `isTrustedSender` (ventana principal y `senderFrame.url` con `isAppUrl`), bloqueo por contraseña pendiente con `allowPendingPassword`, hook `onDenied`, log `ipc.untrusted-sender` y `access.denied` — `src/main/ipc/registry.ts` — hecho cuando: T019 pasa (TM3 y TM4 comprobados rompiendo) — cubre: CA6, CA9, CA13, TM2, TM3, TM4 — depende: T019, T034
+- [ ] T041 Crear los canales `auth:*` con el permiso de la matriz y `allowPendingPassword` donde el plan lo marca; salidas sin huella — `src/main/ipc/channels/auth.ts` — hecho cuando: la parte `auth` de T020 pasa — cubre: CA1, CA2, CA4, CA8, CA10, TM5, TM9 — depende: T036, T038, T040
+- [ ] T042 Crear los canales `users:*` y `audit:list` (permiso `users.manage` / `audit.read`) — `src/main/ipc/channels/users.ts`, `src/main/ipc/channels/audit.ts` — hecho cuando: la parte `users` de T020 pasa — cubre: CA5, CA7, CA10, CA14, TM2, TM5, TM9 — depende: T036, T039, T040
+
+### Soporte
+- [ ] T043 Crear las herramientas de soporte (generar el par Ed25519; firmar un `restablecer-soporte.json` con código de equipo, nombre del admin, contraseña temporal, `nonce` y caducidad de 24 h) y la clave pública de la app; la clave privada se guarda **fuera del repo** en la ruta que indique el usuario — `scripts/support/generate-keys.mjs`, `scripts/support/sign-reset.mjs`, `src/main/support/public-key.ts` — hecho cuando: `node scripts/support/generate-keys.mjs <carpeta fuera del repo>` escribe la privada ahí y la pública en `public-key.ts`; `git status` no muestra ninguna clave privada; `gitleaks detect` limpio — cubre: CA11, TM8 — depende: T018
+- [ ] T044 Implementar el restablecimiento: código de equipo en `app_meta` y `codigo-equipo.txt`; verificar firma, equipo, caducidad y `nonce`; respaldar, aplicar, auditar, registrar y borrar el archivo — `src/main/support/support-reset.ts` — hecho cuando: T018 pasa (TM8 comprobado rompiendo la verificación de firma) — cubre: CA11, TM8 — depende: T018, T033, T039, T043
+- [ ] T045 Cablear el main: soporte al arrancar tras las migraciones, sesión, servicios, `getSession` real, `isTrustedSender` con la ventana principal y `onDenied` → bitácora; si la base no migró, solo los canales `app:*` (como en la 001) — `src/main/index.ts`, `src/main/bootstrap.ts` — hecho cuando: T021 y T022 pasan, `src/main/bootstrap.test.ts` sigue en verde y `pnpm typecheck` limpio — cubre: CA9, CA11, CA13, TM4 — depende: T021, T022, T041, T042, T044
+
+### Interfaz
+- [ ] T050 Crear la Barra de la app (nombre, rol, secciones según `can()`, «Mi contraseña» `Alt+C`, «Salir» `Ctrl+Q`, `nav aria-label="Secciones"`, `aria-current`) y el gestor de atajos con su `<kbd>` visible — `src/renderer/components/app-bar.tsx`, `src/renderer/components/use-shortcuts.ts`, `src/renderer/styles/base.css` — hecho cuando: `pnpm typecheck` y `pnpm lint` limpios (solo tokens) — cubre: CA4, CA9, CA12 — depende: T001, T036
+- [ ] T051 Crear el Renglón elegible (abre en su sitio; `radio` o `option` según el contenedor; ↑ ↓) y la variante «Botón de renglón» (alto `--touch-min`, `--text-small`, borde `--color-border`) — `src/renderer/components/selectable-row.tsx`, `src/renderer/components/button.tsx`, `src/renderer/styles/base.css` — hecho cuando: `pnpm typecheck` y `pnpm lint` limpios — cubre: CA2, CA12 — depende: T050
+- [ ] T052 Crear el campo con error junto al campo (`aria-describedby`, `role="alert"` montado antes del texto) y el diálogo modal (foco atrapado, `Esc`, retorno del foco) — `src/renderer/components/field.tsx`, `src/renderer/components/dialog.tsx`, `src/renderer/styles/base.css` — hecho cuando: `pnpm typecheck` y `pnpm lint` limpios — cubre: CA5, CA8 — depende: T051
+- [ ] T053 Crear la máquina de estados de pantallas (sin perfiles → Crear administrador; sin sesión → Entrada; pendiente → Contraseña nueva; sesión → Marco; arranque fallido → pantalla de la 001) — `src/renderer/app/app-shell.tsx`, `src/renderer/main.tsx` — hecho cuando: T023 pasa, la pantalla de arranque fallido de `startup.e2e.ts` sigue pasando y `pnpm typecheck` limpio — cubre: CA1, CA4, CA6, CA12 — depende: T024, T027, T045, T050
+- [ ] T054 Configurar la vista de diseño compilada aparte (`out-design/`, nunca en `out/`) y su script `design:preview` — `vite.design.config.ts`, `package.json` — hecho cuando: `pnpm design:preview` compila y `pnpm build` deja `out/` sin `design-preview` — depende: T028
+- [ ] T055 Crear la vista de diseño: `app-shell` con un `window.api` falso y la pantalla elegida por `?pantalla=entrada|marco|…` — `src/renderer/design-preview/index.html`, `src/renderer/design-preview/main.tsx` — hecho cuando: `pnpm design:preview` genera una página servible que muestra cada pantalla existente y T028 sigue pasando — depende: T053, T054
+- [ ] T056 Construir «Crear administrador» (nombre, contraseña, confirmación; foco en Nombre; errores por campo) — `src/renderer/auth/setup-admin-screen.tsx` — hecho cuando: los casos de primer arranque de T024 pasan y T027 completo pasa — cubre: CA1 — depende: T052, T053
+- [ ] T057 Construir la Entrada como el candidato c6 (renglones elegibles en `radiogroup`, contraseña en el renglón abierto, «Contraseña incorrecta» en alerta, espera en `role="status"` sin anunciar cada segundo), aplicando las observaciones 1 y 2 del evaluador (`design.md`) — `src/renderer/auth/login-screen.tsx` — hecho cuando: los casos de entrada, error y espera de T024 pasan (dos pasadas) y `evaluate.mjs` con `design/criterios-entrada.json` pasa todas las puertas y KPIs sobre `pnpm design:preview` · verificación manual: Entrada a 1366 y 1920 px contra `design/candidatos/c6-entrada.html` — cubre: CA2, CA3, TM1 — depende: T051, T055
+- [ ] T058 Construir «Contraseña nueva» obligatoria (sin navegación; solo «Salir») — `src/renderer/auth/new-password-screen.tsx` — hecho cuando: el caso de contraseña temporal de T024 pasa — cubre: CA6, TM3 — depende: T052, T053
+- [ ] T059 Construir Usuarios como el candidato c6 (`listbox`/`option`, renglón abierto con acciones en una columna fija —observación 3—, atajos `Ctrl+N`, `Alt+R`, `Alt+A`, `Alt+D`, `Alt+E`, nota escrita del último admin, «3 perfiles, 2 administradores») y su diálogo de crear o restablecer con el límite en `role="alert"` — `src/renderer/users/users-screen.tsx`, `src/renderer/users/user-dialog.tsx` — hecho cuando: los casos de perfiles de T025 pasan (dos pasadas) y `evaluate.mjs` con `design/criterios.json` pasa todas las puertas y KPIs sobre `pnpm design:preview` · verificación manual: Marco con Usuarios a 1366 y 1920 px contra `design/candidatos/c6-marco.html` — cubre: CA5, CA7, CA12 — depende: T052, T055
+- [ ] T060 Construir «Mi contraseña» (actual, nueva, confirmación; reglas junto al campo; guardado en `role="status"`) y, para el empleado, el aviso «Las secciones del negocio llegan en próximas versiones.» — `src/renderer/account/my-password-screen.tsx` — hecho cuando: los casos de «Mi contraseña» de T025 y de pantalla inicial del empleado de T024 pasan — cubre: CA8, CA12 — depende: T052, T053
+- [ ] T061 Construir la Bitácora (fecha y hora en Mono, del más reciente al más antiguo, «Aún no hay eventos», «Cargar más») — `src/renderer/audit/audit-screen.tsx` — hecho cuando: los casos de bitácora de T025 y T026 pasan, y T026 completo pasa — cubre: CA9, CA13, CA14 — depende: T053
+
+### Documentación de seguridad
+- [ ] T062 Actualizar `security.md` (identificación por nombre, sesión sin expiración por inactividad, sin correo, bloqueo 5 / 5 min, clave privada de soporte como dato restringido fuera del equipo del cliente; describir RS2.a, RS2.b, RS3.a y RS3.b como «implementadas en 002», sin marcarlas mitigadas: lo hace `/release`) y marcar 001/R26 como atendida en el roadmap — `docs/security.md`, `docs/roadmap.md` — hecho cuando: `python .ai/bin/aidd.py validate` sin errores y ningún riesgo cambia a «mitigada» — cubre: CA10, CA11
+
+## Integración y documentación
+- [ ] T090 Actualizar `docs/architecture.md` según «Impacto en arquitectura» del plan (módulos auth, users, audit, support y design-preview; Datos; Backend → Autenticación; Contrato entre capas)
+- [ ] T091 Actualizar `docs/deployment.md` (primer admin en la entrega, procedimiento de soporte con el archivo firmado, rollback a 0.1.0), `docs/observability.md` (eventos de log y de auditoría nuevos; registro de auditoría «en uso»; OB1.a y OB1.b descritas por corrección) y `.ai/project.yaml → observability.audit.events` · verificación manual: seguir el procedimiento de soporte en la PC de desarrollo con un archivo firmado real: restablece al admin, pide contraseña nueva y queda en la Bitácora; repetir el mismo archivo → rechazado
+- [ ] T092 Marcar spec como `implemented`
+
+## Despliegue (lo ejecuta `/release`)
+- [ ] T095 Desplegar a staging y verificar criterios de aceptación — en esta app, "staging" es la PC de prueba con Windows:
+  - Instalar 0.2.0 sobre 0.1.0 → existe el respaldo `…-esquema-1.sqlite`, `db.migration.applied` versión 2 y abre «Crear administrador» (P6, P7).
+  - Crear el admin, salir y entrar → de Enter al marco en < 2 s en la PC de prueba (RNF).
+  - Rollback de ensayo: reinstalar 0.1.0 y copiar el respaldo → abre «Base lista · esquema 1».
+- [ ] T096 Aprobación humana para producción
+- [ ] T097 Desplegar a producción y vigilar métricas del plan (Rollout) — entrega en la PC del taller junto al dueño, que crea su perfil; verificar Bitácora y `logs/app.log` sin nombres
+- [ ] T098 Marcar spec como `released`
+
+## Cobertura
+| Criterio | Tarea(s) de test | Tarea(s) de implementación |
+|---|---|---|
+| CA1 | T016, T024, T027 | T038, T041, T053, T056 |
+| CA2 | T016, T024 | T038, T041, T051, T057 |
+| CA3 | T016, T024 | T038, T057 |
+| CA4 | T015, T024 | T037, T041, T050, T053 |
+| CA5 | T011, T017, T025 | T030, T039, T042, T052, T059 |
+| CA6 | T016, T017, T019, T024 | T038, T039, T040, T053, T058 |
+| CA7 | T017, T025 | T039, T042, T059 |
+| CA8 | T014, T016, T025 | T034, T038, T041, T052, T060 |
+| CA9 | T014, T019, T021, T023, T026 | T034, T036, T040, T045, T050, T061 |
+| CA10 | T013, T020, T022 | T032, T041, T042, T062 |
+| CA11 | T018 | T043, T044, T045, T062 |
+| CA12 | T024, T025, T026 | T050, T051, T053, T059, T060 |
+| CA13 | T012, T016, T017, T019, T021, T022, T025 | T033, T038, T039, T040, T045, T061 |
+| CA14 | T011, T012, T025 | T030, T033, T042, T061 |
+
+| Amenaza (TM#) | Tarea(s) de control | Tarea(s) de test |
+|---|---|---|
+| TM1 | T038, T057 | T016, T024 |
+| TM2 | T034, T040, T042 | T021, T026 |
+| TM3 | T040, T058 | T019, T024 |
+| TM4 | T040, T045 | T019 |
+| TM5 | T032, T041, T042 | T013, T020, T022 |
+| TM6 | T030, T033 | T012 |
+| TM7 | T039 | T017 |
+| TM8 | T043, T044 | T018 |
+| TM9 | T035, T041, T042 | T020 |
+| TM10 | T038 | T016 |
+| TM11 | T038 | T016 |
+
+| Cambio del plan (módulo) | Tarea(s) |
+|---|---|
+| docs/design/system.md, system.html, src/renderer/styles/tokens.css | T001, T010 |
+| migrations/0002-usuarios-y-bitacora.sql | T011, T030 |
+| src/main/db/ids.ts | T013, T031 |
+| src/main/auth/passwords.ts | T013, T032 |
+| src/main/auth/session.ts | T015, T037 |
+| src/main/auth/auth-service.ts | T016, T038 |
+| src/main/users/users-service.ts | T017, T039 |
+| src/main/audit/audit-log.ts | T012, T033 |
+| src/main/support/support-reset.ts, public-key.ts | T018, T043, T044 |
+| src/main/ipc/registry.ts | T019, T040 |
+| src/main/ipc/channels/auth.ts, users.ts, audit.ts | T020, T021, T041, T042 |
+| src/main/index.ts | T045 |
+| src/shared/access/policy.ts | T014, T034 |
+| src/shared/ipc/channels.ts | T036 |
+| src/shared/schemas/auth.ts, users.ts, audit.ts | T035 |
+| src/shared/domain/password-rules.ts | T014, T034 |
+| src/preload/index.ts | T036 |
+| src/renderer/main.tsx, src/renderer/app/app-shell.tsx | T053 |
+| src/renderer/components/ | T050, T051, T052 |
+| src/renderer/auth/ | T056, T057, T058 |
+| src/renderer/users/, src/renderer/account/, src/renderer/audit/ | T059, T060, T061 |
+| src/renderer/styles/base.css | T050, T051, T052 |
+| src/renderer/design-preview/, vite.design.config.ts, script design:preview | T028, T054, T055 |
+| scripts/support/generate-keys.mjs, sign-reset.mjs | T043 |
+| e2e/auth.e2e.ts, users.e2e.ts, access.e2e.ts; security, offline, startup, helpers/launch.ts | T023, T024, T025, T026, T027 |
+| docs/security.md, docs/observability.md, .ai/project.yaml, docs/architecture.md, docs/deployment.md | T062, T090, T091 |
+
+| Requisito no funcional | Tarea(s) de test o verificación manual (T095) |
+|---|---|
+| Entrada < 2 s | T024 · T095 |
+| WCAG 2.2 AA y todo con teclado | T024, T025, T026 |
+| Sin red | T027 |
+| Ni contraseñas ni nombres en el log | T022 |
+| Permisos en el main | T021 |
