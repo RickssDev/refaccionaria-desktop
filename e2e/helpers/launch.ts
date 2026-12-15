@@ -43,6 +43,59 @@ export async function launchApp(options: { userDataDir?: string; packaged?: bool
   }
 }
 
+/**
+ * La app terminó de arrancar: hay una pantalla con su `h1` (Crear administrador, Entrada, el marco
+ * o la pantalla de arranque fallido). No depende del número de esquema.
+ */
+export async function waitForApp(window: Page): Promise<string> {
+  const heading = window.getByRole('heading', { level: 1 })
+  await heading.waitFor({ state: 'visible', timeout: 10_000 })
+  return (await heading.textContent()) ?? ''
+}
+
+/** Texto del `h1` visible (para comprobar que la pantalla no cambió). */
+export const headingText = async (window: Page) => ((await window.getByRole('heading', { level: 1 }).textContent()) ?? '').trim()
+
+/** Nombre accesible del elemento con el foco (calculado en la ventana). */
+async function focusedName(window: Page): Promise<string> {
+  return window.evaluate(() => {
+    const doc = (globalThis as unknown as { document: { activeElement: { getAttribute(n: string): string | null; textContent: string | null; id: string } | null; getElementById(id: string): { textContent: string | null } | null } }).document
+    const el = doc.activeElement
+    if (!el) return ''
+    const labelledBy = el.getAttribute('aria-labelledby')
+    if (labelledBy) return labelledBy.split(/\s+/).map((id) => doc.getElementById(id)?.textContent ?? '').join(' ')
+    return el.getAttribute('aria-label') ?? el.textContent ?? ''
+  })
+}
+
+/**
+ * Crear administrador solo con teclado (CA1): la pantalla abre con el foco en Nombre; Tab entre
+ * campos y Enter crea y entra.
+ */
+export async function createAdmin(window: Page, name: string, password: string): Promise<void> {
+  await window.getByRole('heading', { level: 1, name: 'Crear administrador' }).waitFor()
+  await window.keyboard.type(name)
+  await window.keyboard.press('Tab')
+  await window.keyboard.type(password)
+  await window.keyboard.press('Tab')
+  await window.keyboard.type(password)
+  await window.keyboard.press('Enter')
+  await window.getByRole('navigation', { name: 'Secciones' }).waitFor()
+}
+
+/**
+ * Entrar solo con teclado (CA2): en la Entrada el foco está en los perfiles; ↓ hasta el perfil,
+ * Tab a la contraseña y Enter.
+ */
+export async function loginAs(window: Page, name: string, password: string): Promise<void> {
+  await window.getByRole('radiogroup').waitFor()
+  for (let i = 0; i < 6 && !(await focusedName(window)).includes(name); i++) await window.keyboard.press('ArrowDown')
+  if (!(await focusedName(window)).includes(name)) throw new Error(`no se pudo elegir el perfil ${name} con el teclado`)
+  await window.keyboard.press('Tab')
+  await window.keyboard.type(password)
+  await window.keyboard.press('Enter')
+}
+
 export interface AxeViolation {
   id: string
   impact: string | null

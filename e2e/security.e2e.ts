@@ -1,12 +1,12 @@
 /// <reference lib="dom" />
 // El código dentro de evaluate() corre en la ventana: necesita los tipos del DOM.
 import { expect, test } from '@playwright/test'
-import { launchApp, readLog, type LaunchedApp } from './helpers/launch'
+import { headingText, launchApp, readLog, waitForApp, type LaunchedApp } from './helpers/launch'
 
 let launched: LaunchedApp | undefined
 test.beforeEach(async () => {
   launched = await launchApp()
-  await expect(launched.window.getByRole('status')).toHaveText('Base lista · esquema 1')
+  await waitForApp(launched.window)
 })
 test.afterEach(async () => {
   await launched?.close()
@@ -30,10 +30,33 @@ test('la ventana está endurecida y el renderer no tiene Node (CA7, TM1)', async
   ])
 })
 
-test('el puente expone solo getStatus y quit, y el main solo atiende CHANNELS (CA7, P20)', async () => {
+// La lista de `Api` (src/shared/ipc/channels.ts), escrita a mano: una función nueva en el puente exige tocar este test (CA9).
+const API = [
+  'changePassword',
+  'createUser',
+  'getAuthState',
+  'getStatus',
+  'listAudit',
+  'listUsers',
+  'login',
+  'logout',
+  'quit',
+  'resetUserPassword',
+  'setUserActive',
+  'setUserRole',
+  'setupAdmin'
+]
+
+test('el puente expone exactamente la lista de Api, solo funciones, y el main solo atiende CHANNELS (CA7, CA9, P20)', async () => {
   const { app, window } = launched!
   const { CHANNELS } = await import('../src/shared/ipc/channels')
-  expect(await window.evaluate(() => Object.keys((globalThis as unknown as { api: object }).api).sort())).toEqual(['getStatus', 'quit'])
+  const exposed = await window.evaluate(() => {
+    const api = (globalThis as unknown as { api: Record<string, unknown> }).api
+    return Object.keys(api)
+      .sort()
+      .map((key) => [key, typeof api[key]])
+  })
+  expect(exposed).toEqual(API.map((key) => [key, 'function']))
   // `_invokeHandlers` es interno de Electron: es la única forma de listar los canales registrados.
   // Electron registra canales propios en MAYÚSCULAS (p. ej. IMPORT_SHARED_TEXTURE_…); los de la app son `dominio:acción`.
   const registered = await app.evaluate(({ ipcMain }) =>
@@ -44,6 +67,7 @@ test('el puente expone solo getStatus y quit, y el main solo atiende CHANNELS (C
 
 test('bloquea navegar a otra dirección y lo registra (CA8, TM2)', async () => {
   const { app, window } = launched!
+  const screenBefore = await headingText(window)
   await window.evaluate(() => {
     location.href = 'https://example.com/?q=secreto'
   })
@@ -53,11 +77,11 @@ test('bloquea navegar a otra dirección y lo registra (CA8, TM2)', async () => {
     const contents = BrowserWindow.getAllWindows()[0]!.webContents
     return {
       url: contents.getURL(),
-      status: (await contents.executeJavaScript("document.querySelector('[role=status]')?.textContent ?? ''")) as string
+      heading: ((await contents.executeJavaScript("document.querySelector('h1')?.textContent ?? ''")) as string).trim()
     }
   })
   expect(after.url).toMatch(/^file:/)
-  expect(after.status).toBe('Base lista · esquema 1')
+  expect(after.heading).toBe(screenBefore)
   expect(app.windows()).toHaveLength(1)
   expect(JSON.stringify(logged('navigation.blocked'))).not.toContain('secreto')
 })
@@ -65,6 +89,7 @@ test('bloquea navegar a otra dirección y lo registra (CA8, TM2)', async () => {
 test('bloquea navegar a otro archivo local y lo registra (CA7, CA8, TM2)', async () => {
   const { app, window } = launched!
   const before = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.webContents.getURL())
+  const screenBefore = await headingText(window)
   await window.evaluate(() => {
     location.href = 'file:///C:/Windows/win.ini'
   })
@@ -73,11 +98,11 @@ test('bloquea navegar a otro archivo local y lo registra (CA7, CA8, TM2)', async
     const contents = BrowserWindow.getAllWindows()[0]!.webContents
     return {
       url: contents.getURL(),
-      status: (await contents.executeJavaScript("document.querySelector('[role=status]')?.textContent ?? ''")) as string
+      heading: ((await contents.executeJavaScript("document.querySelector('h1')?.textContent ?? ''")) as string).trim()
     }
   })
   expect(after.url).toBe(before)
-  expect(after.status).toBe('Base lista · esquema 1')
+  expect(after.heading).toBe(screenBefore)
   expect(JSON.stringify(logged('navigation.blocked'))).not.toContain('win.ini')
   // El guardián de red tampoco deja leer archivos fuera de la carpeta del renderer.
   const loaded = await app.evaluate(async ({ BrowserWindow }) => {
