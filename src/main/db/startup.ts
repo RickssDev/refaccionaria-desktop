@@ -9,6 +9,8 @@ import { bundledMigrations, migrate, type Migration, type MigrationResult } from
 export interface StartupResult {
   status: AppStatus
   close: () => void
+  /** La base abierta, solo con `state: 'ready'`. */
+  db?: DatabaseSync
 }
 
 export const dataFile = (userDataDir: string) => join(userDataDir, 'data', 'refaccionaria.sqlite')
@@ -75,7 +77,7 @@ export async function startDatabase(options: {
 
   const names = new Map((options.migrations ?? bundledMigrations()).map((m) => [m.version, m.name]))
   for (const applied of result.applied) logger.info('db.migration.applied', { context: { version: applied, name: names.get(applied) } })
-  return { status: { version, schemaVersion: result.schemaVersion, state: 'ready' }, close }
+  return { status: { version, schemaVersion: result.schemaVersion, state: 'ready' }, close, db }
 }
 
 /** Versión de esquema registrada, o 0 si no se puede leer. */
