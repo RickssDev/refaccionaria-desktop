@@ -1,7 +1,7 @@
 /// <reference lib="dom" />
 // El código dentro de evaluate() corre en la ventana: necesita los tipos del DOM.
 import { expect, test } from '@playwright/test'
-import { launchApp, type LaunchedApp } from './helpers/launch'
+import { createAdmin, launchApp, loginAs, type LaunchedApp } from './helpers/launch'
 
 let launched: LaunchedApp | undefined
 test.afterEach(async () => {
@@ -9,7 +9,7 @@ test.afterEach(async () => {
   launched = undefined
 })
 
-test('no pide nada fuera de la app y carga las fuentes del sistema (CA2, TM3)', async () => {
+test('crear admin, salir, entrar y abrir Usuarios sin ninguna petición fuera de la app; carga las fuentes del sistema (001 CA2, TM3; P12)', async () => {
   launched = await launchApp()
   const { window } = launched
   const external: string[] = []
@@ -17,7 +17,12 @@ test('no pide nada fuera de la app y carga las fuentes del sistema (CA2, TM3)', 
     if (!/^(file|devtools|data):/.test(r.url())) external.push(r.url())
   })
   await window.reload()
-  await expect(window.getByRole('status')).toHaveText('Base lista · esquema 1')
+  await createAdmin(window, 'Rosa Méndez', 'Clave-Rosa-2026')
+  await window.keyboard.press('Control+q')
+  await loginAs(window, 'Rosa Méndez', 'Clave-Rosa-2026')
+  await expect(window.getByRole('heading', { level: 1, name: 'Usuarios' })).toBeVisible()
+  await window.keyboard.press('Alt+b')
+  await expect(window.getByRole('heading', { level: 1, name: 'Bitácora' })).toBeVisible()
 
   const loaded = await window.evaluate(async () => {
     await document.fonts.ready

@@ -4,7 +4,7 @@ import { existsSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { expect, test, type Page } from '@playwright/test'
-import { launchApp, makeUserDataDir, seriousA11yViolations, type LaunchedApp } from './helpers/launch'
+import { launchApp, makeUserDataDir, seriousA11yViolations, waitForApp, type LaunchedApp } from './helpers/launch'
 
 let launched: LaunchedApp | undefined
 test.afterEach(async () => {
@@ -29,15 +29,16 @@ async function expectVisibleWithoutScroll(page: Page, texts: (string | RegExp)[]
   for (const text of texts) await expect(page.getByText(text)).toBeInViewport({ ratio: 1 })
 }
 
-test('muestra nombre, versión y "Base lista · esquema 1" en menos de 5 s (CA1, CA3)', async ({}, testInfo) => {
+// 002 CA1: con la base lista y sin perfiles, la app abre directamente en «Crear administrador»
+// (reemplaza la pantalla «Base lista · esquema N» de la 001).
+test('con la base lista y sin perfiles abre «Crear administrador» en menos de 5 s (001 CA1, CA3; 002 CA1)', async ({}, testInfo) => {
   const started = Date.now()
   launched = await launchApp()
   const { window, app, userDataDir } = launched
-  await expect(window.getByRole('status')).toHaveText('Base lista · esquema 1')
+  await expect(window.getByRole('heading', { level: 1, name: 'Crear administrador' })).toBeVisible()
   expect(Date.now() - started).toBeLessThan(5_000)
 
-  await expect(window.getByRole('heading', { level: 1, name: 'Refaccionaria' })).toBeVisible()
-  await expect(window.getByText('Versión 0.1.0')).toBeVisible()
+  await expect(window.getByRole('banner')).toContainText('Refaccionaria')
   expect(await window.locator('h1').count()).toBe(1)
   expect(await window.evaluate(() => document.documentElement.lang)).toBe('es-MX')
 
@@ -48,15 +49,15 @@ test('muestra nombre, versión y "Base lista · esquema 1" en menos de 5 s (CA1,
   expect(await seriousA11yViolations(window)).toEqual([])
   for (const size of sizes) {
     await resizeTo(launched, size)
-    await expectVisibleWithoutScroll(window, ['Refaccionaria', 'Versión 0.1.0', 'Base lista · esquema 1'])
-    await testInfo.attach(`lista-${size.width}x${size.height}`, { body: await window.screenshot(), contentType: 'image/png' })
+    await expectVisibleWithoutScroll(window, ['Crear administrador', /Crear y entrar/])
+    await testInfo.attach(`crear-admin-${size.width}x${size.height}`, { body: await window.screenshot(), contentType: 'image/png' })
   }
 })
 
 test('estado "preparando" accesible mientras la base no responde', async ({}, testInfo) => {
   launched = await launchApp()
   const { window, app } = launched
-  await expect(window.getByRole('status')).toBeVisible()
+  await waitForApp(window)
   // El main deja de responder app:get-status: la pantalla se queda en "preparando".
   await app.evaluate(({ ipcMain }) => {
     ipcMain.removeHandler('app:get-status')
@@ -76,7 +77,7 @@ for (const { name, handler } of [
   test(`si app:get-status ${name} muestra "No se pudo iniciar" con el código y Esc cierra (CA1, CA5)`, async ({}, testInfo) => {
     launched = await launchApp()
     const { window, app } = launched
-    await expect(window.getByRole('status')).toHaveText('Base lista · esquema 1')
+    await waitForApp(window)
     await app.evaluate(({ ipcMain }, mode) => {
       ipcMain.removeHandler('app:get-status')
       ipcMain.handle('app:get-status', () => {
@@ -107,10 +108,12 @@ for (const { name, handler } of [
   })
 }
 
+// Con la base lista la app pasa a las pantallas de la 002; las regiones vivas de la pantalla de
+// arranque se comprueban con el estado de error, que sigue en esa pantalla.
 test('las regiones vivas existen desde el inicio y solo cambia su contenido (CA1, CA5)', async () => {
   launched = await launchApp()
   const { window, app } = launched
-  await expect(window.getByRole('status')).toHaveText('Base lista · esquema 1')
+  await waitForApp(window)
   // El main retiene la respuesta de app:get-status hasta que el test la suelte.
   await app.evaluate(({ ipcMain }) => {
     const g = globalThis as unknown as { releaseStatus?: (value: unknown) => void }
@@ -124,25 +127,27 @@ test('las regiones vivas existen desde el inicio y solo cambia su contenido (CA1
   await expect(alert).toHaveCount(1)
   await expect(alert).toHaveText('')
   await status.evaluate((el) => el.setAttribute('data-mismo-nodo', 'si'))
+  await alert.evaluate((el) => el.setAttribute('data-mismo-nodo', 'si'))
 
   await app.evaluate(() => {
     const g = globalThis as unknown as { releaseStatus?: (value: unknown) => void }
-    g.releaseStatus?.({ ok: true, data: { version: '0.1.0', schemaVersion: 1, state: 'ready' } })
+    g.releaseStatus?.({ ok: true, data: { version: '0.1.0', schemaVersion: 1, state: 'migration-failed' } })
   })
-  await expect(status).toHaveText('Base lista · esquema 1')
+  await expect(alert).toContainText('No se pudo actualizar la información')
+  await expect(alert).toHaveAttribute('data-mismo-nodo', 'si')
+  await expect(status).toHaveText('')
   await expect(status).toHaveAttribute('data-mismo-nodo', 'si')
   await expect(status).toHaveAttribute('aria-live', 'polite')
   await expect(status).toHaveAttribute('aria-atomic', 'true')
   await expect(status).not.toHaveAttribute('aria-busy', /.*/)
   await expect(window.locator('[role=status] [aria-busy], [role=status][aria-busy]')).toHaveCount(0)
-  await expect(alert).toHaveText('')
   expect(await seriousA11yViolations(window)).toEqual([])
 })
 
 test('si la actualización falla muestra el error, la carpeta de respaldos y Esc cierra (CA5)', async ({}, testInfo) => {
   const userDataDir = makeUserDataDir()
   const first = await launchApp({ userDataDir, keepData: true })
-  await expect(first.window.getByRole('status')).toHaveText('Base lista · esquema 1')
+  await waitForApp(first.window)
   await first.close()
 
   // Simula una migración ya aplicada cuyo contenido cambió.
@@ -176,7 +181,7 @@ test('si la actualización falla muestra el error, la carpeta de respaldos y Esc
 test('si además el respaldo no se puede crear, no promete un respaldo (CA5)', async () => {
   const userDataDir = makeUserDataDir()
   const first = await launchApp({ userDataDir, keepData: true })
-  await expect(first.window.getByRole('status')).toHaveText('Base lista · esquema 1')
+  await waitForApp(first.window)
   await first.close()
 
   const db = new DatabaseSync(join(userDataDir, 'data', 'refaccionaria.sqlite'))
