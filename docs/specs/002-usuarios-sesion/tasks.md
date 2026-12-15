@@ -1,7 +1,7 @@
 ---
 spec: 002-usuarios-sesion
 plan: plan.md
-status: draft
+status: approved
 ---
 
 # Tareas · 002 Usuarios y sesión

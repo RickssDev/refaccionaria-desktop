@@ -62,7 +62,7 @@ Aceptados por el usuario el 2026-12-14 (ronda 1):
 - **A17** → nota de T010, T028: comprobados rompiendo lo que protegen
 - **A20** → nota de T025: axe también con el diálogo de crear o restablecer abierto
 
-Propuestos para aceptar como notas (ronda 2, bajos):
+Aceptados por el usuario el 2026-12-14 (ronda 2):
 - **A21** → nota de T018, T043: `sign-reset.mjs` rechaza temporales que incumplen CA8, con su caso en `support-reset.test.ts`
 - **A22** → nota de T043: casos que cierran T043 sin T044 (verifica con la clave de prueba; sin contraseña en claro)
 - **A23** → nota de T018: el caso válido comprueba el log `support.reset.applied` sin nombre ni contraseña
