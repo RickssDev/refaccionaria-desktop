@@ -117,8 +117,14 @@ describe('registro de canales IPC', () => {
 
   it('los canales de la app declaran regla de acceso y son exactamente CHANNELS (CA7, CA10)', async () => {
     const { appChannels } = await import('./channels/app')
+    const { createAuthChannels } = await import('./channels/auth')
+    const { createUsersChannels } = await import('./channels/users')
+    const { createAuditChannels } = await import('./channels/audit')
     const { CHANNELS } = await import('@shared/ipc/channels')
-    expect(appChannels.map((c) => c.name).sort()).toEqual([...CHANNELS].sort())
+    // Las fábricas solo arman las definiciones; los servicios no se usan aquí.
+    const all = [...appChannels, ...createAuthChannels({} as never), ...createUsersChannels({} as never), ...createAuditChannels({} as never)]
+    expect(all.map((c) => c.name).sort()).toEqual([...CHANNELS].sort())
+    for (const channel of all) expect(channel.access === 'public' || (Array.isArray(channel.access) && channel.access.length > 0)).toBe(true)
     for (const channel of appChannels) expect(channel.access).toBe('public')
   })
 
