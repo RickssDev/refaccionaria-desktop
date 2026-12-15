@@ -36,9 +36,9 @@ disponible. Nada requiere dependencias nuevas.
    propia PC, un archivo `restablecer-soporte.json` firmado con **Ed25519**; la app solo contiene la
    **clave pública**. El archivo nombra el código de equipo (identificador aleatorio de la
    instalación, escrito por la app en `%APPDATA%/Refaccionaria/codigo-equipo.txt`), el nombre del
-   administrador, una contraseña temporal, un `nonce` y una caducidad de 24 h. Se copia por USB a
+   administrador, la **huella scrypt** de una contraseña temporal (nunca la contraseña: soporte se la dice al dueño de palabra; decisión del usuario, 2026-12-14), un `nonce` y una caducidad de 24 h. El archivo se genera con `scripts/support/sign-reset.mjs`. Se copia por USB a
    `%APPDATA%/Refaccionaria/soporte/`; al arrancar, la app lo verifica (firma, equipo, caducidad,
-   `nonce` no usado), **respalda la base**, pone la contraseña temporal con cambio obligatorio,
+   `nonce` no usado), **respalda la base**, guarda esa huella como contraseña del admin con cambio obligatorio,
    registra `support.admin-reset` en la bitácora y borra el archivo. Un archivo inválido se
    rechaza, se registra y se borra.
 5. **Claves de soporte:** el par se genera con `scripts/support/generate-keys.mjs`; la clave
@@ -58,7 +58,7 @@ disponible. Nada requiere dependencias nuevas.
 - Código de recuperación impreso — contradice "sin recuperación de contraseña" (security.md).
 
 ## Consecuencias
-- Positivas: cero dependencias nuevas; un empleado no puede fabricar un restablecimiento; el
+- Positivas: cero dependencias nuevas; un empleado no puede fabricar un restablecimiento; copiar el USB no revela la contraseña temporal; el
   bloqueo no se evita reiniciando; el coste del hash se puede subir sin migrar contraseñas.
 - Negativas: si soporte pierde la clave privada, hay que publicar una versión con otra clave
   pública; la entrada tarda ~0.9 s por el hash (dentro del objetivo de < 2 s); quien tenga acceso

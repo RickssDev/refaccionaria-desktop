@@ -1,6 +1,6 @@
 ---
 spec: 002-usuarios-sesion
-status: approved   # draft | approved | blocked
+status: draft   # draft | approved | blocked
 constitution_version: 1.0.0
 created: 2026-12-14
 ---
@@ -48,7 +48,7 @@ Las pantallas siguen el c6 aceptado en `design.md`, con la barra de la app y el 
 | P2 Test primero | ✅ | Cada tarea de comportamiento empieza por su test (Vitest o e2e) | manual: orden de tareas en `/implement`; `/review` |
 | P3 Dependencias verificadas y registradas | ✅ | Ninguna dependencia nueva: `scrypt`, Ed25519 y UUID salen de `node:crypto` (PoC 2026-12-14, ADR 0007) | test: `test/repo/dependencies.test.ts` (ya exige que todo `package.json` esté en ADR 0004; no cambia) |
 | P4 Secretos fuera del repositorio | ✅ | La clave **privada** de soporte vive fuera del repo; solo la pública entra al código; las contraseñas temporales no se escriben en el repo, logs ni docs | test: `gitleaks detect` en `/implement` y CI · test: `support-reset.test.ts` (el repo no contiene una clave privada PEM/PKCS8) |
-| P5 Arquitectura con ADR | ✅ | ADR 0007 (autenticación, sesión, soporte); arquitectura cambia "correo y contraseña" y "bloqueo por inactividad" → se actualiza en T090 | manual: `/analyze` y `/review` |
+| P5 Arquitectura con ADR | ✅ | ADR 0007 (autenticación, sesión, soporte) y ADR 0008 (navegación sin router, contradice «router del cliente»); arquitectura cambia "correo y contraseña" y "bloqueo por inactividad" → se actualiza en T090 | manual: `/analyze` y `/review` |
 | P6 Entrega solo con aprobación humana | ➖ | Lo aplica `/release` (prueba de actualización 0.1.0 → 0.2.0, ver Rollout) | — |
 | P7 Respaldo antes de cambiar la base | ✅ | `0002` pasa por el migrador (respaldo previo, ya probado); el restablecimiento de soporte respalda antes de tocar la base. Respaldo y restauración manuales: spec 005 | test: `migrator.test.ts` (existente) · test: `support-reset.test.ts` (respaldo antes de aplicar) |
 | P8 Migraciones versionadas y compatibles | ✅ | `migrations/0002-usuarios-y-bitacora.sql`, solo crea (expand) | test: `migrations.test.ts` aplica 0001+0002 sobre base vacía y 0002 sobre `test/fixtures/schema-1.sqlite` (base de v0.1.0) |
@@ -95,7 +95,7 @@ Las pantallas siguen el c6 aceptado en `design.md`, con la barra de la app y el 
 | `src/renderer/design-preview/` (nuevo), `vite.design.config.ts` (nuevo), script `design:preview` | Vista de diseño: las pantallas con un `window.api` falso, compilada aparte (nunca en el instalador), para `evaluate.mjs` | bajo |
 | `scripts/support/generate-keys.mjs`, `sign-reset.mjs` (nuevos) | Herramientas de soporte (no se empaquetan) | medio |
 | `e2e/auth.e2e.ts`, `users.e2e.ts`, `access.e2e.ts` (nuevos); `security.e2e.ts`, `offline.e2e.ts`, `startup.e2e.ts`, `e2e/helpers/launch.ts` | Flujos, abuso, accesibilidad; los e2e existentes pasan ahora por la entrada | medio: e2e existentes cambian de pantalla |
-| `docs/security.md`, `docs/observability.md`, `.ai/project.yaml`, `docs/architecture.md`, `docs/deployment.md` | Identificación por nombre, sin expiración, eventos de auditoría, procedimiento de soporte (T090–T091) | bajo |
+| `docs/security.md`, `docs/observability.md`, `.ai/project.yaml`, `docs/architecture.md`, `docs/deployment.md`, `docs/roadmap.md` | 001/R26 atendida en el roadmap; identificación por nombre, sin expiración, eventos de auditoría, procedimiento de soporte (T090–T091) | bajo |
 
 ## Contratos y datos
 
@@ -197,10 +197,15 @@ Usuarios.
 - **Unitarias (Vitest, Node 24):** `session.test.ts` (crear, borrar, sin expiración), `passwords.test.ts` (huella, verificación, formato, sal
   distinta), `password-rules.test.ts`, `ids.test.ts` (v7 ordenable), `policy.test.ts` (matriz).
 - **Integración con `node:sqlite` en memoria o carpeta temporal:** `migrations.test.ts` (P8),
-  `audit-log.test.ts` (triggers), `auth-service.test.ts` (reloj inyectado para el bloqueo),
+  `audit-log.test.ts` (triggers), `auth-service.test.ts` (reloj inyectado para el bloqueo; la cuenta de fallos vuelve a 0 con un
+  acierto o al terminar la espera; `getState` lista solo perfiles activos),
   `users-service.test.ts` (límites, último admin, nombres repetidos), `support-reset.test.ts`
-  (firma con un par de claves de prueba generado en el test; equipo, caducidad, `nonce`,
-  respaldo), `privacy.test.ts` (P16 con logger real en carpeta temporal).
+  (archivos firmados con `scripts/support/sign-reset.mjs` y un par de claves de prueba generado
+  en el test; equipo, caducidad, `nonce`, respaldo; ni el archivo ni la base contienen la
+  contraseña temporal), `privacy.test.ts` (P16 con logger real en carpeta temporal).
+- **Logs (OB1.a):** los tests de servicios y del registro usan un logger de prueba que guarda los
+  eventos y comprueban que cada operación deja su evento de la lista de Observabilidad, con
+  `targetId` y sin nombres.
 - **Registro IPC:** `registry.test.ts` amplía la 001 (emisor no confiable, contraseña pendiente,
   `onDenied`); `access.test.ts` recorre **todos** los canales de `CHANNELS` contra la matriz (sin
   sesión, empleado, admin, contraseña pendiente).
@@ -228,16 +233,17 @@ main. Actores maliciosos: empleado curioso en la misma sesión de Windows; rende
 | TM1 | Suplantación: adivinar la contraseña de otro perfil (fuerza bruta) | A07:2025 | `auth-service` | 5 fallos → espera de 5 min guardada en la base; intento en espera se rechaza sin comparar; scrypt lento | `auth-service.test.ts` (5 fallos → locked; 6º correcto rechazado; reinicio del servicio conserva la espera) · e2e `auth.e2e.ts` |
 | TM2 | Elevación: empleado o sin sesión llama canales de admin desde el renderer | A01:2025 | registro IPC, `policy.ts` | Permiso de la matriz por canal; denegar por defecto; sesión solo en el main | `access.test.ts` (todos los canales) · e2e `access.e2e.ts` |
 | TM3 | Elevación: saltarse la contraseña nueva obligatoria tras un restablecimiento | A07:2025 | registro IPC | Con `mustChangePassword` solo pasan canales `allowPendingPassword` (estado, salir, cambiar contraseña) | `registry.test.ts` · e2e `auth.e2e.ts` |
-| TM4 | Suplantación de emisor: otro `webContents` o un frame ajeno invoca IPC (001/R26) | A01:2025 | registro IPC | `isTrustedSender`: `event.sender` es la ventana principal y `senderFrame.url` pasa `isAppUrl`; si no, FORBIDDEN y `ipc.untrusted-sender` | `registry.test.ts` (emisor falso → FORBIDDEN) |
+| TM4 | Suplantación de emisor: otro `webContents` o un frame ajeno invoca IPC (001/R26) | A01:2025 | registro IPC | `isTrustedSender`: `event.sender` es la ventana principal y `senderFrame.url` pasa `isAppUrl`; si no, FORBIDDEN y `ipc.untrusted-sender` | `registry.test.ts` (emisor falso → FORBIDDEN) · e2e `access.e2e.ts` (otra `webContents` de la app real → FORBIDDEN y `ipc.untrusted-sender`) |
 | TM5 | Divulgación: contraseñas legibles en base, log, bitácora o renderer | A04:2025 | `passwords`, logger, canales | Solo huella scrypt; ningún canal devuelve `password_hash`; logs sin nombres ni contraseñas; detalle de auditoría sin contraseñas | `privacy.test.ts` · `passwords.test.ts` |
 | TM6 | Repudio / manipulación: borrar o editar la bitácora | A09:2025 | `audit_events` | Triggers que abortan UPDATE/DELETE; ningún canal escribe salvo los servicios | `audit-log.test.ts` |
 | TM7 | Elevación: dejar el sistema sin admin o superar 3/2 (incluida carrera entre dos llamadas) | A04:2025 | `users-service` | Reglas dentro de `BEGIN IMMEDIATE`; último admin y límites comprobados en la transacción | `users-service.test.ts` |
 | TM8 | Suplantación: empleado fabrica o reutiliza un restablecimiento de soporte | A07:2025 / A08:2025 | `support-reset` | Firma Ed25519 con clave privada fuera del equipo; código de equipo; caducidad 24 h; `nonce` de un solo uso; archivo borrado tras leerlo | `support-reset.test.ts` (firma alterada, otro equipo, caducado, `nonce` repetido → rechazado y auditado) |
+| TM12 | Divulgación: alguien copia el archivo de soporte del USB o de `soporte/` y lee la contraseña temporal del admin | A04:2025 | `support-reset`, `sign-reset.mjs` | El archivo lleva solo la huella scrypt de la contraseña temporal (decisión del usuario, 2026-12-14, /analyze A6); se borra tras leerlo | `support-reset.test.ts` (el archivo generado y la base no contienen la contraseña temporal; el archivo ya no existe tras aplicarlo) |
 | TM9 | Manipulación: entrada malformada o enorme (nombres, contraseñas) | A05:2025 | esquemas zod | Longitudes máximas (nombre ≤ 40, contraseña ≤ 128), tipos estrictos, `args.length ≤ 1` | `auth-channels.test.ts`, `users-channels.test.ts` |
 | TM10 | Enumeración: deducir si la contraseña está cerca o qué perfil existe | A07:2025 | `auth:login` | Mensaje único «Contraseña incorrecta»; los perfiles ya son visibles por diseño (CA2) | `auth-service.test.ts` |
 | TM11 | DoS: inundar la bitácora o la CPU con intentos | A06:2025 (diseño) | `auth:login`, `access.denied` | El bloqueo limita los scrypt por perfil; un renderer comprometido ya es un compromiso mayor (P11); riesgo aceptado con evento registrado | `auth-service.test.ts` (en espera no ejecuta scrypt) |
 
-Casos de abuso de la spec → TM1 (CA3), TM2 (CA9), TM5 (CA10), TM8 (CA11).
+Casos de abuso de la spec → TM1 (CA3), TM2 (CA9), TM5 (CA10), TM8 y TM12 (CA11).
 
 ## Trazabilidad
 | Criterio de aceptación | Cambio(s) | Test(s) |
@@ -252,18 +258,19 @@ Casos de abuso de la spec → TM1 (CA3), TM2 (CA9), TM5 (CA10), TM8 (CA11).
 | CA8: cambiar mi contraseña; reglas junto al campo | `password-rules`, `auth:change-password`, `my-password-screen`, `field.tsx` | `password-rules.test.ts` · `auth-service.test.ts` · e2e `users.e2e.ts` (errores anunciados) |
 | CA9 (abuso): operaciones de admin rechazadas y registradas; opciones ocultas al empleado | `policy.ts`, registro, `app-bar` | `access.test.ts` (TM2) · e2e `access.e2e.ts` |
 | CA10 (abuso): contraseñas nunca legibles | `passwords`, canales, logger | `privacy.test.ts` (TM5) |
-| CA11 (abuso): soporte con archivo firmado; sin él no funciona; queda en bitácora | `support-reset`, `index.ts`, `scripts/support/` | `support-reset.test.ts` (TM8) · verificación manual: procedimiento de `deployment.md` con un archivo real en la PC de desarrollo (T090/T091) |
+| CA11 (abuso): soporte con archivo firmado; sin él no funciona; queda en bitácora | `support-reset`, `index.ts`, `scripts/support/` | `support-reset.test.ts` (TM8, TM12; con archivos de `sign-reset.mjs`) · verificación manual: procedimiento de `deployment.md` con un archivo real en la PC de desarrollo (T090/T091) |
 | CA12: marco por rol con teclado y atajos | `app-bar`, `use-shortcuts`, `app-shell` | e2e `users.e2e.ts`, `auth.e2e.ts` · evaluate.mjs con `criterios.json` · verificación manual: Marco con Usuarios a 1366 y 1920 px contra `candidatos/c6-marco.html` |
-| CA13: cada evento queda en bitácora y en el log sin nombre | `audit-log`, servicios, registro (`onDenied`) | `auth-service.test.ts`, `users-service.test.ts`, `access.test.ts` (evento por operación) · `privacy.test.ts` |
+| CA13: cada evento queda en bitácora y en el log sin nombre | `audit-log`, servicios, registro (`onDenied`) | `auth-service.test.ts`, `users-service.test.ts`, `registry.test.ts`, `access.test.ts` (evento de bitácora y de log por operación) · `privacy.test.ts` |
 | CA14: bitácora del más reciente al más antiguo; no editable | `audit-log`, `audit:list`, `audit-screen` | `audit-log.test.ts` (TM6; orden) · e2e `users.e2e.ts` |
 | TM1: fuerza bruta | `auth-service` (bloqueo en la base) | `auth-service.test.ts` · e2e `auth.e2e.ts` |
 | TM2: canales de admin sin permiso | `policy.ts`, registro | `access.test.ts` · e2e `access.e2e.ts` |
 | TM3: saltarse la contraseña nueva | registro (`allowPendingPassword`) | `registry.test.ts` · e2e `auth.e2e.ts` |
-| TM4: emisor IPC no confiable (001/R26) | registro (`isTrustedSender`), `index.ts` | `registry.test.ts` (emisor falso y frame ajeno → FORBIDDEN, `ipc.untrusted-sender`) |
+| TM4: emisor IPC no confiable (001/R26) | registro (`isTrustedSender`), `index.ts` | `registry.test.ts` (emisor falso y frame ajeno → FORBIDDEN, `ipc.untrusted-sender`) · e2e `access.e2e.ts` (cableado real) |
 | TM5: contraseñas legibles | `passwords`, canales, logger | `privacy.test.ts` · `passwords.test.ts` |
 | TM6: editar o borrar la bitácora | triggers de `0002` | `audit-log.test.ts` |
 | TM7: sin admin o sobre el límite | `users-service` (`BEGIN IMMEDIATE`) | `users-service.test.ts` |
 | TM8: restablecimiento falso o reutilizado | `support-reset` | `support-reset.test.ts` |
+| TM12: contraseña temporal legible en el archivo de soporte | `sign-reset.mjs`, `support-reset` | `support-reset.test.ts` |
 | TM9: entrada malformada o enorme | esquemas zod | `auth-channels.test.ts`, `users-channels.test.ts` (tipos, longitudes, argumentos de más → INVALID_INPUT) |
 | TM10: enumeración por mensajes | `auth:login` | `auth-service.test.ts` |
 | TM11: inundar intentos | `auth-service` (en espera sin scrypt) | `auth-service.test.ts` |
@@ -297,7 +304,8 @@ Casos de abuso de la spec → TM1 (CA3), TM2 (CA9), TM5 (CA10), TM8 (CA11).
 
 ## Rollout
 - **Feature flag:** no aplica (app offline sin canal remoto). Lo compensa la prueba de
-  actualización desde v0.1.0 antes de entregar (P6, RD1.c en `/release`).
+  actualización desde v0.1.0 antes de entregar (P6). RD1.c es un paso de `/release` (T095); esta
+  spec no la declara ni la mitiga.
 - **Orden:** una sola versión (0.2.0, minor). Al arrancar, el migrador respalda y aplica `0002`;
   sin perfiles, la app abre «Crear administrador».
 - **Primer administrador en el taller:** quien abra primero la versión nueva crea el admin. La
@@ -320,9 +328,12 @@ Casos de abuso de la spec → TM1 (CA3), TM2 (CA9), TM5 (CA10), TM8 (CA11).
 - **Resultados de negocio dentro de `data`** (`status`) y no como `IpcErrorCode`: el renderer distingue «contraseña incorrecta» de un fallo del sistema sin ampliar los códigos de infraestructura.
 - **Matriz de permisos en `src/shared`** (RS3.a): una tabla acción → roles que usan el registro y el renderer (para mostrar u ocultar); el control real es el del main.
 - **Emisor confiable** (deuda 001/R26) dentro de esta spec: antes de que existan canales con rol.
-- **Navegación sin router:** máquina de estados en `app-shell` (6 pantallas, sin URLs); sin dependencia nueva.
+- **Navegación sin router** → ADR 0008: máquina de estados en `app-shell` (6 pantallas, sin URLs); sin dependencia nueva (/analyze A1).
+- **Archivo de soporte con huella, no contraseña** → ADR 0007 (decisión del usuario, 2026-12-14, /analyze A6).
+- **Cuenta de fallos:** vuelve a 0 con un acierto o al terminar la espera (decisión del usuario, 2026-12-14, /analyze A10).
+- **Límite de 3 perfiles activos** (decisión del usuario, 2026-12-14, /analyze A12).
 - **Vista de diseño aparte** (`vite.design.config.ts`, `src/renderer/design-preview/`): `evaluate.mjs` necesita una página servida sin Electron; se compila con un `window.api` falso y nunca entra al bundle de la app (el test de empaquetado lo comprueba).
-- **El admin no puede desactivarse, quitarse el rol ni restablecerse a sí mismo** desde Usuarios: evita perder la sesión a media operación; otro admin sí puede. Interpretación compatible con CA7.
+- **El admin no puede desactivarse, quitarse el rol ni restablecerse a sí mismo** desde Usuarios: evita perder la sesión a media operación; otro admin sí puede. Ya está en CA7 (decisión del usuario, 2026-12-14, /analyze A7).
 - **Nombres únicos entre todos los perfiles** (también desactivados): la bitácora no queda ambigua.
 - **Pantalla inicial del empleado:** «Mi contraseña» con un aviso de que las secciones del negocio llegan después (no hay más secciones aún; sin prometer acciones).
 - **Cobertura de riesgos de la spec:** RS2.a, RS2.b, RS3.a, RS3.b, OB1.a y OB1.b dentro; RS1.a y RS1.b fuera (spec 005 / objetivo 5 y spec propia). `/release` las marca por corrección.
@@ -330,7 +341,8 @@ Casos de abuso de la spec → TM1 (CA3), TM2 (CA9), TM5 (CA10), TM8 (CA11).
 ## Impacto en arquitectura
 - `docs/architecture.md`: Módulos (auth, users, audit, support, design-preview), Datos
   (entidades Usuario y Evento de auditoría existentes; `install_id`), Backend → Autenticación
-  (nombre + contraseña, sin inactividad, ADR 0007), Contrato entre capas (canales nuevos, matriz
+  (nombre + contraseña, sin inactividad, ADR 0007), Frontend → Routing (máquina de estados, ADR
+  0008), Contrato entre capas (canales nuevos, matriz
   de permisos, emisor confiable).
 - `docs/security.md`: Autenticación (identificación por nombre, sesión sin expiración, bloqueo 5
   / 5 min), clasificación (clave privada de soporte: restringida, fuera del equipo del cliente).
