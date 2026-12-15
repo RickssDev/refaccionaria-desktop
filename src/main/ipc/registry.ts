@@ -15,8 +15,17 @@ export interface ChannelContext {
 export interface ChannelDefinition<I extends z.ZodType = z.ZodType, O = unknown> {
   name: string
   access: Access
+  /** Disponible aunque la sesión deba cambiar la contraseña (estado, salir, cambiar contraseña). */
+  allowPendingPassword?: boolean
   input: I
   handler: (input: z.infer<I>, context: ChannelContext) => O | Promise<O>
+}
+
+export interface DeniedCall {
+  channel: string
+  session: Session | null
+  operationId: string
+  reason: 'role' | 'password-change-required'
 }
 
 /** Mínimo de `ipcMain` que usa el registro (inyectable en tests). */
@@ -28,6 +37,10 @@ export interface RegisterOptions {
   ipc: IpcLike
   logger: Logger
   getSession: () => Session | null
+  /** ¿El mensaje viene de la ventana principal de la app? (001/R26, TM4). Sin él, nada pasa. */
+  isTrustedSender: (event: unknown) => boolean
+  /** Se llama con cada rechazo por permiso, para dejarlo en la bitácora (CA9, CA13). */
+  onDenied?: (call: DeniedCall) => void
   /** Lista cerrada de nombres permitidos (por defecto `CHANNELS`). */
   allowed?: readonly string[]
 }
@@ -44,8 +57,9 @@ const allows = (access: Access, session: Session | null) => access === 'public' 
 
 /**
  * Registra los canales IPC (P9, P10, P20). Falla al arrancar si un canal no declara regla de
- * acceso o no está en la lista cerrada. En cada llamada: operation_id → regla de acceso →
- * validación zod → handler; los errores salen con un código fijo, sin detalles internos.
+ * acceso o no está en la lista cerrada. En cada llamada: operation_id → emisor confiable → regla
+ * de acceso → contraseña pendiente → validación zod → handler; los errores salen con un código
+ * fijo, sin detalles internos.
  */
 export function registerChannels(definitions: readonly ChannelDefinition[], options: RegisterOptions): string[] {
   const allowed = options.allowed ?? CHANNELS
@@ -59,10 +73,10 @@ export function registerChannels(definitions: readonly ChannelDefinition[], opti
 
   const { logger } = options
   for (const definition of definitions) {
-    options.ipc.handle(definition.name, async (_event, ...args): Promise<IpcResult<unknown>> => {
+    options.ipc.handle(definition.name, async (event, ...args): Promise<IpcResult<unknown>> => {
       const operationId = randomUUID()
       try {
-        return await handleCall(definition, operationId, args)
+        return await handleCall(definition, operationId, event, args)
       } catch {
         // Red de seguridad (p. ej. el log falló): al renderer solo llega el código.
         return { ok: false, error: { code: 'INTERNAL', operationId } }
@@ -70,14 +84,36 @@ export function registerChannels(definitions: readonly ChannelDefinition[], opti
     })
   }
 
-  async function handleCall(definition: ChannelDefinition, operationId: string, args: unknown[]): Promise<IpcResult<unknown>> {
+  const trusted = (event: unknown) => {
+    try {
+      return options.isTrustedSender(event) === true
+    } catch {
+      return false
+    }
+  }
+
+  async function handleCall(definition: ChannelDefinition, operationId: string, event: unknown, args: unknown[]): Promise<IpcResult<unknown>> {
     const reject = (code: IpcErrorCode): IpcResult<unknown> => {
       logger.warn('ipc.rejected', { operationId, context: { channel: definition.name, code } })
       return { ok: false, error: { code, operationId } }
     }
+    const deny = (session: Session | null, reason: DeniedCall['reason']): IpcResult<unknown> => {
+      logger.warn('access.denied', { operationId, actorId: session?.userId, context: { channel: definition.name, reason } })
+      try {
+        options.onDenied?.({ channel: definition.name, session, operationId, reason })
+      } catch {
+        logger.error('access.denied.audit-failed', { operationId, context: { channel: definition.name } })
+      }
+      return reject('FORBIDDEN')
+    }
 
+    if (!trusted(event)) {
+      logger.warn('ipc.untrusted-sender', { operationId, context: { channel: definition.name } })
+      return reject('FORBIDDEN')
+    }
     const session = options.getSession()
-    if (!allows(definition.access, session)) return reject('FORBIDDEN')
+    if (!allows(definition.access, session)) return deny(session, 'role')
+    if (session?.mustChangePassword && !definition.allowPendingPassword && definition.access !== 'public') return deny(session, 'password-change-required')
     if (args.length > 1) return reject('INVALID_INPUT')
     const parsed = definition.input.safeParse(args[0])
     if (!parsed.success) return reject('INVALID_INPUT')

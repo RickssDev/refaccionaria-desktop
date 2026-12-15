@@ -1,12 +1,12 @@
 import { join } from 'node:path'
-import { BrowserWindow, app, ipcMain, session } from 'electron'
+import { BrowserWindow, app, ipcMain, session, type IpcMainInvokeEvent } from 'electron'
 import type { AppStatus } from '@shared/schemas/app-status'
 import { bootstrap } from './bootstrap'
 import { startDatabase } from './db/startup'
 import { configureAppChannels, appChannels } from './ipc/channels/app'
 import { registerChannels } from './ipc/registry'
 import { createLogger, levelFor } from './logging/logger'
-import { createMainWindow } from './window/create-main-window'
+import { createMainWindow, isAppUrl } from './window/create-main-window'
 import { installNetworkGuard } from './window/network-guard'
 
 // Pruebas y desarrollo: carpeta de datos aislada. La versión de entrega nunca la acepta.
@@ -31,6 +31,13 @@ if (!app.requestSingleInstanceLock()) {
     mainWindow.focus()
   })
 
+  /** Solo la ventana principal, en su `index.html`, puede llamar canales (001/R26, TM4). */
+  const isTrustedSender = (event: unknown): boolean => {
+    const { sender, senderFrame } = event as IpcMainInvokeEvent
+    if (!mainWindow || mainWindow.isDestroyed() || sender !== mainWindow.webContents) return false
+    return senderFrame != null && senderFrame === sender.mainFrame && isAppUrl(senderFrame.url, process.env.ELECTRON_RENDERER_URL)
+  }
+
   app.on('window-all-closed', () => app.quit())
   app.on('will-quit', () => closeDatabase())
 
@@ -44,7 +51,7 @@ if (!app.requestSingleInstanceLock()) {
       // Con `migration-failed` solo existen los canales app:* (estado y salir): la app no permite operar.
       registerChannels: (status: AppStatus) => {
         configureAppChannels({ getStatus: () => status, quit: () => app.quit() })
-        registerChannels(appChannels, { ipc: ipcMain, logger, getSession: () => null })
+        registerChannels(appChannels, { ipc: ipcMain, logger, getSession: () => null, isTrustedSender })
       },
       createWindow: () => {
         mainWindow = createMainWindow(logger)

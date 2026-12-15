@@ -8,12 +8,13 @@ type Handler = (event: unknown, ...args: unknown[]) => unknown
 function fakeIpc() {
   const handlers = new Map<string, Handler>()
   const ipc: IpcLike = { handle: (name, listener) => void handlers.set(name, listener) }
-  const invoke = async (name: string, ...args: unknown[]) => {
+  const invokeFrom = async (event: unknown, name: string, ...args: unknown[]) => {
     const handler = handlers.get(name)
     if (!handler) throw new Error(`sin handler ${name}`)
-    return handler({}, ...args)
+    return handler(event, ...args)
   }
-  return { ipc, invoke, handlers }
+  const invoke = (name: string, ...args: unknown[]) => invokeFrom(TRUSTED, name, ...args)
+  return { ipc, invoke, invokeFrom, handlers }
 }
 
 function recordingLogger() {
@@ -23,13 +24,17 @@ function recordingLogger() {
   return { logger, entries }
 }
 
-const allowed = ['test:sumar', 'test:admin', 'test:falla'] as const
+const allowed = ['test:sumar', 'test:admin', 'test:falla', 'test:salir'] as const
+/** Evento de la ventana principal; cualquier otro es un emisor no confiable (TM4). */
+const TRUSTED = { from: 'ventana-principal' }
+const isTrustedSender = (event: unknown) => event === TRUSTED
 
 function setup(definitions: ChannelDefinition[], session: Session | null = null) {
-  const { ipc, invoke, handlers } = fakeIpc()
+  const { ipc, invoke, invokeFrom, handlers } = fakeIpc()
   const { logger, entries } = recordingLogger()
-  registerChannels(definitions, { ipc, logger, getSession: () => session, allowed })
-  return { invoke, handlers, entries }
+  const onDenied = vi.fn()
+  registerChannels(definitions, { ipc, logger, getSession: () => session, allowed, isTrustedSender, onDenied })
+  return { invoke, invokeFrom, handlers, entries, onDenied }
 }
 
 const sumar = vi.fn((input: { a: number; b: number }) => input.a + input.b)
@@ -45,14 +50,14 @@ describe('registro de canales IPC', () => {
     const sinRegla = { name: 'test:sumar', input: z.undefined(), handler: () => 1 } as unknown as ChannelDefinition
     const { ipc } = fakeIpc()
     const { logger } = recordingLogger()
-    expect(() => registerChannels([sinRegla], { ipc, logger, getSession: () => null, allowed })).toThrow('canal test:sumar sin regla de acceso')
+    expect(() => registerChannels([sinRegla], { ipc, logger, getSession: () => null, allowed, isTrustedSender })).toThrow('canal test:sumar sin regla de acceso')
   })
 
   it('rechaza un canal que no está en la lista cerrada (P20)', () => {
     const extra = defineChannel({ name: 'test:otro', access: 'public', input: z.undefined(), handler: () => 1 })
     const { ipc } = fakeIpc()
     const { logger } = recordingLogger()
-    expect(() => registerChannels([extra], { ipc, logger, getSession: () => null, allowed })).toThrow('test:otro')
+    expect(() => registerChannels([extra], { ipc, logger, getSession: () => null, allowed, isTrustedSender })).toThrow('test:otro')
   })
 
   it('ejecuta el handler con entrada válida y devuelve { ok, data }', async () => {
@@ -124,12 +129,91 @@ describe('registro de canales IPC', () => {
     }
     const logger: Logger = { level: 'debug', debug: boom, info: boom, warn: boom, error: boom }
     const fallaChannel = defineChannel({ name: 'test:falla', access: 'public', input: z.undefined(), handler: boom })
-    registerChannels([sumarChannel, fallaChannel], { ipc, logger, getSession: () => null, allowed })
+    registerChannels([sumarChannel, fallaChannel], { ipc, logger, getSession: () => null, allowed, isTrustedSender })
     for (const call of [invoke('test:falla'), invoke('test:sumar', { a: 'x' })]) {
       const result = (await call) as { ok: boolean; error: Record<string, unknown> }
       expect(result.ok).toBe(false)
       expect(Object.keys(result.error).sort()).toEqual(['code', 'operationId'])
       expect(JSON.stringify(result)).not.toContain('disco lleno')
     }
+  })
+
+  describe('controles de la spec 002', () => {
+    const admin = defineChannel({ name: 'test:admin', access: ['admin'], input: z.undefined(), handler: vi.fn(() => 'ok') })
+    const salir = defineChannel({ name: 'test:salir', access: ['admin', 'empleado'], allowPendingPassword: true, input: z.undefined(), handler: () => 'fuera' })
+    const adminSession: Session = { userId: 'u1', role: 'admin', mustChangePassword: false }
+
+    it('rechaza a un emisor que no es la ventana principal sin ejecutar el handler, y lo registra (TM4)', async () => {
+      const handler = vi.fn(() => 5)
+      const channel = defineChannel({ name: 'test:sumar', access: 'public', input: z.undefined(), handler })
+      const { invokeFrom, entries } = setup([channel, admin], adminSession)
+      for (const event of [{}, { sender: 'otra-ventana' }, null]) {
+        await expect(invokeFrom(event, 'test:sumar')).resolves.toMatchObject({ ok: false, error: { code: 'FORBIDDEN' } })
+        await expect(invokeFrom(event, 'test:admin')).resolves.toMatchObject({ ok: false, error: { code: 'FORBIDDEN' } })
+      }
+      expect(handler).not.toHaveBeenCalled()
+      const untrusted = entries.filter((e) => e.message === 'ipc.untrusted-sender')
+      expect(untrusted).toHaveLength(6)
+      expect(untrusted[0]).toMatchObject({ level: 'warn', fields: { context: { channel: 'test:sumar' } } })
+    })
+
+    it('un emisor que hace fallar la comprobación se trata como no confiable', async () => {
+      const { ipc, invokeFrom } = fakeIpc()
+      const { logger } = recordingLogger()
+      registerChannels([sumarChannel], {
+        ipc,
+        logger,
+        getSession: () => null,
+        allowed,
+        isTrustedSender: () => {
+          throw new Error('senderFrame destruido')
+        }
+      })
+      await expect(invokeFrom(TRUSTED, 'test:sumar', { a: 1, b: 2 })).resolves.toMatchObject({ ok: false, error: { code: 'FORBIDDEN' } })
+    })
+
+    it('con la contraseña pendiente solo pasan los canales marcados (TM3, CA6)', async () => {
+      const pending: Session = { userId: 'u2', role: 'admin', mustChangePassword: true }
+      const { invoke, onDenied, entries } = setup([admin, salir, sumarChannel], pending)
+      await expect(invoke('test:admin')).resolves.toMatchObject({ ok: false, error: { code: 'FORBIDDEN' } })
+      await expect(invoke('test:salir')).resolves.toEqual({ ok: true, data: 'fuera' })
+      // Los canales públicos (estado, salir de la app) siguen disponibles.
+      await expect(invoke('test:sumar', { a: 1, b: 1 })).resolves.toEqual({ ok: true, data: 2 })
+      expect(onDenied).toHaveBeenCalledWith(expect.objectContaining({ channel: 'test:admin', session: pending, reason: 'password-change-required' }))
+      expect(entries).toContainEqual(
+        expect.objectContaining({ message: 'access.denied', fields: expect.objectContaining({ actorId: 'u2', context: { channel: 'test:admin', reason: 'password-change-required' } }) })
+      )
+    })
+
+    it('un rechazo por permiso llama a onDenied y deja access.denied en el log (CA9, CA13, OB1.a)', async () => {
+      const empleado: Session = { userId: 'u3', role: 'empleado', mustChangePassword: false }
+      const { invoke, onDenied, entries } = setup([admin], empleado)
+      const result = (await invoke('test:admin')) as { error: { operationId: string } }
+      expect(onDenied).toHaveBeenCalledWith({ channel: 'test:admin', session: empleado, operationId: result.error.operationId, reason: 'role' })
+      expect(entries).toContainEqual({
+        level: 'warn',
+        message: 'access.denied',
+        fields: { operationId: result.error.operationId, actorId: 'u3', context: { channel: 'test:admin', reason: 'role' } }
+      })
+      const sinSesion = setup([admin], null)
+      await sinSesion.invoke('test:admin')
+      expect(sinSesion.onDenied).toHaveBeenCalledWith(expect.objectContaining({ session: null, reason: 'role' }))
+    })
+
+    it('si onDenied falla, la respuesta sigue siendo FORBIDDEN', async () => {
+      const { ipc, invoke } = fakeIpc()
+      const { logger } = recordingLogger()
+      registerChannels([admin], {
+        ipc,
+        logger,
+        getSession: () => null,
+        allowed,
+        isTrustedSender,
+        onDenied: () => {
+          throw new Error('base bloqueada')
+        }
+      })
+      await expect(invoke('test:admin')).resolves.toMatchObject({ ok: false, error: { code: 'FORBIDDEN' } })
+    })
   })
 })
