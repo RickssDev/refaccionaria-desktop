@@ -1,6 +1,6 @@
 ---
 spec: 002-usuarios-sesion
-status: draft            # draft | approved (solo el usuario aprueba)
+status: approved         # aprobado por el usuario 2026-12-14
 exploration: loop
 threshold: 80
 floor: 3
@@ -9,7 +9,7 @@ accepted: c6
 score: 81
 system_version: 1.0.0
 created: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-14
 ---
 
 # Diseño · 002 Usuarios y sesión
@@ -148,3 +148,4 @@ Ninguno nuevo. Solo la respuesta de los controles del sistema (`--duration-fast`
 | 2026-12-13 | supuesto | Nombres de los perfiles en los bocetos | Nombres de ejemplo rotulados; no son datos del cliente | /design-spec |
 | 2026-12-13 | diseño | Atajos | Los de "Componentes"; `Alt+letra` para secciones y acciones de renglón, `Ctrl+Q` salir, `Ctrl+N` crear | /design-spec 002 (c6) |
 | 2026-12-13 | diseño | Observaciones del evaluador sobre c6 | Se aplican al construir (ver "Pendiente del evaluador"); no cambian la composición | /design-spec 002 |
+| 2026-12-14 | diseño | Aprobación del acta | `design.md` aprobado con `c6` | usuario |
