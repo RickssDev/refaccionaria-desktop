@@ -1,6 +1,6 @@
 ---
 id: 0008
-status: proposed
+status: accepted
 date: 2026-12-14
 ---
 
