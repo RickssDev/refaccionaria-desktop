@@ -106,7 +106,10 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
 - [x] T027 Adaptar los e2e de la 001 al nuevo arranque: `startup.e2e.ts` espera «Crear administrador» con la base lista y conserva la pantalla de arranque fallido; `offline.e2e.ts` recorre crear admin, entrar y Usuarios sin ninguna petición de red — `e2e/startup.e2e.ts`, `e2e/offline.e2e.ts` — hecho cuando: fallan porque la app aún abre la pantalla provisional — cubre: CA1 — depende: T023
   - nota: startup: con la base lista se espera «Crear administrador» (reemplaza «Base lista · esquema N» de la 001, que solo era la pantalla provisional); preparando, arranque fallido y error de actualización se conservan y pasan (6/6); el caso de regiones vivas suelta un estado migration-failed en lugar de ready, con las mismas aserciones sobre los nodos
   - nota: offline: crear admin, salir, entrar, Usuarios y Bitácora sin peticiones externas; falla porque las pantallas no existen
-- [ ] T028 [P] e2e de empaquetado: el `app.asar` no contiene `design-preview` ni el `window.api` falso — `e2e/packaged.e2e.ts` — hecho cuando: el caso nuevo pasa hoy y falla si se copia la vista de diseño a `out/renderer` (comprobado rompiendo)
+- [x] T028 [P] e2e de empaquetado: el `app.asar` no contiene `design-preview` ni el `window.api` falso — `e2e/packaged.e2e.ts` — hecho cuando: el caso nuevo pasa hoy y falla si se copia la vista de diseño a `out/renderer` (comprobado rompiendo)
+  - nota: pasó con el dist/win-unpacked existente; comprobado rompiendo con un paquete --dir en el scratchpad (fuera de OneDrive) con out/renderer/design-preview: falla por la ruta y, sin esa aserción, por la marca VISTA-DE-DISEÑO-API-FALSA; restaurado
+  - nota: lee la cabecera del app.asar sin dependencias nuevas; la vista de diseño de T055 debe llevar esa marca en su window.api falso
+  - nota: pendiente operativo: OneDrive bloqueó dist/win-unpacked.tmp al reempaquetar y dist/win-unpacked quedó sin el ejecutable (los e2e de empaquetado se saltan hasta correr electron-builder --dir de nuevo)
 
 ## Implementación
 

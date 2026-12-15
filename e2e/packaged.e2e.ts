@@ -1,8 +1,8 @@
 import { spawn } from 'node:child_process'
-import { existsSync, mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { connect, createServer } from 'node:net'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { expect, test } from '@playwright/test'
 import { makeUserDataDir, packagedExe, readLog } from './helpers/launch'
 
@@ -86,4 +86,42 @@ test('ELECTRON_RUN_AS_NODE no convierte el ejecutable en Node (TM7)', async () =
   await new Promise((resolve) => setTimeout(resolve, 5_000))
   child.kill()
   expect(existsSync(marker)).toBe(false)
+})
+
+interface AsarEntry {
+  files?: Record<string, AsarEntry>
+  offset?: string
+  size?: number
+}
+
+/** Archivos de un `app.asar` (formato Pickle: tamaño de la cabecera en el byte 4, JSON desde el 16). */
+function asarFiles(file: string): { path: string; content: () => Buffer }[] {
+  const buf = readFileSync(file)
+  const headerSize = buf.readUInt32LE(4)
+  const jsonLength = buf.readUInt32LE(12)
+  const header = JSON.parse(buf.subarray(16, 16 + jsonLength).toString('utf8')) as AsarEntry
+  const base = 8 + headerSize
+  const out: { path: string; content: () => Buffer }[] = []
+  const walk = (entry: AsarEntry, prefix: string) => {
+    for (const [name, child] of Object.entries(entry.files ?? {})) {
+      const path = `${prefix}/${name}`
+      if (child.files) walk(child, path)
+      else if (child.offset !== undefined) {
+        const start = base + Number(child.offset)
+        out.push({ path, content: () => buf.subarray(start, start + (child.size ?? 0)) })
+      }
+    }
+  }
+  walk(header, '')
+  return out
+}
+
+test('el app.asar no contiene la vista de diseño ni el window.api falso (plan → Decisiones)', () => {
+  const files = asarFiles(join(dirname(packagedExe), 'resources', 'app.asar'))
+  expect(files.some((f) => f.path.startsWith('/out/renderer/'))).toBe(true)
+  expect(files.filter((f) => /design-preview|out-design/.test(f.path)).map((f) => f.path)).toEqual([])
+  // Marca que solo lleva el window.api falso de src/renderer/design-preview (se arma por partes).
+  const marker = Buffer.from('VISTA-DE-DISEÑO' + '-API-FALSA')
+  const withFake = files.filter((f) => /\.(js|cjs|mjs|html)$/.test(f.path) && f.content().includes(marker)).map((f) => f.path)
+  expect(withFake).toEqual([])
 })
