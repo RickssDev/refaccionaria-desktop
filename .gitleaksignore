@@ -1,0 +1,6 @@
+# Falsos positivos revisados (spec 002, review R7, 2026-12-15): contraseñas inventadas de tests
+# sobre bases temporales. Solo estas huellas exactas; cualquier hallazgo nuevo sigue fallando.
+20d04762eb2b6bdde7b1d13b3c5bb8676369fb45:src/main/ipc/channels/users-channels.test.ts:generic-api-key:31
+408a6ea2f93fac83d974b15d068c94f4f3777fd1:src/main/auth/auth-service.test.ts:generic-api-key:153
+408a6ea2f93fac83d974b15d068c94f4f3777fd1:src/main/auth/auth-service.test.ts:generic-api-key:201
+408a6ea2f93fac83d974b15d068c94f4f3777fd1:src/main/auth/auth-service.test.ts:generic-api-key:244

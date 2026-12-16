@@ -1,7 +1,7 @@
 ---
 id: 002
 slug: usuarios-sesion
-status: approved
+status: implemented
 created: 2026-12-13
 extends: []
 ---
@@ -77,7 +77,7 @@ Atiende RS2, RS3 y OB1 por completo; RS1 queda fuera (ver Cobertura de riesgos).
 ## Auditoría
 `audit.required: true`. Por decisión del usuario (2026-12-13, OB1.b) se añaden a la auditoría
 formal los accesos y los cambios de perfiles (`docs/observability.md` se actualiza en el plan).
-- [ ] CA13 · Dado cualquier intento de entrada (correcto, incorrecto o en espera), salida, alta, desactivación, reactivación o cambio de rol de un perfil, restablecimiento o cambio de contraseña, o un rechazo por permiso, cuando ocurre, entonces queda en la bitácora quién (o «sin sesión»), qué acción, sobre qué perfil, con qué resultado y cuándo, sin ninguna contraseña; y en el log local un evento equivalente sin el nombre de la persona.
+- [x] CA13 · Dado cualquier intento de entrada (correcto, incorrecto o en espera), salida, alta, desactivación, reactivación o cambio de rol de un perfil, restablecimiento o cambio de contraseña, o un rechazo por permiso, cuando ocurre, entonces queda en la bitácora quién (o «sin sesión»), qué acción, sobre qué perfil, con qué resultado y cuándo, sin ninguna contraseña; y en el log local un evento equivalente sin el nombre de la persona.
 - [x] CA14 · Dada la bitácora, cuando un administrador la abre, entonces ve los eventos del más reciente al más antiguo; ningún usuario (ni el administrador) puede editar ni borrar un evento, y la propia base rechaza modificar o borrar eventos aunque se intente por fuera de las pantallas; la protección frente a quien controla el archivo de la base queda fuera (RS1).
 
 ## Diseño

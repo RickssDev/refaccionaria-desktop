@@ -212,7 +212,7 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
 - [x] T064 Auditar y registrar en el log cada rechazo de `create`, `setRole`, `setActive` y `resetPassword` — `src/main/users/users-service.ts` — hecho cuando: T063 pasa, el resto de `users-service.test.ts`, `users-channels.test.ts`, `access.test.ts` y `privacy.test.ts` siguen en verde — cubre: CA13 — depende: T063
   - nota: un ayudante reject() deja el evento rechazado (acción intentada + detail.reason) y el log <acción>.rejected; dentro de la transacción cuando ya había una
   - nota: eventos de log nuevos documentados en docs/observability.md
-  - nota: deuda aceptada por el usuario (2026-12-15), para /review: la Bitácora (audit-screen.tsx) rotula un cambio de rol, desactivación, reactivación o restablecimiento rechazado igual que uno hecho y sin el motivo; solo el alta rechazada tiene rótulo propio
+  - nota: deuda aceptada por el usuario (2026-12-15), para /review: la Bitácora (audit-screen.tsx) rotula un cambio de rol, desactivación, reactivación o restablecimiento rechazado igual que uno hecho y sin el motivo; solo el alta rechazada tiene rótulo propio, «Alta de perfil rechazada (límite)», que ahora también sale para un nombre repetido
   - nota: añadida por /review: R1
 - [x] T065 Escribir los tests de intentos simultáneos con `passwords.verify` controlado por el test: (a) 7 fallos simultáneos dejan el perfil en espera y la contraseña correcta responde `locked`; (b) con 4 fallos previos, un fallo y un acierto en vuelo a la vez, cuando el fallo termina primero, el acierto responde `locked`, no abre sesión ni reinicia la cuenta — `src/main/auth/auth-service.test.ts` — hecho cuando: los dos casos fallan hoy por la espera borrada o la sesión abierta — cubre: CA3
   - nota: fallan hoy por lo esperado: (a) con 7 fallos simultáneos locked_until queda vacío; (b) el acierto en vuelo responde ok y abre sesión
@@ -246,7 +246,9 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
   - nota: el h1 de Usuarios y de Bitácora (tabIndex -1) recibe el foco al montar; cada cambio de sección monta su pantalla, así que app-shell no necesitó cambios; las acciones de renglón devuelven el foco al radio del perfil
   - nota: comprobado rompiendo: sin focusRow el caso falla tras Desactivar con el ratón; e2e completo 33/33
   - nota: añadida por /review: R5, R6
-- [ ] T073 Registrar en `.gitleaksignore` las 4 huellas exactas de las contraseñas inventadas de los tests (no un permiso general por ruta) — `.gitleaksignore` — hecho cuando: gitleaks 8.30.1 `detect --no-banner --redact --source .` termina con 0 hallazgos
+- [x] T073 Registrar en `.gitleaksignore` las 4 huellas exactas de las contraseñas inventadas de los tests (no un permiso general por ruta) — `.gitleaksignore` — hecho cuando: gitleaks 8.30.1 `detect --no-banner --redact --source .` termina con 0 hallazgos
+  - nota: gitleaks 8.30.1 detect --no-banner --redact --source . → 91 commits, no leaks found
+  - nota: huellas ligadas a sus commits: siguen válidas mientras no se reescriba la historia
   - nota: añadida por /review: R7
 
 ## Integración y documentación
@@ -257,7 +259,7 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
   - nota: la Bitácora muestra el motivo de un restablecimiento de soporte rechazado (archivo dañado, firma no válida, de otro equipo, vencido, ya usado, administrador desconocido)
   - nota: sign-reset.mjs usa readline: muestra la contraseña al teclearla (dicho en deployment.md) y con entrada por tubería pierde la segunda respuesta; en terminal funciona
   - nota: verificación manual OK 2026-12-15 (usuario): recorrido con la app compilada, carpeta de datos temporal y la clave real: firma → aplica → Contraseña nueva → Bitácora → archivo borrado; el mismo archivo otra vez → rechazado «ya usado»
-- [ ] T092 Marcar spec como `implemented`
+- [x] T092 Marcar spec como `implemented`
   - nota: suite final 2026-12-15: Vitest 249/249, lint y typecheck limpios, e2e 26 pasan y 4 omitidos (los empaquetados: dist/win-unpacked bloqueado por OneDrive; T028 comprobado sobre un empaquetado en el scratchpad)
   - nota: el bloqueo de dist/ no era OneDrive sino VS Code (Electron abre los .asar del workspace); tras recargarlo, dist/win-unpacked regenerado: packaged.e2e 4/4 en dos pasadas y la suite e2e completa 30/30 sin omitidos (2026-12-15)
   - nota: gitleaks 8.30.1 (binario oficial de Windows, SHA-256 comprobado con el checksums.txt de la release, que coincide con el hash de ADR 0006 para linux) sobre todo el historial, 2026-12-15: 4 hallazgos `generic-api-key`, todos contraseñas inventadas de tests (falsos positivos), que harían fallar el job de secretos de CI; decide /review (p. ej. `.gitleaksignore` con estas huellas): 20d04762eb2b6bdde7b1d13b3c5bb8676369fb45:src/main/ipc/channels/users-channels.test.ts:generic-api-key:31 · 408a6ea2f93fac83d974b15d068c94f4f3777fd1:src/main/auth/auth-service.test.ts:generic-api-key:153 · 408a6ea2f93fac83d974b15d068c94f4f3777fd1:src/main/auth/auth-service.test.ts:generic-api-key:201 · 408a6ea2f93fac83d974b15d068c94f4f3777fd1:src/main/auth/auth-service.test.ts:generic-api-key:244
