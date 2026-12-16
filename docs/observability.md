@@ -35,7 +35,8 @@ cubierta. Desde la spec 001 el log local y la correlación están en uso; la aud
   contraseñas): `auth.setup`, `auth.login.ok`, `auth.login.failed`, `auth.login.locked`,
   `auth.lockout`, `auth.logout`, `auth.password.changed`, `auth.password.rejected`,
   `user.created`, `user.role-changed`, `user.deactivated`, `user.reactivated`,
-  `user.password-reset`, `access.denied` (canal y motivo), `access.denied.audit-failed`,
+  `user.password-reset`, sus rechazos `<acción>.rejected` (warn, con `reason`: `duplicate-name`,
+  `limit-profiles`, `limit-admins`, `last-admin`, `self`), `access.denied` (canal y motivo), `access.denied.audit-failed`,
   `ipc.untrusted-sender`, `support.reset.applied`, `support.reset.rejected` (motivo),
   `support.reset.failed`.
 

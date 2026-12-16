@@ -85,6 +85,18 @@ export function createUsersService(deps: UsersDeps): UsersService {
   function log(message: string, ctx: OperationContext, who: { id: string }, targetId: string) {
     logger.info(message, { operationId: ctx.operationId, actorId: who.id, context: { targetId } })
   }
+  /** Intento rechazado (CA13): evento `rechazado` con su motivo y un log equivalente sin nombres. */
+  function reject(
+    action: string,
+    reason: string,
+    ctx: OperationContext,
+    who: { id: string; name: string },
+    subject: { id?: string; name: string },
+    detail: Record<string, unknown> = {}
+  ) {
+    record({ operationId: ctx.operationId, action, targetUserId: subject.id, targetName: subject.name, result: 'rechazado', detail: { ...detail, reason } }, who)
+    logger.warn(`${action}.rejected`, { operationId: ctx.operationId, actorId: who.id, context: { targetId: subject.id, reason } })
+  }
 
   return {
     list() {
@@ -115,11 +127,14 @@ export function createUsersService(deps: UsersDeps): UsersService {
       const now = clock()
       const result = inTransaction(db, (): CreateResult => {
         const key = comparableKey(name)
-        if (db.prepare('SELECT 1 FROM users WHERE name_key = ?').get(key)) return { status: 'duplicate-name' }
+        if (db.prepare('SELECT 1 FROM users WHERE name_key = ?').get(key)) {
+          reject('user.created', 'duplicate-name', ctx, who, { name }, { role: input.role })
+          return { status: 'duplicate-name' }
+        }
         const limit: LimitKind | null =
           activeCount() >= MAX_ACTIVE_PROFILES ? 'profiles' : input.role === 'admin' && activeAdmins() >= MAX_ACTIVE_ADMINS ? 'admins' : null
         if (limit) {
-          record({ operationId: ctx.operationId, action: 'user.created', targetName: name, result: 'rechazado', detail: { role: input.role, reason: `limit-${limit}` } }, who)
+          reject('user.created', `limit-${limit}`, ctx, who, { name }, { role: input.role })
           return { status: 'limit', limit }
         }
         const id = newId(now)
@@ -135,13 +150,20 @@ export function createUsersService(deps: UsersDeps): UsersService {
 
     setRole(input, ctx = {}) {
       const who = actor()
-      if (input.userId === who.id) return { status: 'self' }
+      if (input.userId === who.id) {
+        reject('user.role-changed', 'self', ctx, who, who, { to: input.role })
+        return { status: 'self' }
+      }
       let changed = false
       const result = inTransaction(db, (): ChangeResult => {
         const row = target(input.userId)
         if (row.role === input.role) return { status: 'ok' }
-        if (input.role === 'admin' && row.active === 1 && activeAdmins() >= MAX_ACTIVE_ADMINS) return { status: 'limit', limit: 'admins' }
-        if (input.role === 'empleado' && row.active === 1 && activeAdmins() <= 1) return { status: 'last-admin' }
+        const refuse = (reason: string, outcome: ChangeResult) => {
+          reject('user.role-changed', reason, ctx, who, row, { from: row.role, to: input.role })
+          return outcome
+        }
+        if (input.role === 'admin' && row.active === 1 && activeAdmins() >= MAX_ACTIVE_ADMINS) return refuse('limit-admins', { status: 'limit', limit: 'admins' })
+        if (input.role === 'empleado' && row.active === 1 && activeAdmins() <= 1) return refuse('last-admin', { status: 'last-admin' })
         db.prepare('UPDATE users SET role = ?, updated_at = ? WHERE id = ?').run(input.role, clock(), row.id)
         record({ operationId: ctx.operationId, action: 'user.role-changed', targetUserId: row.id, targetName: row.name, result: 'ok', detail: { from: row.role, to: input.role } }, who)
         changed = true
@@ -153,16 +175,24 @@ export function createUsersService(deps: UsersDeps): UsersService {
 
     setActive(input, ctx = {}) {
       const who = actor()
-      if (input.userId === who.id) return { status: 'self' }
+      const action = input.active ? 'user.reactivated' : 'user.deactivated'
+      if (input.userId === who.id) {
+        reject(action, 'self', ctx, who, who)
+        return { status: 'self' }
+      }
       let changed = false
       const result = inTransaction(db, (): ChangeResult => {
         const row = target(input.userId)
         if ((row.active === 1) === input.active) return { status: 'ok' }
+        const refuse = (reason: string, outcome: ChangeResult) => {
+          reject(action, reason, ctx, who, row)
+          return outcome
+        }
         if (input.active) {
-          if (activeCount() >= MAX_ACTIVE_PROFILES) return { status: 'limit', limit: 'profiles' }
-          if (row.role === 'admin' && activeAdmins() >= MAX_ACTIVE_ADMINS) return { status: 'limit', limit: 'admins' }
+          if (activeCount() >= MAX_ACTIVE_PROFILES) return refuse('limit-profiles', { status: 'limit', limit: 'profiles' })
+          if (row.role === 'admin' && activeAdmins() >= MAX_ACTIVE_ADMINS) return refuse('limit-admins', { status: 'limit', limit: 'admins' })
         } else if (row.role === 'admin' && activeAdmins() <= 1) {
-          return { status: 'last-admin' }
+          return refuse('last-admin', { status: 'last-admin' })
         }
         db.prepare('UPDATE users SET active = ?, updated_at = ? WHERE id = ?').run(input.active ? 1 : 0, clock(), row.id)
         record({ operationId: ctx.operationId, action: input.active ? 'user.reactivated' : 'user.deactivated', targetUserId: row.id, targetName: row.name, result: 'ok' }, who)
@@ -175,7 +205,10 @@ export function createUsersService(deps: UsersDeps): UsersService {
 
     async resetPassword(input, ctx = {}) {
       const who = actor()
-      if (input.userId === who.id) return { status: 'self' }
+      if (input.userId === who.id) {
+        reject('user.password-reset', 'self', ctx, who, who)
+        return { status: 'self' }
+      }
       const row = target(input.userId)
       const pwIssue = temporaryProblem(input.temporaryPassword, row.name)
       if (pwIssue) return { status: 'invalid', fields: { temporaryPassword: pwIssue } }

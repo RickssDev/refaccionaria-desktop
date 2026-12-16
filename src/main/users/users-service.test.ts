@@ -277,3 +277,60 @@ describe('sin sesión de administrador', () => {
     for (const name of ['Rosa', 'Luis', 'Pedro', 'Sánchez']) expect(text).not.toContain(name)
   })
 })
+
+describe('intentos rechazados (CA13, R1)', () => {
+  const rejectedEvents = () =>
+    audit()
+      .filter((e) => e.result === 'rechazado')
+      .map((e) => ({ action: e.action, actor: e.actor_name, target: e.target_name, reason: (JSON.parse(e.detail!) as { reason: string }).reason, op: e.operation_id }))
+  const rejectedLogs = () =>
+    logs.filter((l) => l.message.endsWith('.rejected')).map((l) => ({ message: l.message, reason: l.fields?.context?.reason, targetId: l.fields?.context?.targetId }))
+
+  it('cada intento rechazado deja un evento con su motivo y un log equivalente sin nombres', async () => {
+    const rosa = asAdmin()
+    const ana = insert('Ana', 'empleado')
+    const luis = insert('Luis', 'empleado')
+    const off = insert('Pedro', 'admin', false)
+    const s = service()
+
+    expect(await s.create({ name: 'LUIS', role: 'empleado', temporaryPassword: TEMP }, { operationId: 'op-1' })).toEqual({ status: 'duplicate-name' })
+    expect(await s.create({ name: 'Cuarto', role: 'empleado', temporaryPassword: TEMP }, { operationId: 'op-2' })).toEqual({ status: 'limit', limit: 'profiles' })
+    expect(s.setActive({ userId: off, active: true }, { operationId: 'op-3' })).toEqual({ status: 'limit', limit: 'profiles' })
+    expect(s.setRole({ userId: rosa, role: 'empleado' }, { operationId: 'op-4' })).toEqual({ status: 'self' })
+    expect(s.setActive({ userId: rosa, active: false }, { operationId: 'op-5' })).toEqual({ status: 'self' })
+    expect(await s.resetPassword({ userId: rosa, temporaryPassword: TEMP }, { operationId: 'op-6' })).toEqual({ status: 'self' })
+    // Ana pasa a admin (ok) y Luis ya no puede: 2 administradores activos.
+    expect(s.setRole({ userId: ana, role: 'admin' }, { operationId: 'op-7' })).toEqual({ status: 'ok' })
+    expect(s.setRole({ userId: luis, role: 'admin' }, { operationId: 'op-8' })).toEqual({ status: 'limit', limit: 'admins' })
+    // Sin Ana como admin, Rosa vuelve a ser la última: desde la sesión de Ana no se le puede quitar el rol ni desactivar.
+    expect(s.setRole({ userId: ana, role: 'empleado' }, { operationId: 'op-9' })).toEqual({ status: 'ok' })
+    sessions.start({ userId: ana, role: 'admin', mustChangePassword: false })
+    expect(s.setRole({ userId: rosa, role: 'empleado' }, { operationId: 'op-10' })).toEqual({ status: 'last-admin' })
+    expect(s.setActive({ userId: rosa, active: false }, { operationId: 'op-11' })).toEqual({ status: 'last-admin' })
+
+    expect(rejectedEvents()).toEqual([
+      { action: 'user.created', actor: 'Rosa', target: 'LUIS', reason: 'duplicate-name', op: 'op-1' },
+      { action: 'user.created', actor: 'Rosa', target: 'Cuarto', reason: 'limit-profiles', op: 'op-2' },
+      { action: 'user.reactivated', actor: 'Rosa', target: 'Pedro', reason: 'limit-profiles', op: 'op-3' },
+      { action: 'user.role-changed', actor: 'Rosa', target: 'Rosa', reason: 'self', op: 'op-4' },
+      { action: 'user.deactivated', actor: 'Rosa', target: 'Rosa', reason: 'self', op: 'op-5' },
+      { action: 'user.password-reset', actor: 'Rosa', target: 'Rosa', reason: 'self', op: 'op-6' },
+      { action: 'user.role-changed', actor: 'Rosa', target: 'Luis', reason: 'limit-admins', op: 'op-8' },
+      { action: 'user.role-changed', actor: 'Ana', target: 'Rosa', reason: 'last-admin', op: 'op-10' },
+      { action: 'user.deactivated', actor: 'Ana', target: 'Rosa', reason: 'last-admin', op: 'op-11' }
+    ])
+    expect(rejectedLogs()).toEqual([
+      { message: 'user.created.rejected', reason: 'duplicate-name', targetId: undefined },
+      { message: 'user.created.rejected', reason: 'limit-profiles', targetId: undefined },
+      { message: 'user.reactivated.rejected', reason: 'limit-profiles', targetId: off },
+      { message: 'user.role-changed.rejected', reason: 'self', targetId: rosa },
+      { message: 'user.deactivated.rejected', reason: 'self', targetId: rosa },
+      { message: 'user.password-reset.rejected', reason: 'self', targetId: rosa },
+      { message: 'user.role-changed.rejected', reason: 'limit-admins', targetId: luis },
+      { message: 'user.role-changed.rejected', reason: 'last-admin', targetId: rosa },
+      { message: 'user.deactivated.rejected', reason: 'last-admin', targetId: rosa }
+    ])
+    const text = JSON.stringify(logs)
+    for (const name of ['Rosa', 'Ana', 'Luis', 'Pedro', 'Cuarto']) expect(text).not.toContain(name)
+  })
+})
