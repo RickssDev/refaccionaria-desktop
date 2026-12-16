@@ -214,7 +214,7 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
   - nota: verificación manual OK 2026-12-15 (usuario): recorrido con la app compilada, carpeta de datos temporal y la clave real: firma → aplica → Contraseña nueva → Bitácora → archivo borrado; el mismo archivo otra vez → rechazado «ya usado»
 - [x] T092 Marcar spec como `implemented`
   - nota: suite final 2026-12-15: Vitest 249/249, lint y typecheck limpios, e2e 26 pasan y 4 omitidos (los empaquetados: dist/win-unpacked bloqueado por OneDrive; T028 comprobado sobre un empaquetado en el scratchpad)
-  - nota: gitleaks no está instalado en local (security.tools.secrets: en-ci): el escaneo de secretos del diff lo hace CI; support-reset.test.ts comprueba que el repo no tiene una clave privada
+  - nota: gitleaks 8.30.1 (binario oficial de Windows, SHA-256 comprobado con el checksums.txt de la release, que coincide con el hash de ADR 0006 para linux) sobre todo el historial, 2026-12-15: 4 hallazgos `generic-api-key`, todos contraseñas inventadas de tests (falsos positivos), que harían fallar el job de secretos de CI; decide /review (p. ej. `.gitleaksignore` con estas huellas): 20d04762eb2b6bdde7b1d13b3c5bb8676369fb45:src/main/ipc/channels/users-channels.test.ts:generic-api-key:31 · 408a6ea2f93fac83d974b15d068c94f4f3777fd1:src/main/auth/auth-service.test.ts:generic-api-key:153 · 408a6ea2f93fac83d974b15d068c94f4f3777fd1:src/main/auth/auth-service.test.ts:generic-api-key:201 · 408a6ea2f93fac83d974b15d068c94f4f3777fd1:src/main/auth/auth-service.test.ts:generic-api-key:244
 
 ## Despliegue (lo ejecuta `/release`)
 - [ ] T095 Desplegar a staging y verificar criterios de aceptación — en esta app, "staging" es la PC de prueba con Windows:
