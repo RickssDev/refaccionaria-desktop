@@ -204,6 +204,30 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
 - [x] T062 Actualizar `security.md` (identificación por nombre, sesión sin expiración por inactividad, sin correo, bloqueo 5 / 5 min, clave privada de soporte como dato restringido fuera del equipo del cliente; describir RS2.a, RS2.b, RS3.a y RS3.b como «implementadas en 002», sin marcarlas mitigadas: lo hace `/release`) y marcar 001/R26 como atendida en el roadmap — `docs/security.md`, `docs/roadmap.md` — hecho cuando: `python .ai/bin/aidd.py validate` sin errores y ningún riesgo cambia a «mitigada»
   - nota: RS2.a, RS2.b, RS3.a y RS3.b descritas como «implementadas en 002» sin cambiar su estado; 001/R26 tachada en el roadmap; añadidos la clave privada de soporte (restringida) y el archivo de restablecimiento a la superficie de ataque
 
+### Correcciones de /review (ronda 1)
+- [ ] T063 Escribir el test de auditoría de rechazos en Usuarios: cada intento rechazado (nombre repetido al crear; límite de perfiles o de administradores al crear, cambiar rol o reactivar; último administrador al cambiar rol o desactivar; el propio perfil al cambiar rol, activar o restablecer) deja exactamente un evento `rechazado` con `detail.reason` (`duplicate-name`, `limit-profiles`, `limit-admins`, `last-admin`, `self`), quién y sobre qué perfil, y un log equivalente sin nombres — `src/main/users/users-service.test.ts` — hecho cuando: el test falla hoy por los rechazos sin evento (no por un error de sintaxis) — cubre: CA13
+  - nota: añadida por /review: R1
+- [ ] T064 Auditar y registrar en el log cada rechazo de `create`, `setRole`, `setActive` y `resetPassword` — `src/main/users/users-service.ts` — hecho cuando: T063 pasa, el resto de `users-service.test.ts`, `users-channels.test.ts`, `access.test.ts` y `privacy.test.ts` siguen en verde — cubre: CA13 — depende: T063
+  - nota: añadida por /review: R1
+- [ ] T065 Escribir los tests de intentos simultáneos con `passwords.verify` controlado por el test: (a) 7 fallos simultáneos dejan el perfil en espera y la contraseña correcta responde `locked`; (b) con 4 fallos previos, un fallo y un acierto en vuelo a la vez, cuando el fallo termina primero, el acierto responde `locked`, no abre sesión ni reinicia la cuenta — `src/main/auth/auth-service.test.ts` — hecho cuando: los dos casos fallan hoy por la espera borrada o la sesión abierta — cubre: CA3
+  - nota: añadida por /review: R2
+- [ ] T066 Releer la fila dentro de la transacción en las dos ramas de `login`: con `locked_until > now` responde `locked` sin tocar la cuenta ni abrir sesión; la cuenta solo vuelve a 0 si la espera ya terminó y nunca se borra una espera vigente — `src/main/auth/auth-service.ts` — hecho cuando: T065 pasa y el resto de `auth-service.test.ts` sigue en verde — cubre: CA3 — depende: T065
+  - nota: añadida por /review: R2
+- [ ] T067 Escribir el e2e de doble envío: en Mi contraseña, `Enter` dos veces seguidas con datos válidos muestra «Contraseña guardada», ningún error en los campos y la Bitácora tiene un solo «Contraseña cambiada» y ningún «Cambio de contraseña rechazado»; en «Crear perfil», `Enter` dos veces crea el perfil sin alerta de nombre repetido — `e2e/users.e2e.ts` — hecho cuando: el caso falla hoy (dos pasadas) — cubre: CA5, CA8, CA13
+  - nota: añadida por /review: R3
+- [ ] T068 Ignorar el segundo envío mientras hay uno en curso (`busy` y botón deshabilitado, como en la Entrada) en Mi contraseña, Contraseña nueva y los diálogos de Usuarios — `src/renderer/account/my-password-screen.tsx`, `src/renderer/auth/new-password-screen.tsx`, `src/renderer/users/user-dialog.tsx` — hecho cuando: T067 pasa (dos pasadas), axe sin violaciones serias en esas pantallas y el resto de e2e en verde — cubre: CA5, CA6, CA8 — depende: T067
+  - nota: añadida por /review: R3
+- [ ] T069 Escribir el e2e de la Entrada estable: se marca la región `role="status"` de la Entrada antes del 5.º fallo; tras él, ese mismo nodo (no uno nuevo) contiene «En espera» y la Entrada no se vuelve a montar (otro nodo marcado y el texto escrito en el campo de contraseña de otro perfil siguen ahí tras la actualización de la lista) — `e2e/auth.e2e.ts` — hecho cuando: el caso falla hoy (dos pasadas) — cubre: CA3, CA12
+  - nota: añadida por /review: R4
+- [ ] T070 Actualizar la Entrada sin volver a montarla: quitar el `key` del app-shell, sincronizar las esperas con la lista dentro de la misma instancia y conservar el perfil elegido, lo escrito y el foco; la región de estado montada desde el principio recibe el texto de la espera — `src/renderer/auth/login-screen.tsx`, `src/renderer/app/app-shell.tsx` — hecho cuando: T069 pasa (dos pasadas) y `auth.e2e.ts` completo sigue en verde — cubre: CA3, CA12 — depende: T069
+  - nota: añadida por /review: R4
+- [ ] T071 Escribir el e2e de foco: al entrar al Marco el foco queda en el `h1` «Usuarios» (empleado: «Mi contraseña» en su primer campo); `Alt+B` y `Alt+U` llevan el foco al `h1` de la sección; tras pulsar con el ratón «Desactivar» o «Reactivar» el foco queda en el radio de ese perfil — `e2e/users.e2e.ts` — hecho cuando: el caso falla hoy (dos pasadas) — cubre: CA12
+  - nota: añadida por /review: R5, R6
+- [ ] T072 Llevar el foco al `h1` (`tabIndex={-1}`) al montar Usuarios y Bitácora y al cambiar de sección, y devolverlo al radio del perfil tras una acción de renglón — `src/renderer/app/app-shell.tsx`, `src/renderer/users/users-screen.tsx`, `src/renderer/audit/audit-screen.tsx` — hecho cuando: T071 pasa (dos pasadas), axe sin violaciones serias y el resto de e2e en verde — cubre: CA12 — depende: T071
+  - nota: añadida por /review: R5, R6
+- [ ] T073 Registrar en `.gitleaksignore` las 4 huellas exactas de las contraseñas inventadas de los tests (no un permiso general por ruta) — `.gitleaksignore` — hecho cuando: gitleaks 8.30.1 `detect --no-banner --redact --source .` termina con 0 hallazgos
+  - nota: añadida por /review: R7
+
 ## Integración y documentación
 - [x] T090 Actualizar `docs/architecture.md` según «Impacto en arquitectura» del plan (módulos auth, users, audit, support y design-preview; Datos; Backend → Autenticación; Frontend → Routing con ADR 0008; Contrato entre capas) — depende: T061
   - nota: Módulos (auth, users, audit, support, vista de diseño), Datos (users, audit_events solo anexada, install_id), Frontend → Routing (ADR 0008), Backend → Autenticación (ADR 0007) y Contrato entre capas (13 canales y orden del registro)
@@ -212,7 +236,7 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
   - nota: la Bitácora muestra el motivo de un restablecimiento de soporte rechazado (archivo dañado, firma no válida, de otro equipo, vencido, ya usado, administrador desconocido)
   - nota: sign-reset.mjs usa readline: muestra la contraseña al teclearla (dicho en deployment.md) y con entrada por tubería pierde la segunda respuesta; en terminal funciona
   - nota: verificación manual OK 2026-12-15 (usuario): recorrido con la app compilada, carpeta de datos temporal y la clave real: firma → aplica → Contraseña nueva → Bitácora → archivo borrado; el mismo archivo otra vez → rechazado «ya usado»
-- [x] T092 Marcar spec como `implemented`
+- [ ] T092 Marcar spec como `implemented`
   - nota: suite final 2026-12-15: Vitest 249/249, lint y typecheck limpios, e2e 26 pasan y 4 omitidos (los empaquetados: dist/win-unpacked bloqueado por OneDrive; T028 comprobado sobre un empaquetado en el scratchpad)
   - nota: el bloqueo de dist/ no era OneDrive sino VS Code (Electron abre los .asar del workspace); tras recargarlo, dist/win-unpacked regenerado: packaged.e2e 4/4 en dos pasadas y la suite e2e completa 30/30 sin omitidos (2026-12-15)
   - nota: gitleaks 8.30.1 (binario oficial de Windows, SHA-256 comprobado con el checksums.txt de la release, que coincide con el hash de ADR 0006 para linux) sobre todo el historial, 2026-12-15: 4 hallazgos `generic-api-key`, todos contraseñas inventadas de tests (falsos positivos), que harían fallar el job de secretos de CI; decide /review (p. ej. `.gitleaksignore` con estas huellas): 20d04762eb2b6bdde7b1d13b3c5bb8676369fb45:src/main/ipc/channels/users-channels.test.ts:generic-api-key:31 · 408a6ea2f93fac83d974b15d068c94f4f3777fd1:src/main/auth/auth-service.test.ts:generic-api-key:153 · 408a6ea2f93fac83d974b15d068c94f4f3777fd1:src/main/auth/auth-service.test.ts:generic-api-key:201 · 408a6ea2f93fac83d974b15d068c94f4f3777fd1:src/main/auth/auth-service.test.ts:generic-api-key:244
@@ -231,22 +255,22 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
 |---|---|---|
 | CA1 | T016, T024, T027 | T038, T041, T053, T056 |
 | CA2 | T016, T024 | T038, T041, T051, T057 |
-| CA3 | T016, T024 | T038, T057 |
+| CA3 | T016, T024, T065, T069 | T038, T057, T066, T070 |
 | CA4 | T015, T024 | T037, T041, T050, T053 |
-| CA5 | T011, T017, T025 | T030, T039, T042, T052, T059 |
-| CA6 | T016, T017, T019, T024 | T038, T039, T040, T053, T058 |
+| CA5 | T011, T017, T025, T067 | T030, T039, T042, T052, T059, T068 |
+| CA6 | T016, T017, T019, T024 | T038, T039, T040, T053, T058, T068 |
 | CA7 | T017, T025 | T039, T042, T059 |
-| CA8 | T014, T016, T025 | T034, T038, T041, T052, T060 |
+| CA8 | T014, T016, T025, T067 | T034, T038, T041, T052, T060, T068 |
 | CA9 | T014, T019, T021, T023, T026 | T034, T036, T040, T045, T050, T061 |
 | CA10 | T013, T020, T022 | T032, T041, T042 |
 | CA11 | T018 | T043, T044, T045 |
-| CA12 | T024, T025, T026 | T050, T051, T053, T059, T060 |
-| CA13 | T012, T016, T017, T019, T021, T022, T025 | T033, T038, T039, T040, T045, T061 |
+| CA12 | T024, T025, T026, T069, T071 | T050, T051, T053, T059, T060, T070, T072 |
+| CA13 | T012, T016, T017, T019, T021, T022, T025, T063, T067 | T033, T038, T039, T040, T045, T061, T064 |
 | CA14 | T011, T012, T025 | T030, T033, T042, T061 |
 
 | Amenaza (TM#) | Tarea(s) de control | Tarea(s) de test |
 |---|---|---|
-| TM1 | T038, T057 | T016, T024 |
+| TM1 | T038, T057, T066 | T016, T024, T065 |
 | TM2 | T034, T040, T042 | T021, T026 |
 | TM3 | T040, T058 | T019, T024 |
 | TM4 | T040, T045 | T019, T026 |
@@ -256,7 +280,7 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
 | TM8 | T043, T044 | T018 |
 | TM9 | T035, T041, T042 | T020 |
 | TM10 | T038 | T016 |
-| TM11 | T038 | T016 |
+| TM11 | T038, T066 | T016, T065 |
 | TM12 | T043, T044 | T018 |
 
 | Cambio del plan (módulo) | Tarea(s) |
@@ -266,8 +290,8 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
 | src/main/db/ids.ts | T013, T031 |
 | src/main/auth/passwords.ts | T013, T032 |
 | src/main/auth/session.ts | T015, T037 |
-| src/main/auth/auth-service.ts | T016, T038 |
-| src/main/users/users-service.ts | T017, T039 |
+| src/main/auth/auth-service.ts | T016, T038, T065, T066 |
+| src/main/users/users-service.ts | T017, T039, T063, T064 |
 | src/main/audit/audit-log.ts | T012, T033 |
 | src/main/support/support-reset.ts, public-key.ts | T018, T043, T044 |
 | src/main/ipc/registry.ts | T019, T040 |
@@ -278,14 +302,15 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
 | src/shared/schemas/auth.ts, users.ts, audit.ts | T035 |
 | src/shared/domain/password-rules.ts | T014, T034 |
 | src/preload/index.ts | T036 |
-| src/renderer/main.tsx, src/renderer/app/app-shell.tsx | T053 |
+| src/renderer/main.tsx, src/renderer/app/app-shell.tsx | T053, T070, T072 |
 | src/renderer/components/ | T050, T051, T052 |
-| src/renderer/auth/ | T056, T057, T058 |
-| src/renderer/users/, src/renderer/account/, src/renderer/audit/ | T059, T060, T061 |
+| src/renderer/auth/ | T056, T057, T058, T068, T070 |
+| src/renderer/users/, src/renderer/account/, src/renderer/audit/ | T059, T060, T061, T068, T072 |
 | src/renderer/styles/base.css | T050, T051, T052 |
 | src/renderer/design-preview/, vite.design.config.ts, script design:preview | T028, T054, T055 |
 | scripts/support/generate-keys.mjs, sign-reset.mjs | T018, T043 |
-| e2e/auth.e2e.ts, users.e2e.ts, access.e2e.ts; security, offline, startup, helpers/launch.ts | T023, T024, T025, T026, T027 |
+| e2e/auth.e2e.ts, users.e2e.ts, access.e2e.ts; security, offline, startup, helpers/launch.ts | T023, T024, T025, T026, T027, T067, T069, T071 |
+| .gitleaksignore | T073 |
 | docs/security.md, docs/observability.md, .ai/project.yaml, docs/architecture.md, docs/deployment.md, docs/roadmap.md | T062, T090, T091 |
 
 | Requisito no funcional | Tarea(s) de test o verificación manual (T095) |
