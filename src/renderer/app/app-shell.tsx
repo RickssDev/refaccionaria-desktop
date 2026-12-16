@@ -26,10 +26,14 @@ export function AppShell({ api, initialSection }: { api: Api; initialSection?: S
 
 function Session({ api, initialSection }: { api: Api; initialSection?: Section }) {
   const [state, setState] = useState<AuthState | null>(null)
+  const [receivedAt, setReceivedAt] = useState(0)
   const [failure, setFailure] = useState('')
   const refresh = useCallback(async () => {
     const result = await call(api.getAuthState())
-    if (result?.ok) setState(result.data)
+    if (result?.ok) {
+      setReceivedAt(Date.now())
+      setState(result.data)
+    }
     else setFailure(failureText(result))
   }, [api])
   useEffect(() => {
@@ -51,7 +55,7 @@ function Session({ api, initialSection }: { api: Api; initialSection?: Section }
     )
   if (!state) return <main className="screen" aria-busy="true" />
   if (state.setupRequired) return <SetupAdminScreen api={api} onDone={refresh} />
-  if (!state.session) return <LoginScreen key={JSON.stringify(state.profiles)} api={api} profiles={state.profiles} onDone={refresh} />
+  if (!state.session) return <LoginScreen api={api} profiles={state.profiles} receivedAt={receivedAt} onDone={refresh} />
   if (state.session.mustChangePassword) return <NewPasswordScreen api={api} session={state.session} onDone={refresh} onLogout={logout} />
   return <Frame api={api} session={state.session} initialSection={initialSection} onLogout={logout} />
 }

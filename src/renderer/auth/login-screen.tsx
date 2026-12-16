@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import type { Api } from '@shared/ipc/channels'
 import type { AuthState } from '@shared/schemas/auth'
 import { EntryBar, ROLE_LABEL } from '../components/app-bar'
@@ -15,21 +15,37 @@ const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds
  * contraseña; un perfil en espera queda deshabilitado con la cuenta atrás como metadato, fuera de
  * las regiones vivas (no se anuncia cada segundo).
  */
-export function LoginScreen({ api, profiles, onDone }: { api: Api; profiles: Profile[]; onDone: () => void }) {
-  // Las esperas llegan del main en segundos; se convierten en una hora límite local. El
-  // app-shell monta la pantalla de nuevo (key) cada vez que cambia la lista del main.
-  const [deadlines] = useState<Record<string, number>>(() => {
-    const start = Date.now()
-    return Object.fromEntries(profiles.filter((p) => p.waitSeconds != null).map((p) => [p.id, start + p.waitSeconds! * 1000]))
-  })
+export function LoginScreen({ api, profiles, receivedAt, onDone }: { api: Api; profiles: Profile[]; receivedAt: number; onDone: () => void }) {
+  // Las esperas llegan del main en segundos; con la hora en que llegó la lista se convierten en
+  // una hora límite local. La pantalla no se vuelve a montar al actualizarse (R4): conserva la
+  // región de estado, el perfil elegido, lo escrito y el foco.
+  const deadlines = useMemo<Record<string, number>>(
+    () => Object.fromEntries(profiles.filter((p) => p.waitSeconds != null).map((p) => [p.id, receivedAt + p.waitSeconds! * 1000])),
+    [profiles, receivedAt]
+  )
   const [now, setNow] = useState(() => Date.now())
   const waitOf = (p: Profile) => {
     const until = deadlines[p.id]
     return until && until > now ? Math.ceil((until - now) / 1000) : null
   }
-  const [selected, setSelected] = useState<string | undefined>(() => profiles.find((p) => p.waitSeconds == null)?.id ?? profiles[0]?.id)
+  const firstAvailable = (list: Profile[]) => list.find((p) => p.waitSeconds == null)?.id ?? list[0]?.id
+  const [selected, setSelected] = useState<string | undefined>(() => firstAvailable(profiles))
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
+  // Radio que debe recibir el foco: al montar y cuando el elegido queda en espera.
+  const [focusTarget, setFocusTarget] = useState(() => ({ id: selected }))
+  const [synced, setSynced] = useState(profiles)
+  if (synced !== profiles) {
+    setSynced(profiles)
+    const current = profiles.find((p) => p.id === selected)
+    if (!current || current.waitSeconds != null) {
+      const next = firstAvailable(profiles)
+      setSelected(next)
+      setPassword('')
+      setError('')
+      setFocusTarget({ id: next })
+    }
+  }
   const [busy, setBusy] = useState(false)
   const passwordRef = useRef<HTMLInputElement>(null)
 
@@ -46,8 +62,8 @@ export function LoginScreen({ api, profiles, onDone }: { api: Api; profiles: Pro
   }, [waiting, deadlines, onDone])
 
   useEffect(() => {
-    if (selected) document.getElementById(`perfil-${selected}`)?.focus()
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+    if (focusTarget.id) document.getElementById(`perfil-${focusTarget.id}`)?.focus()
+  }, [focusTarget])
 
   function choose(id: string) {
     setSelected(id)

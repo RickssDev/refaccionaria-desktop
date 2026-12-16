@@ -99,6 +99,49 @@ test('contraseña incorrecta en la alerta; tras 5 fallos el perfil queda en espe
   expect(await wait.evaluate((el) => el.closest('[aria-live], [role="status"], [role="alert"]') === null)).toBe(true)
 })
 
+test('la Entrada no se vuelve a montar: anuncia el 5.º fallo en su región y conserva lo escrito al actualizarse (CA3, CA12, R4)', async () => {
+  launched = await launchApp()
+  const { window } = launched
+  await createAdmin(window, ADMIN, ADMIN_PW)
+  await api(window).createUser({ name: EMPLOYEE, role: 'empleado', temporaryPassword: TEMP_PW })
+  await window.keyboard.press('Control+q')
+  // Reloj falso solo en el renderer: permite llegar al final de la espera sin esperar 5 min. El main
+  // sigue con el reloj real y al actualizar responde que la espera continúa.
+  await window.clock.install()
+
+  const mark = (selector: string) => window.evaluate((s) => document.querySelector<HTMLElement>(s)!.setAttribute('data-marca', '1'), selector)
+  await loginAs(window, EMPLOYEE, 'mala-mala-1')
+  await mark('main [role="status"]')
+  const alert = window.getByRole('alert').filter({ hasText: 'Contraseña incorrecta' })
+  for (let i = 2; i <= 5; i++) {
+    await expect(alert).toBeVisible()
+    await window.getByLabel('Contraseña').focus()
+    await window.keyboard.press('Control+a')
+    await window.keyboard.type(`mala-mala-${i}`)
+    await window.keyboard.press('Enter')
+  }
+  const luis = window.getByRole('radio', { name: new RegExp(EMPLOYEE) })
+  await expect(luis).toBeDisabled()
+  // La misma región, montada desde el principio, recibe el aviso (no una nueva que nace llena).
+  await expect(window.locator('main [role="status"][data-marca]')).toContainText(`En espera tras 5 intentos fallidos: ${EMPLOYEE}.`)
+
+  // Rosa empieza a escribir mientras termina la espera de Luis y la lista se actualiza.
+  const rosa = window.getByRole('radio', { name: new RegExp(ADMIN) })
+  await expect(rosa).toBeChecked()
+  await expect(rosa).toBeFocused()
+  await mark('h1')
+  await window.keyboard.press('Tab')
+  await window.keyboard.type('Clave-Ro')
+  await window.clock.runFor(5 * 60 * 1000 + 2_000)
+  // Prueba de que hubo actualización: el main dice que Luis sigue en espera y la cuenta vuelve.
+  await expect(window.getByText(/En espera\s*[45]:\d\d/)).toBeVisible()
+  await expect(luis).toBeDisabled()
+  await expect(window.locator('h1[data-marca]')).toHaveCount(1)
+  await expect(rosa).toBeChecked()
+  await expect(window.getByLabel('Contraseña')).toHaveValue('Clave-Ro')
+  await expect(window.getByLabel('Contraseña')).toBeFocused()
+})
+
 test('una contraseña temporal obliga a Contraseña nueva y no deja navegar (CA6, TM3)', async () => {
   launched = await launchApp()
   const { window } = launched
