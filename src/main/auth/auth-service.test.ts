@@ -276,4 +276,29 @@ describe('intentos simultáneos', () => {
     expect(results.filter((r) => r.status === 'locked')).toHaveLength(1)
     expect(await auth.login({ userId: adminId, password: ADMIN_PW })).toMatchObject({ status: 'locked' })
   })
+  it('más de cinco fallos a la vez no borran la espera (TM1, R2)', async () => {
+    const { auth, adminId } = await withAdmin()
+    await Promise.all([1, 2, 3, 4, 5, 6, 7].map((i) => auth.login({ userId: adminId, password: `mala-${i}` })))
+    const row = db.prepare('SELECT locked_until FROM users WHERE id = ?').get(adminId) as { locked_until: number | null }
+    expect(row.locked_until).toBeGreaterThan(now)
+    expect(await auth.login({ userId: adminId, password: ADMIN_PW })).toMatchObject({ status: 'locked' })
+    expect(auth.getState().session).toBeNull()
+  })
+
+  it('un acierto en vuelo cuando otro intento deja el perfil en espera no entra (CA3, TM1, R2)', async () => {
+    const { auth, adminId } = await withAdmin()
+    for (const i of [1, 2, 3, 4]) await auth.login({ userId: adminId, password: `mala-${i}` })
+    let resolveBad!: (ok: boolean) => void
+    let resolveGood!: (ok: boolean) => void
+    verify.mockImplementationOnce(() => new Promise<boolean>((r) => (resolveBad = r))).mockImplementationOnce(() => new Promise<boolean>((r) => (resolveGood = r)))
+    const bad = auth.login({ userId: adminId, password: 'mala-5' })
+    const good = auth.login({ userId: adminId, password: ADMIN_PW })
+    resolveBad(false)
+    expect(await bad).toMatchObject({ status: 'locked' })
+    const locked = db.prepare('SELECT failed_attempts, locked_until FROM users WHERE id = ?').get(adminId)
+    resolveGood(true)
+    expect(await good).toMatchObject({ status: 'locked' })
+    expect(auth.getState().session).toBeNull()
+    expect(db.prepare('SELECT failed_attempts, locked_until FROM users WHERE id = ?').get(adminId)).toEqual(locked)
+  })
 })

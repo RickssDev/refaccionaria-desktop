@@ -176,19 +176,35 @@ export function createAuthService(deps: AuthDeps): AuthService {
       }
 
       const ok = await passwords.verify(input.password, user.password_hash)
+      // Mientras se comparaba la contraseña, otro intento pudo dejar el perfil en espera (TM1, R2):
+      // cada rama relee la fila dentro de su transacción y nunca borra una espera vigente.
+      const lockedMeanwhile = () => {
+        const left = waitSeconds(userById(user.id)!, now)
+        if (left != null) rejected('locked', user)
+        return left
+      }
       if (ok) {
-        inTransaction(db, () => {
+        const left = inTransaction(db, () => {
+          const pending = lockedMeanwhile()
+          if (pending != null) return pending
           db.prepare('UPDATE users SET failed_attempts = 0, locked_until = NULL WHERE id = ?').run(user.id)
           audit({ operationId: ctx.operationId, actorUserId: user.id, actorName: user.name, action: 'auth.login', targetUserId: user.id, targetName: user.name, result: 'ok' })
+          return null
         })
+        if (left != null) {
+          logger.warn('auth.login.locked', { operationId: ctx.operationId, context: { targetId: user.id } })
+          return { status: 'locked', waitSeconds: left }
+        }
         sessions.start({ userId: user.id, role: user.role, mustChangePassword: user.must_change_password === 1 })
         logger.info('auth.login.ok', { operationId: ctx.operationId, actorId: user.id, context: { targetId: user.id } })
         return { status: 'ok', mustChangePassword: user.must_change_password === 1 }
       }
 
       // Se relee dentro de la transacción: dos intentos simultáneos no comparten la cuenta. La cuenta
-      // empieza en 0 si la espera anterior ya terminó (A10).
-      const { attempts, locks } = inTransaction(db, () => {
+      // empieza en 0 solo si la espera anterior ya terminó (A10); una vigente no se toca.
+      const outcome = inTransaction(db, (): { pending: number } | { attempts: number; locks: boolean } => {
+        const pending = lockedMeanwhile()
+        if (pending != null) return { pending }
         const fresh = userById(user.id)!
         const attempts = (fresh.locked_until != null ? 0 : fresh.failed_attempts) + 1
         const locks = attempts >= MAX_FAILED_ATTEMPTS
@@ -209,6 +225,11 @@ export function createAuthService(deps: AuthDeps): AuthService {
         }
         return { attempts, locks }
       })
+      if ('pending' in outcome) {
+        logger.warn('auth.login.locked', { operationId: ctx.operationId, context: { targetId: user.id } })
+        return { status: 'locked', waitSeconds: outcome.pending }
+      }
+      const { attempts, locks } = outcome
       logger.warn('auth.login.failed', { operationId: ctx.operationId, context: { targetId: user.id, attempts } })
       if (locks) {
         logger.warn('auth.lockout', { operationId: ctx.operationId, context: { targetId: user.id } })
