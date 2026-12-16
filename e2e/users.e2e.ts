@@ -175,3 +175,43 @@ test('restablecer, Mi contraseña y Bitácora con teclado; axe sin violaciones s
   await window.keyboard.press('Alt+u')
   await expect(heading(window)).toHaveText('Usuarios')
 })
+
+test('un doble Enter no envía dos veces: ni alerta de nombre repetido ni cambio rechazado falso (CA5, CA8, CA13, R3)', async () => {
+  launched = await launchApp()
+  const { window } = launched
+  await createAdmin(window, ADMIN, ADMIN_PW)
+  await expect(heading(window)).toHaveText('Usuarios')
+
+  await window.keyboard.press('Control+n')
+  const dialog = window.getByRole('dialog', { name: 'Crear perfil' })
+  await expect(dialog.getByLabel('Nombre')).toBeFocused()
+  await window.keyboard.type('Luis Ortega')
+  await window.keyboard.press('Tab')
+  await window.keyboard.press('Tab')
+  await window.keyboard.type(TEMP_PW)
+  await window.keyboard.press('Enter')
+  await window.keyboard.press('Enter')
+  await expect(dialog).toHaveCount(0)
+  await expect(option(window, 'Luis Ortega')).toBeVisible()
+  await expect(window.getByRole('alert').filter({ hasText: /Ya existe/ })).toHaveCount(0)
+
+  await window.keyboard.press('Alt+c')
+  await expect(heading(window)).toHaveText('Mi contraseña')
+  await expect(window.getByLabel('Contraseña actual')).toBeFocused()
+  await window.keyboard.type(ADMIN_PW)
+  await window.keyboard.press('Tab')
+  await window.keyboard.type('Nueva-de-Rosa-1')
+  await window.keyboard.press('Tab')
+  await window.keyboard.type('Nueva-de-Rosa-1')
+  await window.keyboard.press('Enter')
+  await window.keyboard.press('Enter')
+  await expect(window.getByRole('status').filter({ hasText: 'Contraseña guardada' })).toBeVisible()
+
+  // La Bitácora se lee después de que ambos envíos (si los hubo) terminaron: Usuarios → Bitácora.
+  await window.keyboard.press('Alt+b')
+  await expect(heading(window)).toHaveText('Bitácora')
+  const main = window.getByRole('main')
+  await expect(main.getByRole('listitem').filter({ hasText: 'Perfil creado' })).toHaveCount(1)
+  await expect(main.getByRole('listitem').filter({ hasText: 'Contraseña cambiada' })).toHaveCount(1)
+  await expect(main).not.toContainText('rechazad')
+})

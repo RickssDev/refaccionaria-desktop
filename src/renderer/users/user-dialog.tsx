@@ -25,8 +25,23 @@ export function CreateUserDialog({ api, onClose, onCreated }: { api: Api; onClos
   const passwordRef = useRef<HTMLInputElement>(null)
   useEffect(() => nameRef.current?.focus(), [])
 
+  const [busy, setBusy] = useState(false)
+  const busyRef = useRef(false)
+  /** Ignora el segundo envío mientras hay uno en curso (doble Enter, R3). */
   async function submit(event: FormEvent) {
     event.preventDefault()
+    if (busyRef.current) return
+    busyRef.current = true
+    setBusy(true)
+    try {
+      await send()
+    } finally {
+      busyRef.current = false
+      setBusy(false)
+    }
+  }
+
+  async function send() {
     const result = await call(api.createUser({ name, role, temporaryPassword }))
     if (!result?.ok) return setAlert(failureText(result))
     const data = result.data
@@ -55,7 +70,7 @@ export function CreateUserDialog({ api, onClose, onCreated }: { api: Api; onClos
           <Button variant="quiet" shortcut="Esc" onClick={onClose}>
             Cancelar
           </Button>
-          <Button type="submit" shortcut="Enter">
+          <Button type="submit" shortcut="Enter" disabled={busy}>
             Crear
           </Button>
         </div>
@@ -72,8 +87,23 @@ export function ResetPasswordDialog({ api, user, onClose, onDone }: { api: Api; 
   const ref = useRef<HTMLInputElement>(null)
   useEffect(() => ref.current?.focus(), [])
 
+  const [busy, setBusy] = useState(false)
+  const busyRef = useRef(false)
+  /** Ignora el segundo envío mientras hay uno en curso (doble Enter, R3). */
   async function submit(event: FormEvent) {
     event.preventDefault()
+    if (busyRef.current) return
+    busyRef.current = true
+    setBusy(true)
+    try {
+      await send()
+    } finally {
+      busyRef.current = false
+      setBusy(false)
+    }
+  }
+
+  async function send() {
     const result = await call(api.resetUserPassword({ userId: user.id, temporaryPassword }))
     if (!result?.ok) return setAlert(failureText(result))
     const data = result.data
@@ -96,7 +126,7 @@ export function ResetPasswordDialog({ api, user, onClose, onDone }: { api: Api; 
           <Button variant="quiet" shortcut="Esc" onClick={onClose}>
             Cancelar
           </Button>
-          <Button type="submit" shortcut="Enter">
+          <Button type="submit" shortcut="Enter" disabled={busy}>
             Restablecer
           </Button>
         </div>

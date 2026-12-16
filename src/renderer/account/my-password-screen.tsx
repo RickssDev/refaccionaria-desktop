@@ -19,10 +19,25 @@ export function MyPasswordScreen({ api, role }: { api: Api; role: Role }) {
   const currentRef = useRef<HTMLInputElement>(null)
   const passwordRef = useRef<HTMLInputElement>(null)
   const confirmationRef = useRef<HTMLInputElement>(null)
-  useEffect(() => currentRef.current?.focus(), [])  
+  useEffect(() => currentRef.current?.focus(), [])
 
+  const [busy, setBusy] = useState(false)
+  const busyRef = useRef(false)
+  /** Ignora el segundo envío mientras hay uno en curso (doble Enter, R3). */
   async function submit(event: FormEvent) {
     event.preventDefault()
+    if (busyRef.current) return
+    busyRef.current = true
+    setBusy(true)
+    try {
+      await send()
+    } finally {
+      busyRef.current = false
+      setBusy(false)
+    }
+  }
+
+  async function send() {
     setSaved('')
     const result = await call(api.changePassword({ current, password, confirmation }))
     if (!result?.ok) return setFailure(failureText(result))
@@ -61,7 +76,7 @@ export function MyPasswordScreen({ api, role }: { api: Api; role: Role }) {
         <StatusRegion tone="success">{saved || undefined}</StatusRegion>
         <AlertRegion>{failure || undefined}</AlertRegion>
         <div className="form-actions">
-          <Button type="submit" shortcut="Enter">
+          <Button type="submit" shortcut="Enter" disabled={busy}>
             Guardar contraseña
           </Button>
         </div>

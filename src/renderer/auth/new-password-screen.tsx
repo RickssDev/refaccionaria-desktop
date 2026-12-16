@@ -28,11 +28,26 @@ export function NewPasswordScreen({
   const [failure, setFailure] = useState('')
   const passwordRef = useRef<HTMLInputElement>(null)
   const confirmationRef = useRef<HTMLInputElement>(null)
-  useEffect(() => passwordRef.current?.focus(), [])  
+  useEffect(() => passwordRef.current?.focus(), [])
   useShortcuts({ 'Ctrl+Q': onLogout })
 
+  const [busy, setBusy] = useState(false)
+  const busyRef = useRef(false)
+  /** Ignora el segundo envío mientras hay uno en curso (doble Enter, R3). */
   async function submit(event: FormEvent) {
     event.preventDefault()
+    if (busyRef.current) return
+    busyRef.current = true
+    setBusy(true)
+    try {
+      await send()
+    } finally {
+      busyRef.current = false
+      setBusy(false)
+    }
+  }
+
+  async function send() {
     const result = await call(api.changePassword({ password, confirmation }))
     if (!result?.ok) return setFailure(failureText(result))
     if (result.data.status === 'ok') return onDone()
@@ -58,7 +73,7 @@ export function NewPasswordScreen({
             <Field label="Confirmación" value={confirmation} onChange={setConfirmation} error={fields.confirmation} inputRef={confirmationRef} />
             <AlertRegion>{failure || undefined}</AlertRegion>
             <div className="form-actions">
-              <Button type="submit" shortcut="Enter">
+              <Button type="submit" shortcut="Enter" disabled={busy}>
                 Guardar y seguir
               </Button>
             </div>
