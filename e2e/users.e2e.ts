@@ -215,3 +215,38 @@ test('un doble Enter no envía dos veces: ni alerta de nombre repetido ni cambio
   await expect(main.getByRole('listitem').filter({ hasText: 'Contraseña cambiada' })).toHaveCount(1)
   await expect(main).not.toContainText('rechazad')
 })
+
+test('el foco nunca cae en el vacío: título de la sección al entrar y al navegar, y el perfil tras una acción con el ratón (CA12, R5, R6)', async () => {
+  launched = await launchApp()
+  const { window } = launched
+  await createAdmin(window, ADMIN, ADMIN_PW)
+  const title = (name: string) => window.getByRole('heading', { level: 1, name })
+  await expect(title('Usuarios')).toBeFocused()
+
+  await createProfile(window, 'Luis Ortega')
+  await expect(option(window, 'Luis Ortega')).toBeVisible()
+  await window.keyboard.press('Alt+b')
+  await expect(title('Bitácora')).toBeFocused()
+  await window.keyboard.press('Alt+u')
+  await expect(title('Usuarios')).toBeFocused()
+
+  await selectUser(window, 'Luis Ortega')
+  const luis = window.getByRole('group', { name: 'Elige un perfil' }).getByRole('radio', { name: /Luis Ortega/ })
+  await option(window, 'Luis Ortega').getByRole('button', { name: /Desactivar/ }).click()
+  await expect(option(window, 'Luis Ortega')).toContainText('Desactivado')
+  await expect(luis).toBeFocused()
+  await option(window, 'Luis Ortega').getByRole('button', { name: /Reactivar/ }).click()
+  await expect(option(window, 'Luis Ortega')).toContainText('Activo')
+  await expect(luis).toBeFocused()
+
+  // Empleado: entra a Mi contraseña con el foco en su primer campo.
+  await window.keyboard.press('Control+q')
+  await loginAs(window, 'Luis Ortega', TEMP_PW)
+  await expect(heading(window)).toHaveText('Contraseña nueva')
+  await window.keyboard.type('Nueva-de-Luis-1')
+  await window.keyboard.press('Tab')
+  await window.keyboard.type('Nueva-de-Luis-1')
+  await window.keyboard.press('Enter')
+  await expect(heading(window)).toHaveText('Mi contraseña')
+  await expect(window.getByLabel('Contraseña actual')).toBeFocused()
+})

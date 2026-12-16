@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Api } from '@shared/ipc/channels'
 import type { ChangeUserResult, UserListItem } from '@shared/schemas/users'
 import { ROLE_LABEL } from '../components/app-bar'
@@ -31,6 +31,10 @@ export function UsersScreen({ api }: { api: Api }) {
   useEffect(() => {
     void Promise.resolve().then(load)
   }, [load])
+  // Al entrar a la sección el foco va al título (R5); tras una acción de renglón, al perfil (R6).
+  const titleRef = useRef<HTMLHeadingElement>(null)
+  useEffect(() => titleRef.current?.focus(), [])
+  const focusRow = (id: string) => document.getElementById(`usuario-${id}`)?.focus()
 
   const target = users.find((u) => u.id === selected)
   const actionable = target && !target.isSelf
@@ -51,10 +55,12 @@ export function UsersScreen({ api }: { api: Api }) {
     if (!actionable || !target.active || target.isLastAdmin) return
     const role = target.role === 'admin' ? 'empleado' : 'admin'
     announce(await call(api.setUserRole({ userId: target.id, role })), `${target.name} ahora es ${ROLE_LABEL[role].toLowerCase()}.`)
+    focusRow(target.id)
   }
   const setActive = async (active: boolean) => {
     if (!actionable || target.active === active || (!active && target.isLastAdmin)) return
     announce(await call(api.setUserActive({ userId: target.id, active })), `${target.name} ${active ? 'reactivado' : 'desactivado'}.`)
+    focusRow(target.id)
   }
 
   useShortcuts({
@@ -70,7 +76,9 @@ export function UsersScreen({ api }: { api: Api }) {
   return (
     <section className="nota" aria-labelledby="usuarios-titulo">
       <div className="nota__head">
-        <h1 id="usuarios-titulo">Usuarios</h1>
+        <h1 id="usuarios-titulo" ref={titleRef} tabIndex={-1}>
+          Usuarios
+        </h1>
         <Button shortcut="Ctrl+N" onClick={() => setDialog('create')}>
           Crear perfil
         </Button>

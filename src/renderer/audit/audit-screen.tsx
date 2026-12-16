@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Api } from '@shared/ipc/channels'
 import type { AuditEvent } from '@shared/schemas/audit'
 import { Button } from '../components/button'
@@ -78,11 +78,16 @@ export function AuditScreen({ api }: { api: Api }) {
   useEffect(() => {
     void Promise.resolve().then(() => load())
   }, [load])
+  // Al entrar a la sección el foco va al título (R5).
+  const titleRef = useRef<HTMLHeadingElement>(null)
+  useEffect(() => titleRef.current?.focus(), [])
 
   return (
     <section className="nota" aria-labelledby="bitacora-titulo" aria-busy={events === null || undefined}>
       <div className="nota__head">
-        <h1 id="bitacora-titulo">Bitácora</h1>
+        <h1 id="bitacora-titulo" ref={titleRef} tabIndex={-1}>
+          Bitácora
+        </h1>
       </div>
       <div className="nota__sub small muted">
         <span>Quién hizo qué, del más reciente al más antiguo.</span>

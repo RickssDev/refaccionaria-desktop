@@ -238,9 +238,13 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
   - nota: sin key: el app-shell pasa la hora en que llegó la lista (receivedAt, fijada en refresh) y la Entrada deriva las esperas con useMemo; si el elegido queda en espera pasa al primero disponible y le da el foco (ajuste en render por cambio de prop)
   - nota: comprobado que el reloj falso avanza: sin el onDone del intervalo el caso falla al no reaparecer la cuenta
   - nota: añadida por /review: R4
-- [ ] T071 Escribir el e2e de foco: al entrar al Marco el foco queda en el `h1` «Usuarios» (empleado: «Mi contraseña» en su primer campo); `Alt+B` y `Alt+U` llevan el foco al `h1` de la sección; tras pulsar con el ratón «Desactivar» o «Reactivar» el foco queda en el radio de ese perfil — `e2e/users.e2e.ts` — hecho cuando: el caso falla hoy (dos pasadas) — cubre: CA12
+- [x] T071 Escribir el e2e de foco: al entrar al Marco el foco queda en el `h1` «Usuarios» (empleado: «Mi contraseña» en su primer campo); `Alt+B` y `Alt+U` llevan el foco al `h1` de la sección; tras pulsar con el ratón «Desactivar» o «Reactivar» el foco queda en el radio de ese perfil — `e2e/users.e2e.ts` — hecho cuando: el caso falla hoy (dos pasadas) — cubre: CA12
+  - nota: falla hoy en dos pasadas: al entrar al Marco el foco no está en el h1 «Usuarios»
+  - nota: 
   - nota: añadida por /review: R5, R6
-- [ ] T072 Llevar el foco al `h1` (`tabIndex={-1}`) al montar Usuarios y Bitácora y al cambiar de sección, y devolverlo al radio del perfil tras una acción de renglón — `src/renderer/app/app-shell.tsx`, `src/renderer/users/users-screen.tsx`, `src/renderer/audit/audit-screen.tsx` — hecho cuando: T071 pasa (dos pasadas), axe sin violaciones serias y el resto de e2e en verde — cubre: CA12 — depende: T071
+- [x] T072 Llevar el foco al `h1` (`tabIndex={-1}`) al montar Usuarios y Bitácora y al cambiar de sección, y devolverlo al radio del perfil tras una acción de renglón — `src/renderer/app/app-shell.tsx`, `src/renderer/users/users-screen.tsx`, `src/renderer/audit/audit-screen.tsx` — hecho cuando: T071 pasa (dos pasadas), axe sin violaciones serias y el resto de e2e en verde — cubre: CA12 — depende: T071
+  - nota: el h1 de Usuarios y de Bitácora (tabIndex -1) recibe el foco al montar; cada cambio de sección monta su pantalla, así que app-shell no necesitó cambios; las acciones de renglón devuelven el foco al radio del perfil
+  - nota: comprobado rompiendo: sin focusRow el caso falla tras Desactivar con el ratón; e2e completo 33/33
   - nota: añadida por /review: R5, R6
 - [ ] T073 Registrar en `.gitleaksignore` las 4 huellas exactas de las contraseñas inventadas de los tests (no un permiso general por ruta) — `.gitleaksignore` — hecho cuando: gitleaks 8.30.1 `detect --no-banner --redact --source .` termina con 0 hallazgos
   - nota: añadida por /review: R7
