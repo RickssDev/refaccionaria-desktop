@@ -5,7 +5,7 @@ import reactHooks from 'eslint-plugin-react-hooks'
 const sqlCall = "CallExpression[callee.property.name=/^(prepare|exec)$/]"
 
 export default tseslint.config(
-  { ignores: ['out/**', 'dist/**', 'node_modules/**', 'docs/**', '.ai/**', 'test-results/**', 'playwright-report/**'] },
+  { ignores: ['out/**', 'out-design/**', 'dist/**', 'node_modules/**', 'docs/**', '.ai/**', 'test-results/**', 'playwright-report/**'] },
   ...tseslint.configs.recommended,
   {
     files: ['**/*.{ts,tsx,js,mjs}'],

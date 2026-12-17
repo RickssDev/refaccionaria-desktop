@@ -58,6 +58,7 @@
   --touch-min: 44px;
   --measure: 34rem;
   --page-max: 1200px;
+  --sheet-max: 56rem; /* hoja de una pantalla de gestión (spec 002) */
 
   /* Movimiento */
   --duration-fast: 150ms;

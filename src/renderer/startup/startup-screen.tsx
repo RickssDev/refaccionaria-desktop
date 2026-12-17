@@ -12,7 +12,9 @@ interface StartFailure {
   operationId: string | undefined
 }
 
-export function StartupScreen({ api }: { api: Api }) {
+/** Con la base lista y `onReady`, la app pasa a las pantallas de la 002 (app-shell). */
+export function StartupScreen({ api, onReady }: { api: Api; onReady?: () => void }) {
+  const readyRef = useRef(onReady)
   const [status, setStatus] = useState<AppStatus | null>(null)
   const [failure, setFailure] = useState<StartFailure | null>(null)
 
@@ -21,7 +23,8 @@ export function StartupScreen({ api }: { api: Api }) {
     api.getStatus().then(
       (result) => {
         if (!active) return
-        if (result.ok) setStatus(result.data)
+        if (result.ok && result.data.state === 'ready' && readyRef.current) readyRef.current()
+        else if (result.ok) setStatus(result.data)
         else setFailure({ operationId: result.error.operationId })
       },
       () => {

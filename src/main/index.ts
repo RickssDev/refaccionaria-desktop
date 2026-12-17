@@ -1,13 +1,15 @@
 import { join } from 'node:path'
-import { BrowserWindow, app, ipcMain, session } from 'electron'
+import { BrowserWindow, app, ipcMain, session, type IpcMainInvokeEvent } from 'electron'
 import type { AppStatus } from '@shared/schemas/app-status'
-import { bootstrap } from './bootstrap'
-import { startDatabase } from './db/startup'
-import { configureAppChannels, appChannels } from './ipc/channels/app'
+import type { DatabaseSync } from 'node:sqlite'
+import { bootstrap, buildChannels } from './bootstrap'
+import { backupsDir, startDatabase } from './db/startup'
 import { registerChannels } from './ipc/registry'
 import { createLogger, levelFor } from './logging/logger'
-import { createMainWindow } from './window/create-main-window'
+import { createMainWindow, isAppUrl } from './window/create-main-window'
 import { installNetworkGuard } from './window/network-guard'
+import { SUPPORT_PUBLIC_KEY } from './support/public-key'
+import { applySupportReset, ensureInstallId } from './support/support-reset'
 
 // Pruebas y desarrollo: carpeta de datos aislada. La versión de entrega nunca la acepta.
 if (!app.isPackaged && process.env.REFACCIONARIA_USER_DATA) app.setPath('userData', process.env.REFACCIONARIA_USER_DATA)
@@ -19,6 +21,7 @@ if (!app.requestSingleInstanceLock()) {
   const logger = createLogger({ dir: join(app.getPath('userData'), 'logs'), level: levelFor(app.isPackaged) })
   let mainWindow: BrowserWindow | null = null
   let closeDatabase: () => void = () => undefined
+  let database: DatabaseSync | undefined
 
   process.on('uncaughtException', (error) => logger.error('app.uncaught', { context: { error: error.name } }))
   process.on('unhandledRejection', (reason) => logger.error('app.unhandled', { context: { error: reason instanceof Error ? reason.name : 'desconocido' } }))
@@ -31,6 +34,13 @@ if (!app.requestSingleInstanceLock()) {
     mainWindow.focus()
   })
 
+  /** Solo la ventana principal, en su `index.html`, puede llamar canales (001/R26, TM4). */
+  const isTrustedSender = (event: unknown): boolean => {
+    const { sender, senderFrame } = event as IpcMainInvokeEvent
+    if (!mainWindow || mainWindow.isDestroyed() || sender !== mainWindow.webContents) return false
+    return senderFrame != null && senderFrame === sender.mainFrame && isAppUrl(senderFrame.url, process.env.ELECTRON_RENDERER_URL)
+  }
+
   app.on('window-all-closed', () => app.quit())
   app.on('will-quit', () => closeDatabase())
 
@@ -40,11 +50,25 @@ if (!app.requestSingleInstanceLock()) {
 
     const started = await bootstrap({
       logger,
-      startDatabase: () => startDatabase({ userDataDir: app.getPath('userData'), version: app.getVersion(), logger }),
+      startDatabase: async () => {
+        const userDataDir = app.getPath('userData')
+        const started = await startDatabase({ userDataDir, version: app.getVersion(), logger })
+        database = started.db
+        if (database) {
+          // Soporte al arrancar, tras las migraciones (CA11). Un fallo no impide abrir la app.
+          try {
+            ensureInstallId(database, userDataDir)
+            await applySupportReset({ db: database, userDataDir, backupsDir: backupsDir(userDataDir), logger, publicKey: SUPPORT_PUBLIC_KEY })
+          } catch (error) {
+            logger.error('support.reset.failed', { context: { error: error instanceof Error ? error.name : 'desconocido' } })
+          }
+        }
+        return started
+      },
       // Con `migration-failed` solo existen los canales app:* (estado y salir): la app no permite operar.
       registerChannels: (status: AppStatus) => {
-        configureAppChannels({ getStatus: () => status, quit: () => app.quit() })
-        registerChannels(appChannels, { ipc: ipcMain, logger, getSession: () => null })
+        const setup = buildChannels({ status, db: database, logger, quit: () => app.quit() })
+        registerChannels(setup.definitions, { ipc: ipcMain, logger, getSession: setup.getSession, isTrustedSender, onDenied: setup.onDenied })
       },
       createWindow: () => {
         mainWindow = createMainWindow(logger)

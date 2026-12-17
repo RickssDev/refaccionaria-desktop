@@ -1,7 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { Api } from '@shared/ipc/channels'
-import { StartupScreen } from './startup/startup-screen'
+import { AppShell } from './app/app-shell'
 import './styles/fonts.css'
 import './styles/tokens.css'
 import './styles/base.css'
@@ -18,6 +18,6 @@ if (!root) throw new Error('falta #root')
 
 createRoot(root).render(
   <StrictMode>
-    <StartupScreen api={window.api} />
+    <AppShell api={window.api} />
   </StrictMode>
 )

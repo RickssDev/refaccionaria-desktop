@@ -15,7 +15,8 @@ updated: 2026-12-03
 | Dato | Clasificación | Dónde vive | Protección |
 |---|---|---|---|
 | Contraseñas | restringida | SQLite | solo hash (scrypt o argon2id); nunca en logs |
-| Sesión local | restringida | memoria del proceso main | expira por inactividad; nunca en el renderer |
+| Sesión local | restringida | memoria del proceso main | sin expiración por inactividad (spec 002): termina con «Salir» o al cerrar la app; nunca en el renderer |
+| Clave privada de soporte (Ed25519) | restringida | fuera del repo y del equipo del cliente, en la PC del desarrollador | nunca en el repo, los logs ni el instalador; el equipo solo lleva la clave pública (spec 002) |
 | Datos de empleados y salarios | confidencial | SQLite | solo admin |
 | Ventas, gastos, ganancias, nómina | confidencial | SQLite | solo admin (empleado: sus ventas del día) |
 | Nombre o teléfono de cliente en una venta (opcional) | confidencial | SQLite | fuera de logs |
@@ -24,9 +25,14 @@ updated: 2026-12-03
 | Respaldos `.sqlite` | confidencial | `%APPDATA%` y USB | permisos de Windows; ver RS1 |
 
 ## Autenticación y autorización
-- Mecanismo: correo y contraseña locales, máx. 3 perfiles; el admin se crea en el primer
-  arranque; **sin recuperación de contraseña** (decisión del usuario, 2026-12-03): el admin
-  restablece la de los empleados. Bloqueo por inactividad y tras varios intentos fallidos.
+- Mecanismo (spec 002): identificación por **nombre de perfil** y contraseña locales (sin
+  correo), máx. 3 perfiles activos y 2 administradores; el admin se crea en el primer arranque;
+  contraseñas con scrypt (N = 2^17). **Sin recuperación por correo** (decisión del usuario,
+  2026-12-03): el admin restablece la de los demás con una contraseña temporal que obliga a
+  cambiarla al entrar. Tras **5 intentos fallidos** el perfil queda en espera **5 minutos**. La
+  sesión **no expira por inactividad**: termina con «Salir» (`Ctrl+Q`) o al cerrar la app.
+- Si se pierde el acceso del admin: restablecimiento de soporte con un archivo firmado (Ed25519)
+  para ese equipo, de un solo uso y válido 24 h; ver `docs/deployment.md`.
 - Modelo de autorización: roles `admin` y `empleado` con matriz de permisos por acción (el
   empleado vende y consulta inventario; no ve nómina, ganancias ni gastos, ni cambia precios).
 - Dónde se aplica: guarda por canal IPC en el proceso main (P9).
@@ -39,6 +45,7 @@ updated: 2026-12-03
 | Respaldos `.sqlite` (carpeta y USB) | archivo | ninguno | ver RS1 |
 | Importación de archivos (si una spec la añade, p. ej. CSV de productos) | archivo | admin | validar como entrada externa |
 | Instalador `.exe` | distribución | — | integridad: ver RD4 en deployment.md |
+| `soporte/restablecer-soporte.json` en la carpeta de datos (spec 002) | archivo | firma Ed25519 | se lee solo al arrancar; equipo, vigencia (24 h) y nonce de un solo uso; rechazos auditados |
 
 ## Manejo de secretos
 - La app no tiene secretos en tiempo de ejecución.
@@ -81,15 +88,15 @@ Correcciones:
 Sin recuperación de contraseña, si el admin la olvida nadie puede entrar.
 
 Correcciones:
-- RS2.a Permitir dos perfiles admin (p. ej. dueño y encargado) — estado: pendiente
-- RS2.b Procedimiento de soporte documentado (restablecimiento con acceso físico a la PC y respaldo) — estado: pendiente
+- RS2.a Permitir dos perfiles admin (p. ej. dueño y encargado) — estado: pendiente (implementada en 002: hasta 2 administradores activos; la marca `/release`)
+- RS2.b Procedimiento de soporte documentado (restablecimiento con acceso físico a la PC y respaldo) — estado: pendiente (implementada en 002: archivo firmado de un solo uso, respaldo previo y auditoría; la marca `/release`)
 
 ### RS3 · Alta — Escalada de privilegios del empleado (A01: control de acceso roto)
 El empleado no debe ver nómina ni ganancias ni cambiar precios.
 
 Correcciones:
-- RS3.a Matriz de permisos por rol en `src/shared` usada por las guardas IPC — estado: pendiente
-- RS3.b Tests de rechazo por canal IPC sin sesión o sin permiso (P9) — estado: pendiente
+- RS3.a Matriz de permisos por rol en `src/shared` usada por las guardas IPC — estado: pendiente (implementada en 002: `src/shared/access/policy.ts` en el registro IPC; la marca `/release`)
+- RS3.b Tests de rechazo por canal IPC sin sesión o sin permiso (P9) — estado: pendiente (implementada en 002: matriz de `src/main/ipc/access.test.ts` y `e2e/access.e2e.ts`; la marca `/release`)
 
 ### RS4 · Alta — Renderer comprometido con acceso al sistema (A05/A08: configuración, integridad)
 Un XSS en el renderer con Electron mal configurado da acceso a archivos y procesos.

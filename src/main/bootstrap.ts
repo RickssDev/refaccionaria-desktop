@@ -1,6 +1,64 @@
+import type { DatabaseSync } from 'node:sqlite'
+import type { Session } from '@shared/access/policy'
 import type { AppStatus } from '@shared/schemas/app-status'
+import { appendAudit } from './audit/audit-log'
+import { createAuthService, inTransaction, NO_SESSION_NAME } from './auth/auth-service'
+import { createSessionStore, type SessionStore } from './auth/session'
 import type { StartupResult } from './db/startup'
+import { appChannels, configureAppChannels } from './ipc/channels/app'
+import { createAuditChannels } from './ipc/channels/audit'
+import { createAuthChannels } from './ipc/channels/auth'
+import { createUsersChannels } from './ipc/channels/users'
+import type { ChannelDefinition, DeniedCall } from './ipc/registry'
 import type { Logger } from './logging/logger'
+import { createUsersService } from './users/users-service'
+
+export interface ChannelSetup {
+  definitions: ChannelDefinition[]
+  getSession: () => Session | null
+  /** Deja cada rechazo por permiso en la bitácora (CA9, CA13). */
+  onDenied?: (call: DeniedCall) => void
+  /** Sesión del main; `null` si la base no está lista. */
+  sessions: SessionStore | null
+}
+
+/**
+ * Canales de la app según el estado del arranque. Con la base lista: sesión, servicios y todos
+ * los canales; si la base no migró, solo `app:*` (estado y salir), como en la 001.
+ */
+export function buildChannels(options: { status: AppStatus; db?: DatabaseSync; logger: Logger; quit: () => void; clock?: () => number }): ChannelSetup {
+  const { status, db, logger } = options
+  configureAppChannels({ getStatus: () => status, quit: options.quit })
+  if (status.state !== 'ready' || !db) return { definitions: [...appChannels], getSession: () => null, sessions: null }
+
+  const sessions = createSessionStore()
+  const clock = options.clock
+  const auth = createAuthService({ db, sessions, logger, clock })
+  const users = createUsersService({ db, sessions, logger, clock })
+  const onDenied = (call: DeniedCall) => {
+    const row = call.session ? (db.prepare('SELECT name FROM users WHERE id = ?').get(call.session.userId) as { name: string } | undefined) : undefined
+    inTransaction(db, () =>
+      appendAudit(
+        db,
+        {
+          operationId: call.operationId,
+          actorUserId: call.session?.userId ?? null,
+          actorName: row?.name ?? NO_SESSION_NAME,
+          action: 'access.denied',
+          result: 'rechazado',
+          detail: { channel: call.channel, reason: call.reason }
+        },
+        (clock ?? Date.now)()
+      )
+    )
+  }
+  return {
+    definitions: [...appChannels, ...createAuthChannels(auth), ...createUsersChannels(users), ...createAuditChannels({ db })],
+    getSession: () => sessions.get(),
+    onDenied,
+    sessions
+  }
+}
 
 /** Dependencias del arranque (Electron real en `index.ts`, dobles en los tests). */
 export interface BootstrapDeps {

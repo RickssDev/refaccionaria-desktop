@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process'
 import { expect, test } from '@playwright/test'
 import electronPath from 'electron'
-import { launchApp, projectRoot, readLog, type LaunchedApp } from './helpers/launch'
+import { launchApp, projectRoot, readLog, waitForApp, type LaunchedApp } from './helpers/launch'
 
 let launched: LaunchedApp | undefined
 test.afterEach(async () => {
@@ -12,7 +12,7 @@ test.afterEach(async () => {
 test('un segundo arranque sale y trae al frente la ventana existente (CA6, TM10)', async () => {
   launched = await launchApp()
   const { app, window, userDataDir } = launched
-  await expect(window.getByRole('status')).toHaveText('Base lista · esquema 1')
+  await waitForApp(window)
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.minimize())
 
   const second = spawn(electronPath as unknown as string, [projectRoot], {

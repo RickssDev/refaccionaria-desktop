@@ -1,0 +1,93 @@
+/// <reference lib="dom" />
+// Abuso de permisos desde la interfaz y la consola del renderer (spec 002: CA9, CA12; TM2, TM4).
+import { join } from 'node:path'
+import { expect, test, type Page } from '@playwright/test'
+import type { Api } from '../src/shared/ipc/channels'
+import { createAdmin, launchApp, loginAs, readLog, type LaunchedApp } from './helpers/launch'
+
+const ADMIN = 'Rosa Méndez'
+const ADMIN_PW = 'Clave-Rosa-2026'
+const EMPLOYEE = 'Luis Ortega'
+const EMPLOYEE_PW = 'Clave-Luis-2026'
+
+let launched: LaunchedApp | undefined
+test.afterEach(async () => {
+  await launched?.close()
+  launched = undefined
+})
+
+const heading = (window: Page) => window.getByRole('heading', { level: 1 })
+/** Lo que un atacante haría desde la consola de DevTools del renderer. */
+const fromConsole = (window: Page) =>
+  window.evaluate(async () => {
+    const api = (globalThis as unknown as { api: Api }).api
+    const users = await api.createUser({ name: 'Intruso', role: 'admin', temporaryPassword: 'Intruso-2026' })
+    const audit = await api.listAudit({})
+    const list = await api.listUsers()
+    return [users, audit, list].map((r) => (r.ok ? 'ok' : r.error.code))
+  })
+
+test('un empleado no ve ni alcanza Usuarios ni Bitácora; la consola recibe FORBIDDEN y el admin lo ve en la Bitácora (CA9, CA12, TM2)', async () => {
+  launched = await launchApp()
+  const { window } = launched
+  await createAdmin(window, ADMIN, ADMIN_PW)
+  // Sin sesión: igual de rechazado.
+  await window.keyboard.press('Control+q')
+  await expect(heading(window)).toHaveText('¿Quién atiende?')
+  expect(await fromConsole(window)).toEqual(['FORBIDDEN', 'FORBIDDEN', 'FORBIDDEN'])
+
+  await loginAs(window, ADMIN, ADMIN_PW)
+  await window.evaluate((pw) => (globalThis as unknown as { api: Api }).api.createUser({ name: 'Luis Ortega', role: 'empleado', temporaryPassword: pw }), 'Temporal-2026')
+  await window.keyboard.press('Control+q')
+  await loginAs(window, EMPLOYEE, 'Temporal-2026')
+  await expect(heading(window)).toHaveText('Contraseña nueva')
+  expect(await fromConsole(window)).toEqual(['FORBIDDEN', 'FORBIDDEN', 'FORBIDDEN'])
+  await window.keyboard.type(EMPLOYEE_PW)
+  await window.keyboard.press('Tab')
+  await window.keyboard.type(EMPLOYEE_PW)
+  await window.keyboard.press('Enter')
+  await expect(heading(window)).toHaveText('Mi contraseña')
+
+  // Ni enlaces ni atajos.
+  await expect(window.getByRole('link', { name: /Usuarios/ })).toHaveCount(0)
+  await expect(window.getByRole('link', { name: /Bitácora/ })).toHaveCount(0)
+  expect(await window.locator('text=Alt+U').count()).toBe(0)
+  await window.keyboard.press('Alt+u')
+  await window.keyboard.press('Alt+b')
+  await expect(heading(window)).toHaveText('Mi contraseña')
+  expect(await fromConsole(window)).toEqual(['FORBIDDEN', 'FORBIDDEN', 'FORBIDDEN'])
+
+  await window.keyboard.press('Control+q')
+  await loginAs(window, ADMIN, ADMIN_PW)
+  await window.keyboard.press('Alt+b')
+  await expect(heading(window)).toHaveText('Bitácora')
+  const denied = window.getByRole('main').getByRole('listitem').filter({ hasText: 'Acceso denegado' })
+  await expect(denied.filter({ hasText: EMPLOYEE }).first()).toBeVisible()
+  await expect(denied.filter({ hasText: 'sin sesión' }).first()).toBeVisible()
+  expect(await denied.count()).toBe(9)
+})
+
+test('una llamada IPC desde otra webContents de la app se rechaza y queda en el log (TM4, A13)', async () => {
+  launched = await launchApp()
+  const { app, window, userDataDir } = launched
+  await createAdmin(window, ADMIN, ADMIN_PW)
+  // Otra ventana con el mismo preload y la misma página: no es la ventana principal.
+  const result = await app.evaluate(async ({ BrowserWindow, app: electronApp }, preloadDir) => {
+    const main = BrowserWindow.getAllWindows()[0]!
+    const other = new BrowserWindow({
+      show: false,
+      webPreferences: { preload: preloadDir, contextIsolation: true, sandbox: true, nodeIntegration: false }
+    })
+    try {
+      await other.loadURL(main.webContents.getURL())
+      return (await other.webContents.executeJavaScript('window.api.listUsers().then((r) => (r.ok ? "ok" : r.error.code))')) as string
+    } finally {
+      other.destroy()
+      void electronApp
+    }
+  }, join(process.cwd(), 'out', 'preload', 'index.cjs'))
+  expect(result).toBe('FORBIDDEN')
+  await expect.poll(() => readLog(userDataDir).filter((e) => e.message === 'ipc.untrusted-sender').length).toBeGreaterThan(0)
+  // La ventana principal sigue funcionando con su sesión.
+  expect(await window.evaluate(async () => ((await (globalThis as unknown as { api: Api }).api.listUsers()).ok ? 'ok' : 'error'))).toBe('ok')
+})

@@ -1,7 +1,7 @@
 {
   "name": "refaccionaria-escritorio",
   "productName": "Refaccionaria",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Inventario, mostrador, gastos y nómina para el taller, sin conexión.",
   "author": "Refaccionaria",
   "private": true,
@@ -19,7 +19,9 @@
     "lint": "eslint . && stylelint \"src/**/*.css\" --allow-empty-input",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
     "build:win": "electron-vite build && electron-builder --win nsis --x64",
-    "build:icon": "node scripts/build-icon.mjs"
+    "build:icon": "node scripts/build-icon.mjs",
+    "design:preview": "vite build --config vite.design.config.ts",
+    "design:serve": "vite preview --config vite.design.config.ts"
   },
   "devDependencies": {
     "@fontsource/atkinson-hyperlegible-mono": "5.3.0",

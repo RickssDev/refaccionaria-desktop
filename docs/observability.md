@@ -31,6 +31,14 @@ cubierta. Desde la spec 001 el log local y la correlación están en uso; la aud
   `app.fatal`, `window.created`, `db.backup.created`, `db.backup.failed`, `db.migration.applied`, `db.migration.failed`, `db.open.failed`,
   `ipc.rejected`, `ipc.failed`, `ipc.handled` (debug), `navigation.blocked`, `window.blocked`,
   `webview.blocked`, `network.blocked`, `csp.blocked` (directiva efectiva), `permission.denied`. Las URL bloqueadas se registran solo con esquema y host.
+- Eventos de la spec 002 (con `actor_id` y, sobre perfiles, `targetId`; nunca nombres ni
+  contraseñas): `auth.setup`, `auth.login.ok`, `auth.login.failed`, `auth.login.locked`,
+  `auth.lockout`, `auth.logout`, `auth.password.changed`, `auth.password.rejected`,
+  `user.created`, `user.role-changed`, `user.deactivated`, `user.reactivated`,
+  `user.password-reset`, sus rechazos `<acción>.rejected` (warn, con `reason`: `duplicate-name`,
+  `limit-profiles`, `limit-admins`, `last-admin`, `self`), `access.denied` (canal y motivo), `access.denied.audit-failed`,
+  `ipc.untrusted-sender`, `support.reset.applied`, `support.reset.rejected` (motivo),
+  `support.reset.failed`.
 
 ## Correlación
 - No hay peticiones HTTP. Cada llamada IPC genera un `operation_id` que acompaña sus logs y su evento de auditoría.
@@ -48,12 +56,16 @@ del usuario, 2026-12-03).
 | Cancelación o devolución | sí | actor, folio, motivo, importe, fecha |
 | Pago de nómina semanal | sí | actor, empleado, periodo, importe, fecha |
 | Registro o edición de gasto | sí | actor, concepto, importe antes → después, fecha |
-| Login exitoso y fallido | no (no elegido) | ver OB1 |
-| Cambio de usuarios o roles | no (no elegido) | ver OB1 |
+| Primer administrador, entrada (correcta o rechazada), espera tras 5 fallos y salida | sí (spec 002, OB1.b) | actor o «sin sesión», perfil, resultado y motivo, fecha |
+| Cambio de contraseña propia (también el rechazado) | sí (spec 002) | actor, resultado, fecha |
+| Alta, rol, desactivación, reactivación y restablecimiento de un perfil | sí (spec 002) | actor, perfil, antes → después (rol), resultado (rechazo por límite), fecha |
+| Acceso denegado a un canal | sí (spec 002) | actor o «sin sesión», canal, motivo, fecha |
+| Restablecimiento de soporte (aplicado o rechazado) | sí (spec 002) | «soporte», administrador, motivo del rechazo, fecha |
 
+- Estado: **en uso** desde la spec 002 (antes solo presente).
 - Almacenamiento: tabla `audit_events` en la misma base; **solo anexado** (triggers que rechazan `UPDATE`/`DELETE`) (P15).
 - Retención: TODO(init) — por definir con el cliente (referencia: el SAT pide conservar la contabilidad 5 años).
-- Quién puede leerlo: solo admin, desde la pantalla de bitácora.
+- Quién puede leerlo: solo admin, desde la pantalla «Bitácora» (`Alt+B`), del más reciente al más antiguo, 50 por página.
 
 ## Métricas y alertas
 No aplica como servicio. Avisos dentro de la app:
@@ -73,8 +85,8 @@ No aplica como servicio. Avisos dentro de la app:
 El usuario eligió auditar solo dinero e inventario; sin estos eventos no se puede saber quién
 usó una cuenta ajena o cambió permisos.
 Correcciones:
-- OB1.a Registrar logins exitosos y fallidos en el log local (sin datos personales) — estado: pendiente
-- OB1.b Confirmar con el usuario si se añaden a la auditoría formal — estado: pendiente
+- OB1.a Registrar logins exitosos y fallidos en el log local (sin datos personales) — estado: pendiente (implementada en 002: `auth.login.*` con `actor_id`/`targetId`; la marca `/release`)
+- OB1.b Confirmar con el usuario si se añaden a la auditoría formal — estado: pendiente (confirmado 2026-12-13 e implementado en 002: van a la bitácora; la marca `/release`)
 
 ## Brechas por confirmar
 - Retención de auditoría y registros contables — depende de: acuerdo con el cliente — cómo confirmarla: preguntar al cliente y actualizar `.ai/project.yaml → observability.audit.retention`.

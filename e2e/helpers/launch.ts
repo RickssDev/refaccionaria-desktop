@@ -32,6 +32,11 @@ export async function launchApp(options: { userDataDir?: string; packaged?: bool
         env: { ...process.env, REFACCIONARIA_USER_DATA: userDataDir, NODE_ENV: 'test' }
       })
   const window = await app.firstWindow()
+  // Solo en los tests: con varias ventanas de prueba, la que queda detrás frena temporizadores y
+  // cuadros (axe y las esperas se colgaban). La app instalada no cambia.
+  await app.evaluate(({ BrowserWindow }) => {
+    for (const w of BrowserWindow.getAllWindows()) w.webContents.setBackgroundThrottling(false)
+  })
   return {
     app,
     window,
@@ -41,6 +46,66 @@ export async function launchApp(options: { userDataDir?: string; packaged?: bool
       if (!options.keepData) rmSync(userDataDir, { recursive: true, force: true })
     }
   }
+}
+
+/**
+ * La app terminó de arrancar: hay una pantalla con su `h1` (Crear administrador, Entrada, el marco
+ * o la pantalla de arranque fallido). No depende del número de esquema.
+ */
+export async function waitForApp(window: Page): Promise<string> {
+  const heading = window.getByRole('heading', { level: 1 })
+  await heading.waitFor({ state: 'visible', timeout: 10_000 })
+  return (await heading.textContent()) ?? ''
+}
+
+/** Texto del `h1` visible (para comprobar que la pantalla no cambió). */
+export const headingText = async (window: Page) => ((await window.getByRole('heading', { level: 1 }).textContent()) ?? '').trim()
+
+// Sin barras invertidas en el código: 92 es la barra invertida.
+const BACKSLASH = String.fromCharCode(92)
+const escapeRegExp = (text: string) => [...text].map((c) => ('.*+?^${}()|[]' + BACKSLASH).includes(c) ? BACKSLASH + c : c).join('')
+const isFocused = (locator: ReturnType<Page['locator']>) => locator.evaluate((el) => el === el.ownerDocument.activeElement)
+
+/**
+ * Crear administrador solo con teclado (CA1): la pantalla abre con el foco en Nombre; Tab entre
+ * campos y Enter crea y entra.
+ */
+export async function createAdmin(window: Page, name: string, password: string): Promise<void> {
+  await window.getByRole('heading', { level: 1, name: 'Crear administrador' }).waitFor()
+  await window.keyboard.type(name)
+  await window.keyboard.press('Tab')
+  await window.keyboard.type(password)
+  await window.keyboard.press('Tab')
+  await window.keyboard.type(password)
+  await window.keyboard.press('Enter')
+  await window.getByRole('navigation', { name: 'Secciones' }).waitFor()
+}
+
+/**
+ * Entrar solo con teclado (CA2): en la Entrada el foco está en los perfiles; ↓ hasta el perfil,
+ * Tab a la contraseña y Enter.
+ */
+export async function loginAs(window: Page, name: string, password: string, options: { submit?: boolean } = {}): Promise<void> {
+  // Solo en la Entrada: Usuarios también lista perfiles con radios (refinado 2026-12-15).
+  await window.getByRole('heading', { level: 1, name: '¿Quién atiende?' }).waitFor()
+  const profile = window.getByRole('radio', { name: new RegExp(escapeRegExp(name)) })
+  await profile.waitFor()
+  for (let i = 0; i < 6 && !(await isFocused(profile)); i++) await window.keyboard.press('ArrowDown')
+  if (!(await isFocused(profile))) throw new Error(`no se pudo elegir el perfil ${name} con el teclado`)
+  await window.keyboard.press('Tab')
+  await window.keyboard.type(password)
+  if (options.submit === false) return
+  await window.keyboard.press('Enter')
+  // Espera por condición a que el main responda: otra pantalla, la alerta o el perfil en espera.
+  await window.waitForFunction(
+    () =>
+      document.querySelector('h1')?.textContent !== '¿Quién atiende?' ||
+      Boolean(document.querySelector('#contrasena-error')?.textContent?.trim()) ||
+      Boolean(document.querySelector('input[type="radio"]:disabled')),
+    undefined,
+    // Por intervalo: requestAnimationFrame se frena si la ventana no está al frente.
+    { polling: 100 }
+  )
 }
 
 export interface AxeViolation {

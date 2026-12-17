@@ -8,6 +8,7 @@ node_modules/
 .wrangler/
 dist/
 out/
+out-design/
 *.sqlite
 *.db
 test-results/
