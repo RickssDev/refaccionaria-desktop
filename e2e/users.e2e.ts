@@ -250,3 +250,27 @@ test('el foco nunca cae en el vacío: título de la sección al entrar y al nave
   await expect(heading(window)).toHaveText('Mi contraseña')
   await expect(window.getByLabel('Contraseña actual')).toBeFocused()
 })
+
+test('el título que recibe el foco no lleva el anillo de los controles; un botón con foco sí (CA12, fix foco-titulos)', async () => {
+  launched = await launchApp()
+  const { window } = launched
+  await createAdmin(window, ADMIN, ADMIN_PW)
+  const outline = (el: Element) => getComputedStyle(el).outlineStyle
+  for (const [keys, name] of [
+    ['', 'Usuarios'],
+    ['Alt+b', 'Bitácora'],
+    ['Alt+u', 'Usuarios']
+  ] as const) {
+    if (keys) await window.keyboard.press(keys)
+    const title = window.getByRole('heading', { level: 1, name })
+    await expect(title).toBeFocused()
+    // Solo cuenta si el navegador lo considera foco visible (si no, pasaría sin el arreglo).
+    expect(await title.evaluate((el) => el.matches(':focus-visible'))).toBe(true)
+    expect(await title.evaluate(outline)).toBe('none')
+  }
+  // El foco visible de los controles sigue ahí: Tab desde el título llega a «Crear perfil».
+  await window.keyboard.press('Tab')
+  const create = window.getByRole('button', { name: /Crear perfil/ })
+  await expect(create).toBeFocused()
+  expect(await create.evaluate(outline)).toBe('solid')
+})

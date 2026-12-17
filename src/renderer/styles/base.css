@@ -26,6 +26,12 @@ body {
   outline-offset: var(--space-1);
 }
 
+/* Destinos de foco no interactivos (títulos con tabindex="-1"): reciben el foco para que el lector
+   de pantalla anuncie la sección, pero no son controles y no llevan su anillo (system.md). */
+:is(h1, h2, h3)[tabindex="-1"]:focus-visible {
+  outline-style: none;
+}
+
 .mono {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
