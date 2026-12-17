@@ -273,11 +273,19 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
   - nota: gitleaks 8.30.1 (binario oficial de Windows, SHA-256 comprobado con el checksums.txt de la release, que coincide con el hash de ADR 0006 para linux) sobre todo el historial, 2026-12-15: 4 hallazgos `generic-api-key`, todos contraseñas inventadas de tests (falsos positivos), que harían fallar el job de secretos de CI; decide /review (p. ej. `.gitleaksignore` con estas huellas): 20d04762eb2b6bdde7b1d13b3c5bb8676369fb45:src/main/ipc/channels/users-channels.test.ts:generic-api-key:31 · 408a6ea2f93fac83d974b15d068c94f4f3777fd1:src/main/auth/auth-service.test.ts:generic-api-key:153 · 408a6ea2f93fac83d974b15d068c94f4f3777fd1:src/main/auth/auth-service.test.ts:generic-api-key:201 · 408a6ea2f93fac83d974b15d068c94f4f3777fd1:src/main/auth/auth-service.test.ts:generic-api-key:244
 
 ## Despliegue (lo ejecuta `/release`)
-- [ ] T095 Desplegar a staging y verificar criterios de aceptación — en esta app, "staging" es la PC de prueba con Windows:
+- [x] T095 Desplegar a staging y verificar criterios de aceptación — en esta app, "staging" es la PC de prueba con Windows:
   - Instalar 0.2.0 sobre 0.1.0 → existe el respaldo `…-esquema-1.sqlite`, `db.migration.applied` versión 2 y abre «Crear administrador» (P6, P7).
   - Crear el admin, salir y entrar → de Enter al marco en < 2 s en la PC de prueba (RNF).
   - Rollback de ensayo: reinstalar 0.1.0 y copiar el respaldo → abre «Base lista · esquema 1».
-- [ ] T096 Aprobación humana para producción
+  - nota: prueba de entrega OK 2026-12-16 (agente, a petición del usuario) en esta PC con `Refaccionaria Setup 0.2.0.exe` (SHA-256 6299a49d…236c3, commit c656029, tag local v0.2.0-rc.1) sobre `Refaccionaria Setup 0.1.0.exe` (SHA-256 7eb1c3d8…fd89a), con la carpeta de datos real apartada antes y restaurada después:
+  - 0.1.0 instalada en silencio abre con «Versión 0.1.0 · Base lista · esquema 1».
+  - 0.2.0 encima: log `app.start` 0.2.0 → `db.backup.created` `refaccionaria-20261216-201305-esquema-1.sqlite` → `db.migration.applied` versión 2; abre «Crear administrador» con el foco en Nombre.
+  - Admin creado con teclado, `Ctrl+Q` y entrada: de `Enter` a `auth.login.ok` 1,12 s (incluye SendKeys y scrypt); el Marco abre en Usuarios. Log sin nombres ni contraseña.
+  - Rollback de ensayo: 0.1.0 reinstalada y el respaldo copiado sobre `data/refaccionaria.sqlite` (comprobado: solo migración 1) → «Versión 0.1.0 · Base lista · esquema 1».
+  - Desinstalación silenciosa: borra solo `%LOCALAPPDATA%\Programs\Refaccionaria`; repos y datos intactos.
+  - Método: el ejecutable empaquetado no admite depuración remota (fuses, TM7), así que no se puede manejar con Playwright; se usó teclado por SendKeys, capturas de pantalla, el log y la base. Prueba **con red**; la entrega al taller se prueba sin red (T097).
+- [x] T096 Aprobación humana para producción
+  - aprobado por RickssDev el 2026-12-16 20:22 para v0.2.0 («desplegar v0.2.0 a produccion»)
 - [ ] T097 Desplegar a producción y vigilar métricas del plan (Rollout) — entrega en la PC del taller junto al dueño, que crea su perfil; verificar Bitácora y `logs/app.log` sin nombres
 - [ ] T098 Marcar spec como `released`
 
