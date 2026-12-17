@@ -1,7 +1,8 @@
 ---
 id: 002
 slug: usuarios-sesion
-status: implemented
+status: released
+released: v0.2.0 (2026-12-16)
 created: 2026-12-13
 extends: []
 ---

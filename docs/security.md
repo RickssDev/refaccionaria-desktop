@@ -86,17 +86,19 @@ Correcciones:
 
 ### RS2 · Media — Pérdida de acceso del único admin
 Sin recuperación de contraseña, si el admin la olvida nadie puede entrar.
+**Estado: mitigado (v0.2.0)** — todas sus correcciones liberadas en la spec 002.
 
 Correcciones:
-- RS2.a Permitir dos perfiles admin (p. ej. dueño y encargado) — estado: pendiente (implementada en 002: hasta 2 administradores activos; la marca `/release`)
-- RS2.b Procedimiento de soporte documentado (restablecimiento con acceso físico a la PC y respaldo) — estado: pendiente (implementada en 002: archivo firmado de un solo uso, respaldo previo y auditoría; la marca `/release`)
+- RS2.a Permitir dos perfiles admin (p. ej. dueño y encargado) — estado: mitigada (v0.2.0): hasta 2 administradores activos (spec 002)
+- RS2.b Procedimiento de soporte documentado (restablecimiento con acceso físico a la PC y respaldo) — estado: mitigada (v0.2.0): archivo firmado de un solo uso, respaldo previo y auditoría (spec 002)
 
 ### RS3 · Alta — Escalada de privilegios del empleado (A01: control de acceso roto)
 El empleado no debe ver nómina ni ganancias ni cambiar precios.
+**Estado: mitigado (v0.2.0)** — matriz y tests liberados en la spec 002; cada spec que añada canales (nómina, ganancias, precios) los registra en la matriz y en `access.test.ts`.
 
 Correcciones:
-- RS3.a Matriz de permisos por rol en `src/shared` usada por las guardas IPC — estado: pendiente (implementada en 002: `src/shared/access/policy.ts` en el registro IPC; la marca `/release`)
-- RS3.b Tests de rechazo por canal IPC sin sesión o sin permiso (P9) — estado: pendiente (implementada en 002: matriz de `src/main/ipc/access.test.ts` y `e2e/access.e2e.ts`; la marca `/release`)
+- RS3.a Matriz de permisos por rol en `src/shared` usada por las guardas IPC — estado: mitigada (v0.2.0): `src/shared/access/policy.ts` en el registro IPC (spec 002)
+- RS3.b Tests de rechazo por canal IPC sin sesión o sin permiso (P9) — estado: mitigada (v0.2.0): matriz de `src/main/ipc/access.test.ts` y `e2e/access.e2e.ts` (spec 002)
 
 ### RS4 · Alta — Renderer comprometido con acceso al sistema (A05/A08: configuración, integridad)
 Un XSS en el renderer con Electron mal configurado da acceso a archivos y procesos.

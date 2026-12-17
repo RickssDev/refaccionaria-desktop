@@ -84,9 +84,10 @@ No aplica como servicio. Avisos dentro de la app:
 ### OB1 · Media — Logins y cambios de usuarios no se auditan
 El usuario eligió auditar solo dinero e inventario; sin estos eventos no se puede saber quién
 usó una cuenta ajena o cambió permisos.
+**Estado: mitigado (v0.2.0)** — todas sus correcciones liberadas en la spec 002.
 Correcciones:
-- OB1.a Registrar logins exitosos y fallidos en el log local (sin datos personales) — estado: pendiente (implementada en 002: `auth.login.*` con `actor_id`/`targetId`; la marca `/release`)
-- OB1.b Confirmar con el usuario si se añaden a la auditoría formal — estado: pendiente (confirmado 2026-12-13 e implementado en 002: van a la bitácora; la marca `/release`)
+- OB1.a Registrar logins exitosos y fallidos en el log local (sin datos personales) — estado: mitigada (v0.2.0): `auth.login.*` con `actor_id`/`targetId` (spec 002)
+- OB1.b Confirmar con el usuario si se añaden a la auditoría formal — estado: mitigada (v0.2.0): confirmado 2026-12-13; van a la bitácora (spec 002)
 
 ## Brechas por confirmar
 - Retención de auditoría y registros contables — depende de: acuerdo con el cliente — cómo confirmarla: preguntar al cliente y actualizar `.ai/project.yaml → observability.audit.retention`.

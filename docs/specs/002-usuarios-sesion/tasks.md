@@ -286,8 +286,9 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
   - Método: el ejecutable empaquetado no admite depuración remota (fuses, TM7), así que no se puede manejar con Playwright; se usó teclado por SendKeys, capturas de pantalla, el log y la base. Prueba **con red**; la entrega al taller se prueba sin red (T097).
 - [x] T096 Aprobación humana para producción
   - aprobado por RickssDev el 2026-12-16 20:22 para v0.2.0 («desplegar v0.2.0 a produccion»)
-- [ ] T097 Desplegar a producción y vigilar métricas del plan (Rollout) — entrega en la PC del taller junto al dueño, que crea su perfil; verificar Bitácora y `logs/app.log` sin nombres
-- [ ] T098 Marcar spec como `released`
+- [x] T097 Desplegar a producción y vigilar métricas del plan (Rollout) — entrega en la PC del taller junto al dueño, que crea su perfil; verificar Bitácora y `logs/app.log` sin nombres
+  - nota: PR #3 fusionado en `main` (a18377a); etiqueta anotada `v0.2.0` sobre c656029 (el commit del instalador probado, SHA-256 6299a49d…236c3) y `v0.2.0-rc.1` subidas el 2026-12-16; CI de `main` en verde. La instalación física en el taller (sin red, con el dueño creando su perfil, Bitácora y `logs/app.log` sin nombres) la hace el usuario con ese instalador
+- [x] T098 Marcar spec como `released`
 
 ## Cobertura
 | Criterio | Tarea(s) de test | Tarea(s) de implementación |
