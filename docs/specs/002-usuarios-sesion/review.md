@@ -5,7 +5,7 @@ round: 3
 date: 2026-12-16
 base: 46b427a
 head: 5ca17e8
-human_signoff: pending
+human_signoff: RickssDev 2026-12-16
 ---
 
 # Review · 002 Usuarios y sesión
@@ -13,7 +13,7 @@ human_signoff: pending
 ## Resumen
 Aprobada. R32, el único hallazgo abierto de la ronda 2, está corregido con su test, y el diff no
 introduce hallazgos nuevos. La deuda aceptada (R8–R24, R26–R31, R33–R36) pasa al roadmap en
-`/release`. Falta la revisión humana que exige la definición de terminado de la constitución.
+`/release`. Revisión humana firmada por RickssDev el 2026-12-16.
 Conteo: bloqueante 0 · importante 0 · menor 0 (nuevos)
 
 Ronda `--rerun` sobre `46b427a..5ca17e8` (diff de código de 3,6 KB, 2 archivos). La revisé yo,
