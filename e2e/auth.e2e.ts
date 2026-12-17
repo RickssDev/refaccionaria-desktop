@@ -1,5 +1,7 @@
 /// <reference lib="dom" />
 // Acceso y sesión, todo con teclado (spec 002: CA1–CA4, CA6, CA12; TM1, TM3).
+import { DatabaseSync } from 'node:sqlite'
+import { join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 import type { Api } from '../src/shared/ipc/channels'
 import { createAdmin, launchApp, loginAs, seriousA11yViolations, waitForApp, type LaunchedApp } from './helpers/launch'
@@ -139,6 +141,37 @@ test('la Entrada no se vuelve a montar: anuncia el 5.º fallo en su región y co
   await expect(window.locator('h1[data-marca]')).toHaveCount(1)
   await expect(rosa).toBeChecked()
   await expect(window.getByLabel('Contraseña')).toHaveValue('Clave-Ro')
+  await expect(window.getByLabel('Contraseña')).toBeFocused()
+})
+
+test('con todos los perfiles en espera, al terminar la espera el foco vuelve al perfil (CA3, CA12, R32)', async () => {
+  launched = await launchApp()
+  const { window, userDataDir } = launched
+  await createAdmin(window, ADMIN, ADMIN_PW)
+  await window.keyboard.press('Control+q')
+  await window.clock.install()
+
+  await loginAs(window, ADMIN, 'mala-mala-1')
+  for (let i = 2; i <= 5; i++) {
+    await expect(window.getByRole('alert').filter({ hasText: 'Contraseña incorrecta' })).toBeVisible()
+    await window.getByLabel('Contraseña').focus()
+    await window.keyboard.press('Control+a')
+    await window.keyboard.type(`mala-mala-${i}`)
+    await window.keyboard.press('Enter')
+  }
+  const rosa = window.getByRole('radio', { name: new RegExp(ADMIN) })
+  await expect(rosa).toBeDisabled()
+
+  // La espera vence en el main (preparación de datos: el main no tiene reloj falso) y el renderer
+  // llega a su hora límite con el reloj falso; la lista nueva trae el perfil disponible.
+  const db = new DatabaseSync(join(userDataDir, 'data', 'refaccionaria.sqlite'))
+  db.exec('PRAGMA busy_timeout = 5000')
+  db.prepare('UPDATE users SET locked_until = 1 WHERE locked_until IS NOT NULL').run()
+  db.close()
+  await window.clock.runFor(5 * 60 * 1000 + 2_000)
+  await expect(rosa).toBeEnabled()
+  await expect(rosa).toBeFocused()
+  await window.keyboard.press('Tab')
   await expect(window.getByLabel('Contraseña')).toBeFocused()
 })
 

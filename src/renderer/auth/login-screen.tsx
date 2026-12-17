@@ -32,7 +32,8 @@ export function LoginScreen({ api, profiles, receivedAt, onDone }: { api: Api; p
   const [selected, setSelected] = useState<string | undefined>(() => firstAvailable(profiles))
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
-  // Radio que debe recibir el foco: al montar y cuando el elegido queda en espera.
+  // Radio que debe recibir el foco: al montar, cuando el elegido queda en espera y cuando vuelve a
+  // estar disponible (con todos en espera el radio deshabilitado no puede tener el foco, R32).
   const [focusTarget, setFocusTarget] = useState(() => ({ id: selected }))
   const [synced, setSynced] = useState(profiles)
   if (synced !== profiles) {
@@ -44,6 +45,8 @@ export function LoginScreen({ api, profiles, receivedAt, onDone }: { api: Api; p
       setPassword('')
       setError('')
       setFocusTarget({ id: next })
+    } else if (synced.find((p) => p.id === selected)?.waitSeconds != null) {
+      setFocusTarget({ id: selected })
     }
   }
   const [busy, setBusy] = useState(false)
