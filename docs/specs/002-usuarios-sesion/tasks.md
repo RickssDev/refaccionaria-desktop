@@ -251,6 +251,10 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
   - nota: huellas ligadas a sus commits: siguen válidas mientras no se reescriba la historia
   - nota: añadida por /review: R7
 
+- [ ] T074 Escribir el e2e de foco con todos los perfiles en espera: con un solo administrador, tras 5 fallos y cuando termina la espera y la lista nueva trae al perfil disponible, el radio del perfil queda enfocado y se puede escribir la contraseña con `Tab` — `e2e/auth.e2e.ts` — hecho cuando: el caso falla hoy (dos pasadas) porque el foco queda en `body` — cubre: CA3, CA12
+  - nota: añadida por /review: R32
+- [ ] T075 Devolver el foco al radio del elegido cuando pasa de en espera a disponible en una lista nueva — `src/renderer/auth/login-screen.tsx` — hecho cuando: T074 pasa (dos pasadas), axe sin violaciones serias en la Entrada y `auth.e2e.ts` completo en verde — cubre: CA3, CA12 — depende: T074
+  - nota: añadida por /review: R32
 ## Integración y documentación
 - [x] T090 Actualizar `docs/architecture.md` según «Impacto en arquitectura» del plan (módulos auth, users, audit, support y design-preview; Datos; Backend → Autenticación; Frontend → Routing con ADR 0008; Contrato entre capas) — depende: T061
   - nota: Módulos (auth, users, audit, support, vista de diseño), Datos (users, audit_events solo anexada, install_id), Frontend → Routing (ADR 0008), Backend → Autenticación (ADR 0007) y Contrato entre capas (13 canales y orden del registro)
@@ -259,7 +263,7 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
   - nota: la Bitácora muestra el motivo de un restablecimiento de soporte rechazado (archivo dañado, firma no válida, de otro equipo, vencido, ya usado, administrador desconocido)
   - nota: sign-reset.mjs usa readline: muestra la contraseña al teclearla (dicho en deployment.md) y con entrada por tubería pierde la segunda respuesta; en terminal funciona
   - nota: verificación manual OK 2026-12-15 (usuario): recorrido con la app compilada, carpeta de datos temporal y la clave real: firma → aplica → Contraseña nueva → Bitácora → archivo borrado; el mismo archivo otra vez → rechazado «ya usado»
-- [x] T092 Marcar spec como `implemented`
+- [ ] T092 Marcar spec como `implemented`
   - nota: suite final 2026-12-15: Vitest 249/249, lint y typecheck limpios, e2e 26 pasan y 4 omitidos (los empaquetados: dist/win-unpacked bloqueado por OneDrive; T028 comprobado sobre un empaquetado en el scratchpad)
   - nota: el bloqueo de dist/ no era OneDrive sino VS Code (Electron abre los .asar del workspace); tras recargarlo, dist/win-unpacked regenerado: packaged.e2e 4/4 en dos pasadas y la suite e2e completa 30/30 sin omitidos (2026-12-15)
   - nota: gitleaks 8.30.1 (binario oficial de Windows, SHA-256 comprobado con el checksums.txt de la release, que coincide con el hash de ADR 0006 para linux) sobre todo el historial, 2026-12-15: 4 hallazgos `generic-api-key`, todos contraseñas inventadas de tests (falsos positivos), que harían fallar el job de secretos de CI; decide /review (p. ej. `.gitleaksignore` con estas huellas): 20d04762eb2b6bdde7b1d13b3c5bb8676369fb45:src/main/ipc/channels/users-channels.test.ts:generic-api-key:31 · 408a6ea2f93fac83d974b15d068c94f4f3777fd1:src/main/auth/auth-service.test.ts:generic-api-key:153 · 408a6ea2f93fac83d974b15d068c94f4f3777fd1:src/main/auth/auth-service.test.ts:generic-api-key:201 · 408a6ea2f93fac83d974b15d068c94f4f3777fd1:src/main/auth/auth-service.test.ts:generic-api-key:244
@@ -278,7 +282,7 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
 |---|---|---|
 | CA1 | T016, T024, T027 | T038, T041, T053, T056 |
 | CA2 | T016, T024 | T038, T041, T051, T057 |
-| CA3 | T016, T024, T065, T069 | T038, T057, T066, T070 |
+| CA3 | T016, T024, T065, T069, T074 | T038, T057, T066, T070, T075 |
 | CA4 | T015, T024 | T037, T041, T050, T053 |
 | CA5 | T011, T017, T025, T067 | T030, T039, T042, T052, T059, T068 |
 | CA6 | T016, T017, T019, T024 | T038, T039, T040, T053, T058, T068 |
@@ -287,7 +291,7 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
 | CA9 | T014, T019, T021, T023, T026 | T034, T036, T040, T045, T050, T061 |
 | CA10 | T013, T020, T022 | T032, T041, T042 |
 | CA11 | T018 | T043, T044, T045 |
-| CA12 | T024, T025, T026, T069, T071 | T050, T051, T053, T059, T060, T070, T072 |
+| CA12 | T024, T025, T026, T069, T071, T074 | T050, T051, T053, T059, T060, T070, T072, T075 |
 | CA13 | T012, T016, T017, T019, T021, T022, T025, T063, T067 | T033, T038, T039, T040, T045, T061, T064 |
 | CA14 | T011, T012, T025 | T030, T033, T042, T061 |
 
@@ -327,12 +331,12 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
 | src/preload/index.ts | T036 |
 | src/renderer/main.tsx, src/renderer/app/app-shell.tsx | T053, T070, T072 |
 | src/renderer/components/ | T050, T051, T052 |
-| src/renderer/auth/ | T056, T057, T058, T068, T070 |
+| src/renderer/auth/ | T056, T057, T058, T068, T070, T075 |
 | src/renderer/users/, src/renderer/account/, src/renderer/audit/ | T059, T060, T061, T068, T072 |
 | src/renderer/styles/base.css | T050, T051, T052 |
 | src/renderer/design-preview/, vite.design.config.ts, script design:preview | T028, T054, T055 |
 | scripts/support/generate-keys.mjs, sign-reset.mjs | T018, T043 |
-| e2e/auth.e2e.ts, users.e2e.ts, access.e2e.ts; security, offline, startup, helpers/launch.ts | T023, T024, T025, T026, T027, T067, T069, T071 |
+| e2e/auth.e2e.ts, users.e2e.ts, access.e2e.ts; security, offline, startup, helpers/launch.ts | T023, T024, T025, T026, T027, T067, T069, T071, T074 |
 | .gitleaksignore | T073 |
 | docs/security.md, docs/observability.md, .ai/project.yaml, docs/architecture.md, docs/deployment.md, docs/roadmap.md | T062, T090, T091 |
 
