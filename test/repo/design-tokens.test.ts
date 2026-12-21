@@ -61,6 +61,8 @@ describe('tokens.css = system.md (P22)', () => {
   it('reconoce los tokens que documenta system.md', () => {
     expect(doc.size).toBeGreaterThan(30)
     expect(doc.get('--sheet-max')).toBe('56rem')
+    expect(doc.get('--field-search')).toBe('52px')
+    expect(doc.get('--col-price')).toBe('7rem')
   })
 
   it.each([...documentedTokens().entries()])('%s vale %s en tokens.css', (token, value) => {

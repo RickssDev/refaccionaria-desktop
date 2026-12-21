@@ -179,6 +179,9 @@
     --shadow-1: 0 1px 0 #D9CFBC, 0 2px 6px rgb(29 27 23 / .08);
     --touch-min: 44px;
     --sheet-max: 56rem;
+    --field-search: 52px;
+    --col-code: 4rem; --col-size: 9rem; --col-years: 13rem; --col-shelf: 5rem; --col-price: 7rem;
+    --filter-vehicle: 20rem; --filter-category: 13rem;
 
     --duration-fast: 150ms; --duration-base: 250ms;
     --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -280,6 +283,17 @@
                 color: var(--color-text); text-decoration: none; font-weight: var(--weight-strong); }
   .opt .c-appbar nav a[aria-current="page"] { color: var(--color-primary); box-shadow: inset 0 -3px 0 var(--color-primary); }
   .opt .c-appbar .c-who { margin-left: auto; display: flex; align-items: center; gap: var(--space-3); }
+  .opt .c-find { display: grid; grid-template-columns: minmax(0, 1fr) var(--filter-vehicle) var(--filter-category); gap: var(--space-4); }
+  .opt .c-find label { display: flex; justify-content: space-between; gap: var(--space-2); }
+  .opt .c-find input, .opt .c-find select { min-height: var(--field-search); border-color: var(--color-text); }
+  .opt .c-find .c-field:first-child input { border-width: 2px; font-size: var(--text-h2); }
+  .opt .c-piece-cols, .opt .c-piece-line { display: grid; grid-template-columns: var(--col-code) minmax(0, 1fr) var(--col-size) var(--col-years) var(--col-shelf) var(--col-price); gap: var(--space-4); padding: var(--space-2) var(--space-3); align-items: baseline; }
+  .opt .c-piece-cols { color: var(--color-text-muted); font-size: var(--text-small); font-weight: 700; border-bottom: var(--border-width) solid var(--color-rule); }
+  .opt .c-piece-cols :last-child, .opt .c-piece-line :last-child { text-align: right; }
+  .opt .c-piece { border-bottom: var(--border-width) solid var(--color-rule); background: var(--color-surface); }
+  .opt .c-piece small { display: block; color: var(--color-text-muted); font-size: var(--text-small); }
+  .opt .c-piece[aria-current] { box-shadow: inset 3px 0 0 var(--color-primary); }
+  .opt .c-piece-body { display: flex; justify-content: space-between; align-items: end; gap: var(--space-4); padding: 0 var(--space-3) var(--space-3) calc(var(--col-code) + var(--space-4) + var(--space-3)); }
   .opt .c-pick { list-style: none; margin: 0; padding: 0; max-width: var(--sheet-max); background: var(--color-surface); border: var(--border-width) solid var(--color-border); }
   .opt .c-pick > li { border-bottom: var(--border-width) solid var(--color-rule); padding: var(--space-3); }
   .opt .c-pick > li[aria-selected="true"] { box-shadow: inset 3px 0 0 var(--color-primary); }
@@ -493,6 +507,20 @@
             <li class="is-off"><input type="radio" name="muestra-perfil" id="mp3"><label for="mp3" class="c-pick-name">Empleado anterior</label><span class="c-pick-meta">Empleado · <strong>Desactivado</strong></span></li>
           </ul></fieldset>
           <p class="t-small" style="margin-top:var(--space-2)">Los estados se escriben; el color solo apoya.</p>
+        </div>
+        <div style="grid-column:1/-1;overflow-x:auto">
+          <span class="v-label">Franja de búsqueda y renglón de pieza: normal y elegido (spec 003) · precios de ejemplo</span>
+          <div style="min-width:66rem">
+            <div class="c-find" role="search" aria-label="Catálogo (muestra)" style="margin-bottom:var(--space-4)">
+              <div class="c-field"><label for="fb1"><span>Buscar por código, nº de parte, medida o nombre</span><kbd>F2</kbd></label><input id="fb1" type="search"></div>
+              <div class="c-field"><label for="fb2"><span>Moto o cuatrimoto</span><kbd>F3</kbd></label><input id="fb2" value="Italika FT150 2020"></div>
+              <div class="c-field"><label for="fb3"><span>Categoría</span><kbd>F4</kbd></label><select id="fb3"><option>Todas</option></select></div>
+            </div>
+            <div class="c-piece-cols"><span>Código</span><span>Pieza</span><span>Medida</span><span>Años que le queda</span><span>Anaquel</span><span>Precio</span></div>
+            <div class="c-piece"><div class="c-piece-line"><span class="mono">0003</span><span><strong>Balatas delanteras</strong><small><span class="mono">BD-FT150</span> · Balatas</small></span><span class="mono">—</span><span class="mono">2019–2024</span><span class="mono">A-2</span><strong class="mono">$185.00</strong></div></div>
+            <div class="c-piece" aria-current="true"><div class="c-piece-line"><span class="mono">0004</span><span><strong>Balatas traseras</strong><small><span class="mono">BT-FT150</span> · Balatas</small></span><span class="mono">110 mm</span><span class="mono">2019–2024</span><span class="mono">A-2</span><strong class="mono">$160.00</strong></div>
+              <div class="c-piece-body"><span class="t-small">También: Italika FT125 2015 en adelante<br>Costo <span class="mono">$90.00</span></span><span class="c-row"><button class="c-btn c-btn--row" type="button">Ver ficha <kbd>Enter</kbd></button><button class="c-btn c-btn--row" type="button">Editar <kbd>Alt+E</kbd></button></span></div></div>
+          </div>
         </div>
         <div>
           <span class="v-label">Estados de pantalla: vacío, cargando, error</span>
