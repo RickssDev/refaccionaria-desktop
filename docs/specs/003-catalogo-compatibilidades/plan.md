@@ -1,6 +1,6 @@
 ---
 spec: 003-catalogo-compatibilidades
-status: approved   # corregido tras /analyze (ronda 1) y aprobado por el usuario 2026-12-21
+status: approved   # corregido tras /analyze (rondas 1 y 2) y aprobado por el usuario 2026-12-21
 constitution_version: 1.0.0
 created: 2026-12-21
 ---
@@ -132,7 +132,7 @@ Los triggers de `audit_events` siguen vigentes tras el `ALTER` (comprobado en la
 - **Universal con modelos:** el main lo rechaza en el campo de compatibilidades; la pantalla pide confirmar antes de quitarlos, y al cancelar todo queda como estaba.
 - **Compatibilidad en el renglón:** sin moto elegida, el primer modelo por orden alfabético con sus años y «y N más» (N = otros modelos): «Italika FT150 2008–2012, 2015–2020 y 2 más»; sin rango, «todos los años». Varios rangos del mismo modelo cuentan como uno. Con moto elegida, solo los años de ese modelo. «Universal» o «Sin registrar» cuando corresponde.
 - **Longitudes:** código 20 · nombre 80 · nº de parte 40 · marca de la pieza 40 · medida 30 · anaquel 20 · notas 300 · marca y modelo de moto 40 · categoría 40 · búsqueda 100.
-- **Quién avisa de un texto largo:** el servicio devuelve el error en su campo y la pantalla no recorta lo escrito. En la búsqueda, la pantalla muestra «Escribe 100 caracteres o menos» sin consultar. Los esquemas zod son solo el tope contra abuso (1,000 caracteres por campo, 500 compatibilidades y 100 en la búsqueda): pasarlo responde `INVALID_INPUT`, y desde la pantalla no se llega ahí.
+- **Quién avisa de un texto largo:** la pantalla no recorta lo escrito: comprueba el largo con las mismas constantes que el servicio y muestra el error en su campo sin enviar; el servicio lo repite. En la búsqueda, la pantalla muestra «Escribe 100 caracteres o menos» sin consultar. Los esquemas zod son solo el tope contra abuso (1,000 caracteres por campo, 500 compatibilidades y 100 en la búsqueda): pasarlo responde `INVALID_INPUT`, y desde la pantalla no se llega ahí, ni pegando un texto enorme.
 - Los importes cruzan como **texto** al guardar; el main los convierte a centavos y devuelve el error por campo. Al leer, cruzan en centavos.
 
 ### Canales IPC
