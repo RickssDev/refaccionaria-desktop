@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import type { Api, IpcResult } from '@shared/ipc/channels'
 import type { AuthState } from '@shared/schemas/auth'
 import type { AuditEvent } from '@shared/schemas/audit'
+import type { CatalogOptions, Product } from '@shared/schemas/catalog'
 import type { UserListItem } from '@shared/schemas/users'
 import { AppShell } from '../app/app-shell'
 import type { Section } from '../components/app-bar'
@@ -56,6 +57,17 @@ const events: AuditEvent[] = [
 const lastAdmin = () => users.filter((u) => u.active && u.role === 'admin').length === 1
 const relabel = () => (users = users.map((u) => ({ ...u, isLastAdmin: u.active && u.role === 'admin' && lastAdmin() })))
 
+// Datos de ejemplo del candidato aceptado (docs/specs/003-…/design/candidatos/c2-catalogo.html).
+const options: CatalogOptions = {
+  categories: ['Aceites', 'Balatas', 'Baleros', 'Llantas', 'Piezas de motor', 'Tornillería'].map((name, i) => ({ id: uuid(200 + i), name, products: i === 5 ? 0 : 3 })),
+  models: [
+    { id: uuid(300), kind: 'cuatrimoto', make: 'Honda', name: 'TRX 250', products: 0 },
+    { id: uuid(301), kind: 'moto', make: 'Italika', name: 'DM200', products: 4 },
+    { id: uuid(302), kind: 'moto', make: 'Italika', name: 'FT150', products: 8 }
+  ]
+}
+const products: Product[] = []
+
 const api: Api = {
   getStatus: () => ok({ version: '0.2.0', schemaVersion: 2, state: 'ready' }),
   quit: () => ok(null),
@@ -87,7 +99,22 @@ const api: Api = {
     return ok({ status: 'ok' })
   },
   resetUserPassword: () => ok({ status: 'ok' }),
-  listAudit: () => ok({ events, next: null })
+  listAudit: () => ok({ events, next: null }),
+  searchProducts: () => ok({ items: products, total: products.length, universalTotal: products.filter((p) => p.universal).length }),
+  searchInactiveProducts: () => ok({ items: [], total: 0, universalTotal: 0 }),
+  getProduct: ({ productId }) => {
+    const product = products.find((p) => p.id === productId)
+    return ok(product ? { status: 'ok', product } : { status: 'not-found' })
+  },
+  getCatalogOptions: () => ok(options),
+  getNextCode: () => ok({ code: '0042' }),
+  createProduct: () => ok({ status: 'invalid', fields: { name: 'Escribe el nombre.', categoryId: 'Elige una categoría.', price: 'Escribe el precio.' } }),
+  updateProduct: () => ok({ status: 'ok' }),
+  setProductActive: () => ok({ status: 'ok' }),
+  saveModel: () => ok({ status: 'duplicate' }),
+  deleteModel: () => ok({ status: 'in-use', products: 8 }),
+  saveCategory: () => ok({ status: 'duplicate' }),
+  deleteCategory: () => ok({ status: 'in-use', products: 3 })
 }
 
 const sections: Partial<Record<Screen, Section>> = { bitacora: 'audit', 'mi-contrasena': 'account', empleado: 'account' }

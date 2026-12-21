@@ -4,59 +4,9 @@ import type { AuditEvent } from '@shared/schemas/audit'
 import { Button } from '../components/button'
 import { AlertRegion } from '../components/notice'
 import { call, failureText } from '../app/ipc'
+import { eventExtra, eventLabel } from './audit-text'
 
 const PAGE = 50
-
-function label(event: AuditEvent): string {
-  const reason = event.detail?.reason
-  const rejected = event.result === 'rechazado'
-  switch (event.action) {
-    case 'auth.setup':
-      return 'Administrador creado'
-    case 'auth.login':
-      return rejected ? (reason === 'locked' ? 'Entrada rechazada (en espera)' : 'Entrada rechazada (contraseña incorrecta)') : 'Entrada'
-    case 'auth.lockout':
-      return 'Perfil en espera tras 5 intentos fallidos'
-    case 'auth.logout':
-      return 'Salida'
-    case 'account.password-changed':
-      return rejected ? 'Cambio de contraseña rechazado' : 'Contraseña cambiada'
-    case 'user.created':
-      return rejected ? 'Alta de perfil rechazada (límite)' : 'Perfil creado'
-    case 'user.role-changed':
-      return 'Rol cambiado'
-    case 'user.deactivated':
-      return 'Perfil desactivado'
-    case 'user.reactivated':
-      return 'Perfil reactivado'
-    case 'user.password-reset':
-      return 'Contraseña restablecida'
-    case 'access.denied':
-      return 'Acceso denegado'
-    case 'support.admin-reset':
-      return rejected ? 'Restablecimiento de soporte rechazado' : 'Restablecimiento de soporte'
-    default:
-      return event.action
-  }
-}
-
-const ROLE = { admin: 'administrador', empleado: 'empleado' } as Record<string, string>
-const SUPPORT_REASON: Record<string, string> = {
-  malformed: 'archivo dañado',
-  'bad-signature': 'firma no válida',
-  'other-equipment': 'de otro equipo',
-  expired: 'vencido',
-  'nonce-used': 'ya usado',
-  'unknown-admin': 'administrador desconocido'
-}
-function extra(event: AuditEvent): string | null {
-  const d = event.detail
-  if (!d) return null
-  if (event.action === 'user.role-changed') return `${ROLE[String(d.from)] ?? d.from} → ${ROLE[String(d.to)] ?? d.to}`
-  if (event.action === 'access.denied') return String(d.channel)
-  if (event.action === 'support.admin-reset' && event.result === 'rechazado') return SUPPORT_REASON[String(d.reason)] ?? String(d.reason)
-  return null
-}
 
 const when = new Intl.DateTimeFormat('es-MX', { dateStyle: 'short', timeStyle: 'medium' })
 
@@ -100,14 +50,14 @@ export function AuditScreen({ api }: { api: Api }) {
               <div className="r__line audit-line">
                 <span className="mono small">{when.format(new Date(e.occurredAt))}</span>
                 <span>
-                  <span className="r__name">{label(e)}</span>
+                  <span className="r__name">{eventLabel(e)}</span>
                   <span className="r__sub">
                     Por <strong>{e.actorName}</strong>
                     {e.targetName && <> · sobre {e.targetName}</>}
-                    {extra(e) && (
+                    {eventExtra(e) && (
                       <>
                         {' '}
-                        · <span className="mono">{extra(e)}</span>
+                        · <span className="mono">{eventExtra(e)}</span>
                       </>
                     )}
                   </span>

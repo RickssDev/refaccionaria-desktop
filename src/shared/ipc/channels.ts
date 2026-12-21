@@ -3,6 +3,27 @@ import type { AppStatus } from '../schemas/app-status'
 import type { AuditListInput, AuditPage } from '../schemas/audit'
 import type { AuthState, ChangePasswordInput, ChangePasswordResult, LoginInput, LoginResult, SetupAdminInput, SetupAdminResult } from '../schemas/auth'
 import type {
+  CatalogOptions,
+  CreateProductInput,
+  CreateProductResult,
+  DeleteCategoryInput,
+  DeleteListResult,
+  DeleteModelInput,
+  GetProductResult,
+  NextCode,
+  ProductIdInput,
+  SaveCategoryInput,
+  SaveCategoryResult,
+  SaveModelInput,
+  SaveModelResult,
+  SearchInput,
+  SearchResult,
+  SetProductActiveInput,
+  SetProductActiveResult,
+  UpdateProductInput,
+  UpdateProductResult
+} from '../schemas/catalog'
+import type {
   ChangeUserResult,
   CreateUserInput,
   CreateUserResult,
@@ -27,7 +48,19 @@ export const CHANNELS = [
   'users:set-role',
   'users:set-active',
   'users:reset-password',
-  'audit:list'
+  'audit:list',
+  'catalog:search',
+  'catalog:search-inactive',
+  'catalog:get',
+  'catalog:options',
+  'catalog:next-code',
+  'catalog:create-product',
+  'catalog:update-product',
+  'catalog:set-active',
+  'catalog:save-model',
+  'catalog:delete-model',
+  'catalog:save-category',
+  'catalog:delete-category'
 ] as const
 export type ChannelName = (typeof CHANNELS)[number]
 
@@ -49,4 +82,16 @@ export interface Api {
   setUserActive(input: z.input<typeof SetActiveInput>): Promise<IpcResult<ChangeUserResult>>
   resetUserPassword(input: z.input<typeof ResetPasswordInput>): Promise<IpcResult<ResetPasswordResult>>
   listAudit(input: z.input<typeof AuditListInput>): Promise<IpcResult<AuditPage>>
+  searchProducts(input: z.input<typeof SearchInput>): Promise<IpcResult<SearchResult>>
+  searchInactiveProducts(input: z.input<typeof SearchInput>): Promise<IpcResult<SearchResult>>
+  getProduct(input: z.input<typeof ProductIdInput>): Promise<IpcResult<GetProductResult>>
+  getCatalogOptions(): Promise<IpcResult<CatalogOptions>>
+  getNextCode(): Promise<IpcResult<NextCode>>
+  createProduct(input: z.input<typeof CreateProductInput>): Promise<IpcResult<CreateProductResult>>
+  updateProduct(input: z.input<typeof UpdateProductInput>): Promise<IpcResult<UpdateProductResult>>
+  setProductActive(input: z.input<typeof SetProductActiveInput>): Promise<IpcResult<SetProductActiveResult>>
+  saveModel(input: z.input<typeof SaveModelInput>): Promise<IpcResult<SaveModelResult>>
+  deleteModel(input: z.input<typeof DeleteModelInput>): Promise<IpcResult<DeleteListResult>>
+  saveCategory(input: z.input<typeof SaveCategoryInput>): Promise<IpcResult<SaveCategoryResult>>
+  deleteCategory(input: z.input<typeof DeleteCategoryInput>): Promise<IpcResult<DeleteListResult>>
 }

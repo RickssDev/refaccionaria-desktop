@@ -21,7 +21,19 @@ const api: Api = {
   setUserRole: (input) => invoke('users:set-role', input),
   setUserActive: (input) => invoke('users:set-active', input),
   resetUserPassword: (input) => invoke('users:reset-password', input),
-  listAudit: (input) => invoke('audit:list', input)
+  listAudit: (input) => invoke('audit:list', input),
+  searchProducts: (input) => invoke('catalog:search', input),
+  searchInactiveProducts: (input) => invoke('catalog:search-inactive', input),
+  getProduct: (input) => invoke('catalog:get', input),
+  getCatalogOptions: () => invoke('catalog:options'),
+  getNextCode: () => invoke('catalog:next-code'),
+  createProduct: (input) => invoke('catalog:create-product', input),
+  updateProduct: (input) => invoke('catalog:update-product', input),
+  setProductActive: (input) => invoke('catalog:set-active', input),
+  saveModel: (input) => invoke('catalog:save-model', input),
+  deleteModel: (input) => invoke('catalog:delete-model', input),
+  saveCategory: (input) => invoke('catalog:save-category', input),
+  deleteCategory: (input) => invoke('catalog:delete-category', input)
 }
 
 contextBridge.exposeInMainWorld('api', api)

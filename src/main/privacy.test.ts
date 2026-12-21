@@ -75,4 +75,50 @@ describe('privacidad del log, la base y la bitácora (CA10, CA13, TM5)', () => {
     }
     // Varios hashes scrypt (N = 2^17) a propósito lentos: el mismo margen que passwords.test.ts.
   }, 30_000)
+
+  it('los textos, importes y búsquedas del catálogo no llegan a app.log (003 CA14, TM7)', async () => {
+    const logger = createLogger({ dir: join(dir, 'logs'), level: 'debug' })
+    const setup = buildChannels({ status: { version: '0.3.0', schemaVersion: 3, state: 'ready' }, db, logger, quit: () => undefined })
+    const handlers = new Map<string, (event: unknown, ...args: unknown[]) => unknown>()
+    registerChannels(setup.definitions, {
+      ipc: { handle: (name, listener) => void handlers.set(name, listener) },
+      logger,
+      getSession: setup.getSession,
+      isTrustedSender: () => true,
+      onDenied: setup.onDenied
+    })
+    db.prepare("INSERT INTO users (id, name, name_key, role, password_hash, created_at, updated_at) VALUES ('u1', 'Rosa', 'rosa', 'admin', 'x', 1, 1)").run()
+    setup.sessions!.start({ userId: 'u1', role: 'admin', mustChangePassword: false })
+    const call = async (name: string, input?: unknown) => {
+      const result = (await handlers.get(name)!({}, ...(input === undefined ? [] : [input]))) as { ok: boolean; data: { status: string; id: string } }
+      expect(result.ok, name).toBe(true)
+      return result.data
+    }
+    const model = await call('catalog:save-model', { kind: 'moto', make: 'MarcaMarcada', name: 'ModeloMarcado' })
+    const category = await call('catalog:save-category', { name: 'CategoriaMarcada' })
+    const product = {
+      code: 'CodigoMarcado',
+      name: 'NombreMarcado',
+      categoryId: category.id,
+      partNumber: 'ParteMarcada',
+      brand: 'PiezaMarcada',
+      size: 'MedidaMarcada',
+      location: 'AnaquelMarcado',
+      notes: 'NotaMarcada',
+      price: '7654.32',
+      cost: '6543.21',
+      universal: false,
+      fitments: [{ modelId: model.id, yearFrom: null, yearTo: null }]
+    }
+    const { id: productId } = await call('catalog:create-product', { product, accepted: false })
+    await call('catalog:create-product', { product, accepted: false }) // rechazado: repetido
+    await call('catalog:update-product', { productId, product: { ...product, price: '8765.43', name: 'NombreMarcado2' }, accepted: false })
+    await call('catalog:search', { text: 'BusquedaMarcada' })
+    await call('catalog:delete-model', { modelId: model.id }) // rechazado: en uso
+
+    const log = readFileSync(join(dir, 'logs', LOG_FILE), 'utf8')
+    for (const message of ['product.created', 'product.created.rejected', 'product.price-changed', 'product.updated', 'model.created', 'category.created', 'model.deleted.rejected']) expect(log).toContain(`"${message}"`)
+    for (const secret of ['arcad', '7654', '765432', '6543', '654321', '8765', '876543']) expect(log, secret).not.toContain(secret)
+    expect(JSON.stringify(db.prepare('SELECT * FROM audit_events').all())).toContain('NombreMarcado')
+  })
 })
