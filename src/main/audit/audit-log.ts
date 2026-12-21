@@ -8,6 +8,9 @@ export interface AuditEntry {
   actorName: string
   action: string
   targetUserId?: string | null
+  /** Producto, modelo o categoría del evento (CA14); un perfil va en `targetUserId`. */
+  targetKind?: 'producto' | 'modelo' | 'categoria' | null
+  targetId?: string | null
   targetName?: string | null
   result: 'ok' | 'rechazado'
   /** Datos del evento; nunca contraseñas. */
@@ -47,8 +50,8 @@ export function appendAudit(db: DatabaseSync, entry: AuditEntry, now: number = D
   assertNoPasswords(entry.detail)
   const id = newId(now)
   db.prepare(
-    `INSERT INTO audit_events (id, occurred_at, operation_id, actor_user_id, actor_name, action, target_user_id, target_name, result, detail)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    `INSERT INTO audit_events (id, occurred_at, operation_id, actor_user_id, actor_name, action, target_user_id, target_name, result, detail, target_kind, target_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).run(
     id,
     now,
@@ -59,7 +62,9 @@ export function appendAudit(db: DatabaseSync, entry: AuditEntry, now: number = D
     entry.targetUserId ?? null,
     entry.targetName ?? null,
     entry.result,
-    entry.detail ? JSON.stringify(entry.detail) : null
+    entry.detail ? JSON.stringify(entry.detail) : null,
+    entry.targetKind ?? null,
+    entry.targetId ?? null
   )
   return id
 }

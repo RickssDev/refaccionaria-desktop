@@ -289,7 +289,7 @@
   .opt .c-find .c-field:first-child input { border-width: 2px; font-size: var(--text-h2); }
   .opt .c-piece-cols, .opt .c-piece-line { display: grid; grid-template-columns: var(--col-code) minmax(0, 1fr) var(--col-size) var(--col-years) var(--col-shelf) var(--col-price); gap: var(--space-4); padding: var(--space-2) var(--space-3); align-items: baseline; }
   .opt .c-piece-cols { color: var(--color-text-muted); font-size: var(--text-small); font-weight: 700; border-bottom: var(--border-width) solid var(--color-rule); }
-  .opt .c-piece-cols :last-child, .opt .c-piece-line :last-child { text-align: right; }
+  .opt .c-piece-cols > :last-child, .opt .c-piece-line > :last-child { text-align: right; }
   .opt .c-piece { border-bottom: var(--border-width) solid var(--color-rule); background: var(--color-surface); }
   .opt .c-piece small { display: block; color: var(--color-text-muted); font-size: var(--text-small); }
   .opt .c-piece[aria-current] { box-shadow: inset 3px 0 0 var(--color-primary); }
