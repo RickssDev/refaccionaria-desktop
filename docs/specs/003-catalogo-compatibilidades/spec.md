@@ -89,6 +89,9 @@ Qué debe diseñarse: esas pantallas con sus estados, dentro del marco de la spe
 1920 px. Recursos de marca: monograma provisional «R», paleta y tipografía del sistema; no hay logo
 ni fotos.
 
+Acta de diseño: [design.md](design.md) — candidato aceptado `c2` (80/100), aprobado por
+el usuario el 2026-12-21.
+
 ## Criterios de diseño
 Modo: operar · umbral 80 · mínimo por punto 3 · presupuesto 5 candidatos. Se miden a 1366 y
 1920 px el **Catálogo filtrado por moto** y el **Alta de producto**; las demás pantallas se
@@ -143,6 +146,7 @@ Ninguna.
 | 2026-12-21 | supuesto | Volumen y tiempo de búsqueda | 5,000 productos, < 300 ms (p95) | /specify |
 | 2026-12-21 | supuesto | Límites | Precio y costo hasta $999,999.99; búsqueda hasta 100 caracteres; 50 productos por grupo; años desde 1950 | /specify |
 | 2026-12-21 | brecha | La spec queda con 14 criterios | Se mantiene junta: productos y compatibilidades comparten pantallas y captura | usuario (al aprobar) |
+| 2026-12-21 | diseño | Diseño del Catálogo y del Alta de producto | Ciclo de 2 candidatos; `c2` aceptado con 80/100, puertas y KPIs completos en las dos pantallas | /design-spec 003 · [design.md](design.md) |
 
 ## Notas para /plan
 - Módulo de dinero en `src/shared/domain` (centavos enteros, P13): es la primera spec que lo necesita.
