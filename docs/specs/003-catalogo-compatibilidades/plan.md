@@ -1,6 +1,6 @@
 ---
 spec: 003-catalogo-compatibilidades
-status: approved   # aprobado por el usuario 2026-12-21
+status: approved   # corregido tras /analyze (ronda 1) y aprobado por el usuario 2026-12-21
 constitution_version: 1.0.0
 created: 2026-12-21
 ---
@@ -40,7 +40,7 @@ los dos roles, siguiendo c2 y su "Pendiente del evaluador", sin router (ADR 0008
 | P16 Logs locales sin datos sensibles | ✅ | Los logs llevan ids; nunca el texto buscado, precios ni costos | test: `privacy.test.ts` |
 | P17 Sin datos de tarjeta | ➖ | La spec no toca cobros | — |
 | P18 Costo cero | ✅ | Sin licencias ni servicios | manual: `/review` |
-| P19 Vulnerabilidades y modelo de amenazas | ✅ | Modelo de amenazas abajo. La línea base tiene 1 alta ajena a la spec (`plist`): ver Riesgos | test: SCA en CI |
+| P19 Vulnerabilidades y modelo de amenazas | ✅ | Modelo de amenazas abajo. La alta previa de `plist` se corrigió aparte (ficha 2026-12-21-chore-plist) | test: SCA en CI |
 | P20 Contrato entre renderer y main | ✅ | Canales, tipos y esquemas solo en `src/shared` | test: `pnpm typecheck` · e2e: `security.e2e.ts` |
 | P21 Accesibilidad y teclado | ✅ | Buscar, filtrar, consultar y capturar sin ratón, con atajos visibles | e2e: `catalog.e2e.ts` y `product-form.e2e.ts` sin ratón y con axe |
 | P22 La interfaz usa solo el sistema de diseño | ✅ | La primera tarea aplica los tokens y componentes de `design.md` | lint: stylelint · test: `design-tokens.test.ts` · test: `evaluate.mjs` con `criterios.json` y `criterios-alta.json` |
@@ -50,10 +50,10 @@ los dos roles, siguiendo c2 y su "Pendiente del evaluador", sin router (ADR 0008
 |---|---|---|
 | `docs/design/system.md`, `docs/design/system.html`, `src/renderer/styles/tokens.css` | `--field-search`, anchos de columna y filtros, «Renglón de pieza», «Franja de búsqueda» | bajo |
 | `migrations/0003-catalogo.sql` (nuevo), `test/fixtures/schema-2.sqlite` (nuevo) | Esquema del catálogo; base de v0.2.0 para el test | medio: hay bases con datos |
-| `src/main/db/transaction.ts` (nuevo) | `inTransaction` sale de `auth-service.ts` (deuda 002/R20); auth, users y bootstrap lo importan de ahí | bajo |
+| `src/main/db/transaction.ts` (nuevo) | `inTransaction` sale de `auth-service.ts` (deuda 002/R20); auth, users, bootstrap y `support-reset.ts` lo importan de ahí | bajo |
 | `src/shared/domain/money.ts` (nuevo) | `parseCents(texto)` y `formatCents(centavos)` con enteros | medio (P13) |
 | `src/shared/domain/lookup-key.ts` (nuevo) | Clave normalizada para buscar y para unicidad | medio |
-| `src/shared/domain/fitment.ts` (nuevo) | Rangos de años: validar, detectar encimados, comprobar un año, texto «2019–2024» | medio |
+| `src/shared/domain/fitment.ts` (nuevo) | Rangos de años: validar, detectar encimados, comprobar un año, texto «2019–2024», resumen de compatibilidad del renglón, y leer «ft150 2020» como modelo y año | medio |
 | `src/main/catalog/catalog-queries.ts` (nuevo) | Búsqueda, ficha, opciones y código propuesto | medio |
 | `src/main/catalog/products-service.ts` (nuevo) | Alta, edición, activar/desactivar, avisos y auditoría | alto |
 | `src/main/catalog/lists-service.ts` (nuevo) | Modelos y categorías | medio |
@@ -61,7 +61,7 @@ los dos roles, siguiendo c2 y su "Pendiente del evaluador", sin router (ADR 0008
 | `src/main/ipc/channels/catalog.ts` (nuevo), `src/main/bootstrap.ts` | 12 canales y su cableado | medio |
 | `src/shared/access/policy.ts`, `src/shared/ipc/channels.ts`, `src/shared/schemas/catalog.ts` (nuevo), `src/preload/index.ts` | Permisos, canales, esquemas y API | medio |
 | `src/renderer/components/use-shortcuts.ts` | `Shift` en los atajos, sin repetición ni composición (deuda 002/R31): hoy `Ctrl+Shift+G` se leería como `Ctrl+G` | medio: lo usan todas las pantallas |
-| `src/renderer/components/app-bar.tsx`, `src/renderer/app/app-shell.tsx` | Sección «Catálogo» `Alt+T`, inicial para los dos roles | medio: cambia lo primero que se ve al entrar |
+| `src/renderer/components/app-bar.tsx`, `src/renderer/app/app-shell.tsx` | Sección «Catálogo» `Alt+T`, inicial para los dos roles; pregunta antes de salir de una captura con cambios | medio: cambia lo primero que se ve al entrar |
 | `src/renderer/components/field.tsx`, `src/renderer/components/select-field.tsx` (nuevo) | Campo con tecla visible, mono y aviso; desplegable del sistema | bajo |
 | `src/renderer/catalog/` (nuevo): `catalog-screen.tsx`, `search-strip.tsx`, `piece-row.tsx`, `product-sheet.tsx`, `product-form.tsx`, `fitments-editor.tsx`, `model-dialog.tsx`, `lists-screen.tsx` | Pantallas de `design.md` | medio |
 | `src/renderer/audit/audit-screen.tsx`, `src/renderer/audit/audit-text.ts` (nuevo) | Textos de los eventos nuevos, fuera de la pantalla | bajo |
@@ -124,10 +124,15 @@ Los triggers de `audit_events` siguen vigentes tras el `ALTER` (comprobado en la
 ### Reglas de datos
 - **Clave normalizada:** sin acentos ni mayúsculas, `×` como `x`, y solo letras y números. La búsqueda se parte por espacios y cada palabra debe aparecer en algún campo; un texto sin letras ni números no encuentra nada.
 - **Orden:** con moto elegida, los universales al final (CA3); dentro de cada grupo, código exacto → nº de parte exacto → nombre (CA2).
-- **Código propuesto:** el mayor código solo numérico más uno, con al menos cuatro cifras (`0001`); si alguien lo ocupa antes de guardar, se rechaza como repetido.
+- **Código propuesto:** el mayor código solo numérico de hasta 9 cifras más uno, con al menos cuatro cifras (`0001`); los más largos (códigos de fábrica) no cuentan. Si su clave ya está ocupada, el siguiente libre: la propuesta siempre es válida. Si alguien lo ocupa antes de guardar, se rechaza como repetido.
 - **Años:** de 1950 al año siguiente al del reloj del main; sin rangos encimados del mismo modelo. Hasta 200 compatibilidades por producto.
-- **Marca de moto:** si ya existe con otra escritura («italika»), se usa la registrada.
+- **Clave vacía:** código, nombre, marca, modelo y categoría necesitan al menos una letra o un número; si no, error en su campo.
+- **Marca de moto:** al **agregar** un modelo, si la marca ya existe con otra escritura («italika»), se usa la registrada. Al **editar**, escribir la marca de otra forma, o con un nombre que aún no existe, la corrige en **todos** sus modelos; si el nombre nuevo ya es otra marca registrada, solo ese modelo pasa a ella. Antes de guardar, la pantalla dice cuántos modelos cambian.
+- **Importes escritos:** dígitos, `$` y espacios opcionales, punto para los centavos (hasta dos) y comas solo como separador de miles bien colocado («1,234.50»). «12,50» o «1,23» se rechazan en su campo: «Usa punto para los centavos: 12.50».
+- **Universal con modelos:** el main lo rechaza en el campo de compatibilidades; la pantalla pide confirmar antes de quitarlos, y al cancelar todo queda como estaba.
+- **Compatibilidad en el renglón:** sin moto elegida, el primer modelo por orden alfabético con sus años y «y N más» (N = otros modelos): «Italika FT150 2008–2012, 2015–2020 y 2 más»; sin rango, «todos los años». Varios rangos del mismo modelo cuentan como uno. Con moto elegida, solo los años de ese modelo. «Universal» o «Sin registrar» cuando corresponde.
 - **Longitudes:** código 20 · nombre 80 · nº de parte 40 · marca de la pieza 40 · medida 30 · anaquel 20 · notas 300 · marca y modelo de moto 40 · categoría 40 · búsqueda 100.
+- **Quién avisa de un texto largo:** el servicio devuelve el error en su campo y la pantalla no recorta lo escrito. En la búsqueda, la pantalla muestra «Escribe 100 caracteres o menos» sin consultar. Los esquemas zod son solo el tope contra abuso (1,000 caracteres por campo, 500 compatibilidades y 100 en la búsqueda): pasarlo responde `INVALID_INPUT`, y desde la pantalla no se llega ahí.
 - Los importes cruzan como **texto** al guardar; el main los convierte a centavos y devuelve el error por campo. Al leer, cruzan en centavos.
 
 ### Canales IPC
@@ -146,6 +151,7 @@ Los triggers de `audit_events` siguen vigentes tras el `ALTER` (comprobado en la
 | `catalog:save-category` | `catalog.manage` | `{categoryId?, name}` | `ok {id}` · `invalid {fields}` · `duplicate` |
 | `catalog:delete-category` | `catalog.manage` | `{categoryId}` | `ok` · `in-use {products}` |
 
+- Cada elemento de `items` trae `id, code, name, categoryName, partNumber, size, location, priceCents, costCents, notes, universal, active` y `fitments: [{modelId, make, model, yearFrom, yearTo}]`: alcanza para el renglón abierto sin otra consulta.
 - `confirm` cubre los dos avisos que dejan guardar: nº de parte repetido (`duplicate-part`, con el producto que lo tiene) y precio menor que el costo (`price-below-cost`). El aviso aparece junto al campo y un segundo «Guardar» sin cambios los acepta (`accepted: true`).
 - `catalog:get` de un producto inactivo pedido por un empleado responde `not-found` y deja `access.denied` en la bitácora (CA12).
 - Duplicar no tiene canal propio: el alta se abre con lo que devuelven `catalog:get` y `catalog:next-code`, con el nº de parte vacío (CA6).
@@ -168,12 +174,22 @@ Los triggers de `audit_events` siguen vigentes tras el `ALTER` (comprobado en la
 
 El buscador espera 120 ms sin teclear antes de consultar y descarta respuestas viejas.
 
+**Moto y año en un solo campo (`F3`):** es un `combobox` con su lista. Se escribe «ft150 2020» y se
+elige con ↑ ↓ y `Enter`; cada opción se lee completa («Italika FT150 2020»). Si la última palabra es
+un año válido (1950 al siguiente) y ningún modelo contiene todas las palabras, se toma como año; sin
+año, se filtra por cualquier año. Hasta 8 opciones; sin coincidencias, «No tenemos registrada esa
+moto». `Esc` cierra la lista y deja el filtro que había; `Alt+Q` lo quita.
+
+**Salir del alta con cambios:** `Esc`, `Alt+T`, `Alt+U`, `Alt+B`, `Alt+C`, la barra con el ratón y
+`Ctrl+Q` (cerrar sesión) abren el mismo diálogo, «¿Descartar lo que escribiste?»; al seguir
+capturando, el foco vuelve al campo y no se pierde nada. Sin cambios, se sale sin preguntar.
+
 ## Estrategia de pruebas
-- **Unitarias:** `money.test.ts` (ida y vuelta, coma de miles, tres decimales, negativos, máximos), `lookup-key.test.ts` (ejemplos de CA2), `fitment.test.ts` (rangos, encimados, límites de año), `use-shortcuts.test.ts`, `audit-text.test.ts`, `policy.test.ts`.
+- **Unitarias:** `money.test.ts` (ida y vuelta, comas bien y mal colocadas, tres decimales, negativos, máximos), `lookup-key.test.ts` (ejemplos de CA2), `fitment.test.ts` (rangos, encimados, límites de año), `use-shortcuts.test.ts`, `audit-text.test.ts`, `policy.test.ts`.
 - **Integración con `node:sqlite`:** `migrations.test.ts`, `catalog-queries.test.ts`, `products-service.test.ts`, `lists-service.test.ts`, `audit-log.test.ts`, `catalog-channels.test.ts`, `access.test.ts`, `privacy.test.ts`.
-- **Rendimiento:** `catalog-performance.test.ts` carga 5,000 productos, 300 modelos y 20,000 compatibilidades en una transacción y mide 200 consultas variadas; p95 < 100 ms en el main, para dejar margen a la pantalla. Un e2e mide de la tecla al resultado con esa misma base (< 300 ms).
+- **Rendimiento:** `catalog-performance.test.ts` carga 5,000 productos, 300 modelos y 20,000 compatibilidades en una transacción y mide 200 consultas variadas; p95 < 100 ms en el main, para dejar margen a la pantalla. Un e2e mide de la tecla al resultado con esa misma base (p95 de 30 búsquedas < 300 ms). Esos umbrales son de la PC de desarrollo; en CI, más lento, ambos tests usan el triple como tope.
 - **e2e (Electron):** `catalog.e2e.ts` y `product-form.e2e.ts`, sin ratón y con axe, dos pasadas. En archivos separados y con carpeta de datos propia, para poder correr a la vez.
-- **Diseño:** `evaluate.mjs` sobre la vista de diseño, catálogo y alta en paralelo.
+- **Diseño:** `evaluate.mjs` sobre la vista de diseño, catálogo y alta en paralelo; Ficha y Motos y categorías pasan las puertas con `criterios-gestion.json`.
 
 ## Modelo de amenazas
 Flujo: usuario → renderer → preload → registro IPC (emisor, permiso, zod) → servicio de catálogo →
@@ -226,6 +242,13 @@ siguen mitigados: los canales nuevos entran en la matriz y en `access.test.ts`.
 ## Observabilidad
 - **Logs nuevos** (`info`; `actorId`, `operationId`, `targetId` y, en ediciones, nombres de campo): `product.created`, `product.updated`, `product.price-changed`, `product.deactivated`, `product.reactivated`, `model.created`, `model.updated`, `model.deleted`, `category.created`, `category.updated`, `category.deleted`; un código o nombre repetido, o un elemento en uso, deja `<acción>.rejected` (`warn`, con motivo).
 - **Eventos de auditoría:** los mismos nombres, en la transacción del cambio. Una edición que cambia precio o costo deja `product.price-changed` con antes → después; si cambia además otros campos, también `product.updated` con los campos y las compatibilidades antes → después. Los rechazos por repetido o en uso quedan como `rechazado`; un error de captura no genera evento. Tests en la fila CA14.
+- **Forma de los eventos** (tipos en `src/shared/schemas/catalog.ts`, los usan el servicio y `audit-text`). `target_name`: «código · nombre» del producto, «marca modelo» o nombre de la categoría. `detail`, siempre con textos legibles en ese momento y nunca ids:
+  - `product.created`: `{priceCents, costCents, universal, fitments: [texto]}`.
+  - `product.price-changed`: `{price?: {from, to}, cost?: {from, to}}` en centavos; solo lo que cambió.
+  - `product.updated`: `{fields: [campo], fitments?: {from: [texto], to: [texto]}}`; «Universal» es un texto más.
+  - `product.deactivated`, `product.reactivated`, `*.deleted`, `model.created` y `category.created`: sin `detail`.
+  - `model.updated`: `{from, to, models}` (`models` = cuántos cambiaron con la marca); `category.updated`: `{from, to}`.
+  - Rechazos: `{reason: 'duplicate' | 'in-use', products?}`.
 - **Métricas y alertas:** no aplica (sin servidor).
 - **Verificación tras la entrega:** dar de alta un producto, cambiar su precio y ver los dos eventos en «Bitácora».
 
@@ -244,6 +267,9 @@ siguen mitigados: los canales nuevos entran en la matriz y en `access.test.ts`.
 - **Pantalla inicial:** «Catálogo» para los dos roles; sustituye a «Usuarios» (admin) y «Mi contraseña» (empleado) del plan 002, que eran provisionales. Supuesto de este plan.
 - **Bitácora:** columnas `target_kind` y `target_id` en lugar de reutilizar `target_user_id`, que es de perfiles.
 - **Deuda 002 que se paga aquí** porque el código la usa: R20 (`inTransaction`) y R31 (atajos). El resto sigue en el roadmap.
+- **Moto y año en un solo campo** (decisión del usuario, 2026-12-21; A11).
+- **Preguntar antes de salir de una captura con cambios**, también al cambiar de sección o cerrar sesión (decisión del usuario, 2026-12-21; A16). Cerrar la ventana con la X no pregunta: supuesto de este plan.
+- **Corregir una marca la cambia en todos sus modelos** (decisión del usuario, 2026-12-21; A9). Pasar un modelo a otra marca ya registrada mueve solo ese modelo: supuesto de este plan, para poder arreglar un modelo capturado en la marca equivocada.
 - Sin ADR nuevos.
 
 ## Impacto en arquitectura
@@ -253,7 +279,6 @@ siguen mitigados: los canales nuevos entran en la matriz y en `access.test.ts`.
 - `docs/deployment.md`: rollback de 0.3.0 a 0.2.0.
 
 ## Riesgos y mitigaciones
-- **Vulnerabilidad alta previa, ajena a la spec:** `plist` 3.1.0 (GHSA-rwwr-mcmf-whxp), traída por `electron-builder`; no viaja en la app instalada, pero el CI y `/release` se bloquean con ella (P19). Propuesta: `/chore` aparte, con override a 5.1.3 (MIT, publicada el 2026-12-08, cumple los 7 días) y comprobando que el instalador se genera, como se hizo con `tar` en la 001. Punto por comprobar: la 5.x solo se publica como módulo ES y `electron-builder` pedía la 3.x; si no funciona, excepción con vencimiento en `docs/security.md`, con aprobación del usuario.
 - **Migrar bases con datos:** solo crea y añade columnas; respaldo previo y test sobre una base de v0.2.0.
 - **Los e2e existentes suponen la pantalla inicial anterior:** se ajustan en la misma tarea que cambia la navegación.
 - **Cambiar `use-shortcuts` afecta a todas las pantallas:** test propio antes del cambio y e2e de la 002 completos después.
