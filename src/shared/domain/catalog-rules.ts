@@ -63,7 +63,7 @@ export function requiredTextProblem(text: string, max: number, empty: string): s
   return tooLong(text, max) ?? (lookupKey(text) === '' ? 'Escribe al menos una letra o un número.' : undefined)
 }
 
-export const searchProblem = (text: string): string | undefined => ([...text].length > LIMITS.search ? `Escribe ${LIMITS.search} caracteres o menos.` : undefined)
+export const searchProblem = (text: string): string | undefined => (text.length > LIMITS.search ? `Escribe ${LIMITS.search} caracteres o menos.` : undefined)
 
 const MONEY: Record<Exclude<MoneyProblem, 'empty'>, string> = {
   format: 'Escribe un importe como 1,234.50.',

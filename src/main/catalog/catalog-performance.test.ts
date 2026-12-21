@@ -54,5 +54,6 @@ describe('rendimiento de la búsqueda', () => {
     const p95 = times[189]!
     console.info(`búsqueda: p50 ${Math.round(times[99]!)} ms · p95 ${Math.round(p95)} ms · máx ${Math.round(times[199]!)} ms`)
     expect(p95).toBeLessThan(LIMIT_MS)
-  })
+    // Tope de duración del plan (20 s): con la PC ocupada, el de Vitest (5 s) cortaba la medición.
+  }, 20_000)
 })

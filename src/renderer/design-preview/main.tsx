@@ -1,9 +1,11 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { coversYear } from '@shared/domain/fitment'
+import { lookupKey, lookupWords } from '@shared/domain/lookup-key'
 import type { Api, IpcResult } from '@shared/ipc/channels'
 import type { AuthState } from '@shared/schemas/auth'
 import type { AuditEvent } from '@shared/schemas/audit'
-import type { CatalogOptions, Product } from '@shared/schemas/catalog'
+import type { CatalogOptions, Product, SearchInput } from '@shared/schemas/catalog'
 import type { UserListItem } from '@shared/schemas/users'
 import { AppShell } from '../app/app-shell'
 import type { Section } from '../components/app-bar'
@@ -17,9 +19,9 @@ import '../styles/base.css'
  * `out-design/`; T028 comprueba que esta marca nunca llega al app.asar.
  *
  * `?pantalla=crear-admin | entrada | entrada-espera | contrasena-nueva | marco | bitacora |
- * mi-contrasena | empleado`
+ * mi-contrasena | empleado | catalogo | catalogo-lista`
  */
-type Screen = 'crear-admin' | 'entrada' | 'entrada-espera' | 'contrasena-nueva' | 'marco' | 'bitacora' | 'mi-contrasena' | 'empleado'
+type Screen = 'catalogo' | 'catalogo-lista' | 'crear-admin' | 'entrada' | 'entrada-espera' | 'contrasena-nueva' | 'marco' | 'bitacora' | 'mi-contrasena' | 'empleado'
 const screen = (new URLSearchParams(location.search).get('pantalla') ?? 'marco') as Screen
 
 const ok = <T,>(data: T): Promise<IpcResult<T>> => Promise.resolve({ ok: true, data })
@@ -58,18 +60,72 @@ const lastAdmin = () => users.filter((u) => u.active && u.role === 'admin').leng
 const relabel = () => (users = users.map((u) => ({ ...u, isLastAdmin: u.active && u.role === 'admin' && lastAdmin() })))
 
 // Datos de ejemplo del candidato aceptado (docs/specs/003-…/design/candidatos/c2-catalogo.html).
+const categories = ['Aceites', 'Balatas', 'Baleros', 'Llantas', 'Piezas de motor', 'Tornillería'].map((name, i) => ({ id: uuid(200 + i), name, products: 0 }))
+const models: CatalogOptions['models'] = [
+  { id: uuid(300), kind: 'cuatrimoto', make: 'Honda', name: 'TRX 250', products: 0 },
+  { id: uuid(301), kind: 'moto', make: 'Italika', name: 'DT150', products: 0 },
+  { id: uuid(302), kind: 'moto', make: 'Italika', name: 'FT150', products: 0 },
+  { id: uuid(303), kind: 'moto', make: 'Vento', name: 'Workman 150', products: 0 }
+]
+type Fit = [model: number, from: number | null, to: number | null]
+const [DT150, FT150, WORKMAN] = [1, 2, 3] as const
+const piece = (
+  code: string,
+  name: string,
+  category: string,
+  partNumber: string | null,
+  size: string | null,
+  location: string,
+  priceCents: number,
+  fits: Fit[] | 'universal',
+  more: Partial<Product> = {}
+): Product => ({
+  id: uuid(400 + Number(code)),
+  code,
+  name,
+  categoryId: categories.find((c) => c.name === category)!.id,
+  categoryName: category,
+  partNumber,
+  brand: null,
+  size,
+  location,
+  priceCents,
+  costCents: null,
+  notes: null,
+  universal: fits === 'universal',
+  active: true,
+  fitments: fits === 'universal' ? [] : fits.map(([m, yearFrom, yearTo]) => ({ modelId: models[m]!.id, make: models[m]!.make, model: models[m]!.name, yearFrom, yearTo })),
+  ...more
+})
+const products: Product[] = [
+  piece('0003', 'Balatas delanteras', 'Balatas', 'BD-FT150', null, 'A-2', 18500, [[FT150, 2019, 2024]]),
+  piece('0004', 'Balatas traseras', 'Balatas', 'BT-FT150', '110 mm', 'A-2', 16000, [[FT150, 2019, 2024]]),
+  piece('0015', 'Junta de cabeza', 'Piezas de motor', 'JC-FT150', '62 mm', 'D-4', 7500, [[FT150, 2017, 2022]]),
+  piece('0007', 'Llanta trasera', 'Llantas', 'LT-9018', '90/90-18', 'C-1', 89000, [[FT150, 2019, 2024], [DT150, 2018, 2023], [WORKMAN, null, null]], {
+    costCents: 61000,
+    notes: 'Lleva cámara; revisar el sentido de giro.'
+  }),
+  piece('0021', 'Aceite 4T 1 L', 'Aceites', null, '20W-50', 'E-1', 16500, 'universal'),
+  piece('0009', 'Balero de rueda', 'Baleros', '6204-2RS', '20×47×14', 'B-3', 9500, 'universal'),
+  piece('0032', 'Tornillo hexagonal', 'Tornillería', null, 'M6×20', 'F-2', 450, 'universal')
+]
 const options: CatalogOptions = {
-  categories: ['Aceites', 'Balatas', 'Baleros', 'Llantas', 'Piezas de motor', 'Tornillería'].map((name, i) => ({ id: uuid(200 + i), name, products: i === 5 ? 0 : 3 })),
-  models: [
-    { id: uuid(300), kind: 'cuatrimoto', make: 'Honda', name: 'TRX 250', products: 0 },
-    { id: uuid(301), kind: 'moto', make: 'Italika', name: 'DM200', products: 4 },
-    { id: uuid(302), kind: 'moto', make: 'Italika', name: 'FT150', products: 8 }
-  ]
+  categories: categories.map((c) => ({ ...c, products: products.filter((p) => p.categoryId === c.id).length })),
+  models: models.map((m) => ({ ...m, products: products.filter((p) => p.fitments.some((f) => f.modelId === m.id)).length }))
 }
-const products: Product[] = []
+const find = ({ text = '', modelId, year, categoryId }: SearchInput) => {
+  const words = lookupWords(text)
+  const items = products.filter(
+    (p) =>
+      (!categoryId || p.categoryId === categoryId) &&
+      words.every((w) => lookupKey(`${p.code}${p.name}${p.partNumber ?? ''}${p.size ?? ''}`).includes(w)) &&
+      (!modelId || p.universal || p.fitments.some((f) => f.modelId === modelId && (!year || coversYear(f, year))))
+  )
+  return { items, total: items.length, universalTotal: items.filter((p) => p.universal).length }
+}
 
 const api: Api = {
-  getStatus: () => ok({ version: '0.2.0', schemaVersion: 2, state: 'ready' }),
+  getStatus: () => ok({ version: '0.3.0', schemaVersion: 3, state: 'ready' }),
   quit: () => ok(null),
   getAuthState: () =>
     ok({
@@ -100,7 +156,7 @@ const api: Api = {
   },
   resetUserPassword: () => ok({ status: 'ok' }),
   listAudit: () => ok({ events, next: null }),
-  searchProducts: () => ok({ items: products, total: products.length, universalTotal: products.filter((p) => p.universal).length }),
+  searchProducts: (input) => ok(find(input)),
   searchInactiveProducts: () => ok({ items: [], total: 0, universalTotal: 0 }),
   getProduct: ({ productId }) => {
     const product = products.find((p) => p.id === productId)
@@ -117,7 +173,7 @@ const api: Api = {
   deleteCategory: () => ok({ status: 'in-use', products: 3 })
 }
 
-const sections: Partial<Record<Screen, Section>> = { bitacora: 'audit', 'mi-contrasena': 'account', empleado: 'account' }
+const sections: Partial<Record<Screen, Section>> = { marco: 'users', bitacora: 'audit', 'mi-contrasena': 'account', empleado: 'account' }
 
 // En «entrada-espera» se ven a la vez los dos estados de c6: un intento fallido y un perfil en espera.
 if (screen === 'entrada-espera') {
@@ -127,6 +183,25 @@ if (screen === 'entrada-espera') {
     else setTimeout(submit, 50)
   }
   setTimeout(submit, 50)
+}
+
+// «catalogo»: como lo haría quien atiende, elige la moto en su campo y abre la llanta.
+if (screen === 'catalogo') {
+  const until = async <T,>(get: () => T | null | undefined): Promise<T> => {
+    for (;;) {
+      const value = get()
+      if (value) return value
+      await new Promise((resolve) => setTimeout(resolve, 20))
+    }
+  }
+  void (async () => {
+    const box = await until(() => document.querySelector<HTMLInputElement>('input[role="combobox"]'))
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(box, 'ft150 2020')
+    box.dispatchEvent(new Event('input', { bubbles: true }))
+    ;(await until(() => document.querySelector<HTMLElement>('[role="option"]'))).click()
+    await until(() => document.querySelector('.p-group'))
+    document.getElementById(`pieza-${uuid(407)}`)?.click()
+  })()
 }
 
 const root = document.getElementById('root')

@@ -2,6 +2,7 @@
 // Administración de perfiles, Mi contraseña y Bitácora, todo con teclado (spec 002: CA5, CA7, CA8,
 // CA12–CA14).
 import { expect, test, type Page } from '@playwright/test'
+import { openSection } from './helpers/catalog-data'
 import { createAdmin, launchApp, loginAs, seriousA11yViolations, type LaunchedApp } from './helpers/launch'
 
 const ADMIN = 'Rosa Méndez'
@@ -17,6 +18,12 @@ test.afterEach(async () => {
 const heading = (window: Page) => window.getByRole('heading', { level: 1 })
 /** Renglón (`li`) del perfil: radio, metadatos y, si está elegido, sus acciones. */
 const option = (window: Page, name: string) => window.getByRole('main').getByRole('listitem').filter({ has: window.getByRole('radio', { name: new RegExp(name) }) })
+
+/** La app abre en Catálogo (003 CA1): Usuarios se abre con su atajo. */
+const openUsers = async (window: Page) => {
+  await expect(heading(window)).toHaveText('Catálogo')
+  await openSection(window, 'Alt+u', 'Usuarios')
+}
 
 /** Elige un perfil con ↑ ↓ (radios en un fieldset; decisión 2026-12-15). */
 async function selectUser(window: Page, name: string) {
@@ -46,6 +53,7 @@ test('crear, desactivar, reactivar y cambiar rol con teclado; la Entrada refleja
   launched = await launchApp()
   const { window } = launched
   await createAdmin(window, ADMIN, ADMIN_PW)
+  await openUsers(window)
   await expect(heading(window)).toHaveText('Usuarios')
   await expect(window.getByText('Máximo 3 perfiles, 2 administradores.', { exact: false })).toBeVisible()
   // Último admin: la nota lo dice por escrito (CA7).
@@ -60,6 +68,7 @@ test('crear, desactivar, reactivar y cambiar rol con teclado; la Entrada refleja
   await expect(heading(window)).toHaveText('¿Quién atiende?')
   await expect(window.getByRole('radio', { name: /Luis Ortega/ })).toBeVisible()
   await loginAs(window, ADMIN, ADMIN_PW)
+  await openUsers(window)
 
   await selectUser(window, 'Luis Ortega')
   for (const shortcut of ['Alt+R', 'Alt+A', 'Alt+D']) await expect(option(window, 'Luis Ortega').locator('kbd', { hasText: shortcut })).toBeVisible()
@@ -71,6 +80,7 @@ test('crear, desactivar, reactivar y cambiar rol con teclado; la Entrada refleja
   await expect(window.getByRole('radio', { name: /Luis Ortega/ })).toHaveCount(0)
 
   await loginAs(window, ADMIN, ADMIN_PW)
+  await openUsers(window)
   await selectUser(window, 'Luis Ortega')
   await window.keyboard.press('Alt+e')
   await expect(option(window, 'Luis Ortega')).toContainText('Activo')
@@ -87,6 +97,7 @@ test('el cuarto perfil y el tercer administrador muestran el límite en una aler
   launched = await launchApp()
   const { window } = launched
   await createAdmin(window, ADMIN, ADMIN_PW)
+  await openUsers(window)
   await createProfile(window, 'Ana Ruiz', 'admin')
   await expect(option(window, 'Ana Ruiz')).toContainText('Administrador')
   await createProfile(window, 'Luis Ortega')
@@ -108,6 +119,7 @@ test('restablecer, Mi contraseña y Bitácora con teclado; axe sin violaciones s
   launched = await launchApp()
   const { window } = launched
   await createAdmin(window, ADMIN, ADMIN_PW)
+  await openUsers(window)
   expect(await seriousA11yViolations(window)).toEqual([])
   const banner = window.getByRole('banner')
   for (const shortcut of ['Alt+U', 'Alt+B', 'Alt+C', 'Ctrl+Q']) await expect(banner.locator('kbd', { hasText: shortcut })).toBeVisible()
@@ -180,6 +192,7 @@ test('un doble Enter no envía dos veces: ni alerta de nombre repetido ni cambio
   launched = await launchApp()
   const { window } = launched
   await createAdmin(window, ADMIN, ADMIN_PW)
+  await openUsers(window)
   await expect(heading(window)).toHaveText('Usuarios')
 
   await window.keyboard.press('Control+n')
@@ -220,6 +233,7 @@ test('el foco nunca cae en el vacío: título de la sección al entrar y al nave
   launched = await launchApp()
   const { window } = launched
   await createAdmin(window, ADMIN, ADMIN_PW)
+  await openUsers(window)
   const title = (name: string) => window.getByRole('heading', { level: 1, name })
   await expect(title('Usuarios')).toBeFocused()
 
@@ -239,7 +253,7 @@ test('el foco nunca cae en el vacío: título de la sección al entrar y al nave
   await expect(option(window, 'Luis Ortega')).toContainText('Activo')
   await expect(luis).toBeFocused()
 
-  // Empleado: entra a Mi contraseña con el foco en su primer campo.
+  // Empleado: entra al Catálogo con el foco en buscar; en Mi contraseña, en su primer campo.
   await window.keyboard.press('Control+q')
   await loginAs(window, 'Luis Ortega', TEMP_PW)
   await expect(heading(window)).toHaveText('Contraseña nueva')
@@ -247,7 +261,9 @@ test('el foco nunca cae en el vacío: título de la sección al entrar y al nave
   await window.keyboard.press('Tab')
   await window.keyboard.type('Nueva-de-Luis-1')
   await window.keyboard.press('Enter')
-  await expect(heading(window)).toHaveText('Mi contraseña')
+  await expect(heading(window)).toHaveText('Catálogo')
+  await expect(window.getByRole('searchbox')).toBeFocused()
+  await openSection(window, 'Alt+c', 'Mi contraseña')
   await expect(window.getByLabel('Contraseña actual')).toBeFocused()
 })
 
@@ -255,6 +271,7 @@ test('el título que recibe el foco no lleva el anillo de los controles; un bot�
   launched = await launchApp()
   const { window } = launched
   await createAdmin(window, ADMIN, ADMIN_PW)
+  await openUsers(window)
   const outline = (el: Element) => getComputedStyle(el).outlineStyle
   for (const [keys, name] of [
     ['', 'Usuarios'],

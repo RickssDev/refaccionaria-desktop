@@ -235,7 +235,7 @@ p {
 .bar {
   display: flex;
   align-items: center;
-  gap: var(--space-6);
+  gap: var(--space-5);
   padding-block: var(--space-3);
   padding-inline: var(--space-gutter);
   background-color: var(--color-surface);
@@ -259,7 +259,6 @@ p {
 
 .nav {
   display: flex;
-  gap: var(--space-2);
 }
 
 .nav a {
@@ -285,12 +284,11 @@ p {
 .who {
   display: flex;
   align-items: center;
-  gap: var(--space-5);
+  gap: var(--space-4);
   margin-left: auto;
 }
 
 .who__name {
-  padding-right: var(--space-2);
   text-align: right;
   line-height: var(--leading-small);
 }
@@ -455,8 +453,8 @@ p {
   font-weight: var(--weight-bold);
 }
 
-.field input[type="password"],
-.field input[type="text"] {
+.field input,
+.field select {
   min-height: var(--touch-min);
   padding-block: var(--space-2);
   padding-inline: var(--space-3);
@@ -467,7 +465,7 @@ p {
   font: inherit;
 }
 
-.field input[aria-invalid="true"] {
+.field :is(input, select)[aria-invalid="true"] {
   border: var(--border-width-rule) solid var(--color-danger);
 }
 
@@ -540,4 +538,270 @@ p {
 .audit-line {
   grid-template-columns: max-content 1fr;
   align-items: baseline;
+}
+
+/* ---------- Spec 003: franja de búsqueda, renglón de pieza y desplegable (design.md, candidato c2) ---------- */
+.field {
+  align-content: start;
+}
+
+.field input,
+.field select {
+  width: 100%;
+}
+
+.field input.mono {
+  font-family: var(--font-mono);
+}
+
+.field__label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.field__warning {
+  color: var(--color-warning);
+  font-size: var(--text-small);
+  font-weight: var(--weight-bold);
+}
+
+.field__warning:empty {
+  display: none;
+}
+
+.select {
+  position: relative;
+  display: grid;
+}
+
+.select select {
+  padding-right: var(--space-7);
+  appearance: none;
+  cursor: pointer;
+}
+
+.select__arrow {
+  position: absolute;
+  top: calc(50% - var(--space-2));
+  right: var(--space-4);
+  width: var(--space-4);
+  height: var(--space-4);
+  pointer-events: none;
+}
+
+/* Campo con lista: la lista flota sobre la hoja, sin moverla */
+.combo {
+  position: relative;
+}
+
+.combo__list,
+.combo__none:not(:empty) {
+  position: absolute;
+  z-index: 1;
+  top: 100%;
+  right: 0;
+  left: 0;
+  margin: 0;
+  margin-top: var(--space-1);
+  padding: var(--space-1);
+  background-color: var(--color-surface);
+  border: var(--border-width) solid var(--color-text);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-1);
+  list-style: none;
+}
+
+.combo__none:not(:empty) {
+  padding: var(--space-3);
+}
+
+.combo__option {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch-min);
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.combo__option[aria-selected="true"] {
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+/* El buscador manda sobre los filtros: borde de 2 px y letra mayor */
+.strip {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--filter-vehicle) var(--filter-category);
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+}
+
+.strip .field input,
+.strip .field select {
+  min-height: var(--field-search);
+  border-color: var(--color-text);
+}
+
+.strip .field input[type="search"] {
+  border: var(--border-width-rule) solid var(--color-text);
+  font-size: var(--text-h2);
+}
+
+.strip .field input[aria-invalid="true"] {
+  border-color: var(--color-danger);
+}
+
+.nota--wide {
+  max-width: var(--page-max);
+  padding-block: var(--space-5);
+  padding-inline: var(--space-6);
+}
+
+.p-cols,
+.p__data {
+  display: grid;
+  grid-template-columns: var(--col-code) minmax(0, 1fr) var(--col-size) var(--col-years) var(--col-shelf) var(--col-price);
+  gap: var(--space-4);
+  padding-inline: var(--space-3);
+}
+
+.p-cols {
+  padding-block: var(--space-2);
+  border-left: var(--focus-width) solid var(--color-surface); /* mismo filete que los renglones: columnas alineadas */
+  color: var(--color-text-muted);
+  border-bottom: var(--border-width) solid var(--color-rule);
+  font-size: var(--text-small);
+  font-weight: var(--weight-bold);
+}
+
+.p-cols > :last-child,
+.p__price {
+  text-align: right;
+}
+
+.p {
+  border-bottom: var(--border-width) solid var(--color-rule);
+  border-left-width: var(--focus-width);
+  border-left-style: solid;
+  border-left-color: transparent;
+}
+
+.p--open {
+  border-left-color: var(--color-primary);
+}
+
+.p__line {
+  position: relative;
+}
+
+/* El radio ocupa todo el renglón: se elige con clic en cualquier parte y su foco rodea la pieza */
+.p__radio {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  appearance: none;
+  cursor: pointer;
+}
+
+.p__radio:focus-visible {
+  outline-offset: calc(-1 * var(--focus-width));
+}
+
+.p__data {
+  align-items: baseline;
+  padding-block: var(--space-2);
+}
+
+.p__name {
+  font-weight: var(--weight-bold);
+}
+
+.p__name,
+.p__cell {
+  overflow-wrap: anywhere;
+}
+
+.p__sub {
+  display: block;
+}
+
+.p__price {
+  font-weight: var(--weight-mono-strong);
+}
+
+.p--off .p__name {
+  color: var(--color-text-muted);
+}
+
+.p__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-4);
+  align-items: end;
+  padding-right: var(--space-3);
+  padding-bottom: var(--space-3);
+  padding-left: calc(var(--col-code) + var(--space-3) + var(--space-4));
+  overflow-wrap: anywhere;
+}
+
+.p__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.nota__head .p__actions {
+  flex-wrap: nowrap;
+}
+
+.p-group {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding-block: var(--space-4) var(--space-2);
+  padding-inline: calc(var(--space-3) + var(--focus-width)) var(--space-3);
+  border-bottom: var(--border-width) solid var(--color-text);
+}
+
+.p-group h2 {
+  font-size: var(--text-h2);
+  line-height: var(--leading-h2);
+}
+
+.p-summary {
+  min-height: calc(var(--text-body) * var(--leading-body));
+}
+
+.p-empty {
+  padding-block: var(--space-6);
+  font-size: var(--text-h2);
+  line-height: var(--leading-h2);
+  text-align: center;
+}
+
+.p-empty:empty {
+  display: none;
+}
+
+.p-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  padding-top: var(--space-4);
+}
+
+.nota--wide .nota__foot {
+  align-items: center;
+}
+
+/* La barra cabe en una línea a 1366 px con las tres secciones */
+.bar :is(.button, .who__name, a) {
+  white-space: nowrap;
 }

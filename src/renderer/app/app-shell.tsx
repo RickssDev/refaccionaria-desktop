@@ -4,6 +4,7 @@ import type { Api } from '@shared/ipc/channels'
 import type { AuthState } from '@shared/schemas/auth'
 import { MyPasswordScreen } from '../account/my-password-screen'
 import { AuditScreen } from '../audit/audit-screen'
+import { CatalogScreen } from '../catalog/catalog-screen'
 import { LoginScreen } from '../auth/login-screen'
 import { NewPasswordScreen } from '../auth/new-password-screen'
 import { SetupAdminScreen } from '../auth/setup-admin-screen'
@@ -71,20 +72,28 @@ function Frame({
   initialSection?: Section
   onLogout: () => void
 }) {
-  const [section, setSection] = useState<Section>(initialSection ?? (can(session.role, 'users.manage') ? 'users' : 'account'))
+  const [section, setSection] = useState<Section>(initialSection ?? 'catalog')
+  // Cada visita al Catálogo empieza de nuevo, también si ya se estaba en él: lista completa y foco en buscar.
+  const [visit, setVisit] = useState(0)
+  const go = (next: Section) => {
+    setSection(next)
+    setVisit((n) => n + 1)
+  }
   useShortcuts({
     'Ctrl+Q': onLogout,
-    'Alt+C': () => setSection('account'),
-    'Alt+U': can(session.role, 'users.manage') ? () => setSection('users') : undefined,
-    'Alt+B': can(session.role, 'audit.read') ? () => setSection('audit') : undefined
+    'Alt+T': () => go('catalog'),
+    'Alt+C': () => go('account'),
+    'Alt+U': can(session.role, 'users.manage') ? () => go('users') : undefined,
+    'Alt+B': can(session.role, 'audit.read') ? () => go('audit') : undefined
   })
   return (
     <div className="app">
-      <AppBar name={session.name} role={session.role} current={section} onNavigate={setSection} onLogout={onLogout} />
+      <AppBar name={session.name} role={session.role} current={section} onNavigate={go} onLogout={onLogout} />
       <main className="page">
+        {section === 'catalog' && <CatalogScreen key={visit} api={api} role={session.role} />}
         {section === 'users' && can(session.role, 'users.manage') && <UsersScreen api={api} />}
         {section === 'audit' && can(session.role, 'audit.read') && <AuditScreen api={api} />}
-        {section === 'account' && <MyPasswordScreen api={api} role={session.role} />}
+        {section === 'account' && <MyPasswordScreen api={api} />}
       </main>
     </div>
   )

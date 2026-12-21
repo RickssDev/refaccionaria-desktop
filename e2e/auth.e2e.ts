@@ -39,7 +39,9 @@ test('el primer arranque solo ofrece Crear administrador y, al crearlo, entra al
 
   await window.getByLabel('Nombre').fill('')
   await createAdmin(window, ADMIN, ADMIN_PW)
-  await expect(sections(window).getByRole('link', { name: /Usuarios/ })).toHaveAttribute('aria-current', 'page')
+  await expect(sections(window).getByRole('link', { name: /Catálogo/ })).toHaveAttribute('aria-current', 'page')
+  await expect(heading(window)).toHaveText('Catálogo')
+  await expect(sections(window).getByRole('link', { name: /Usuarios/ })).toBeVisible()
   await expect(window.getByRole('banner')).toContainText(ADMIN)
   await expect(window.getByRole('banner')).toContainText('Administrador')
 })
@@ -198,14 +200,14 @@ test('una contraseña temporal obliga a Contraseña nueva y no deja navegar (CA6
   await window.keyboard.type('Nueva-de-Luis-1')
   await window.keyboard.press('Enter')
 
-  // El empleado ve su barra sin Usuarios ni Bitácora y el aviso de próximas versiones (CA12).
-  await expect(heading(window)).toHaveText('Mi contraseña')
-  await expect(window.getByText('Las secciones del negocio llegan en próximas versiones.')).toBeVisible()
+  // El empleado ve su barra con Catálogo, sin Usuarios ni Bitácora (CA12; 003 CA1).
+  await expect(heading(window)).toHaveText('Catálogo')
+  await expect(sections(window).getByRole('link')).toHaveCount(1)
   const banner = window.getByRole('banner')
   await expect(banner).toContainText(EMPLOYEE)
   await expect(banner).toContainText('Empleado')
   await expect(banner.getByText(/Mi contraseña/)).toBeVisible()
   await expect(banner.getByText(/Salir/)).toBeVisible()
   await expect(window.getByRole('link', { name: /Usuarios|Bitácora/ })).toHaveCount(0)
-  for (const shortcut of ['Alt+C', 'Ctrl+Q']) await expect(banner.locator('kbd', { hasText: shortcut })).toBeVisible()
+  for (const shortcut of ['Alt+T', 'Alt+C', 'Ctrl+Q']) await expect(banner.locator('kbd', { hasText: shortcut })).toBeVisible()
 })
