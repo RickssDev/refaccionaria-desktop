@@ -7,3 +7,5 @@ allowBuilds:
 # T008 · EX1: tar < 8.0.2 tiene avisos altos (transitiva de electron-builder).
 overrides:
   tar: 8.0.2
+# GHSA-rwwr-mcmf-whxp: plist < 5.0.1 tiene un aviso alto (transitiva de electron-builder, solo macOS).
+  plist: 5.1.3

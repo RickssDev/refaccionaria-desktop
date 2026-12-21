@@ -23,6 +23,7 @@ acción del workflow no aparece aquí con la misma versión o el mismo SHA.
 | Paquete | Versión | Publicada | Licencia | Motivo |
 |---|---|---|---|---|
 | tar | 8.0.2 | 2026-11-28 | BlueOak-1.0.0 | Corrige los 19 avisos altos de tar 7.5.24 (escape de symlinks y DoS al extraer). Cierra EX1; el instalador se genera igual (T008) |
+| plist | 5.1.3 | 2026-12-08 | MIT | Corrige el aviso alto GHSA-rwwr-mcmf-whxp de plist 3.1.0 (recursión sin límite). Repositorio github.com/TooTallNate/plist.js, sin scripts de instalación. Solo se publica como módulo ES: Node 24 lo carga con `require`; el instalador de Windows se genera igual (ficha 2026-12-21-chore-plist) |
 
 **Acciones del CI**, fijadas por SHA de commit (la etiqueta sola se puede mover). El SHA se
 comprobó el 2026-12-09 contra la etiqueta en el repositorio oficial; todas tienen más de 7 días:
@@ -48,7 +49,7 @@ comprobó el 2026-12-09 contra la etiqueta en el repositorio oficial; todas tien
 - Cambiar una acción, su SHA o un override sin actualizar este ADR rompe `pnpm test`.
 - Subir una acción o una herramienta exige la misma verificación (P3: ≥ 7 días, licencia,
   repositorio oficial) y su fila aquí, en el mismo commit.
-- Cuando electron-builder pida un `tar` ≥ 8.0.2 por sí mismo, el override se quita (y su fila).
+- Cuando electron-builder pida un `tar` ≥ 8.0.2 o un `plist` ≥ 5.0.1 por sí mismo, el override se quita (y su fila).
 
 ## Alternativas consideradas
 - Registrar todo en ADR 0004: mezclaría las dependencias de la app con el entorno de CI, que
