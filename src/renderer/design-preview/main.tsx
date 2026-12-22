@@ -19,9 +19,9 @@ import '../styles/base.css'
  * `out-design/`; T028 comprueba que esta marca nunca llega al app.asar.
  *
  * `?pantalla=crear-admin | entrada | entrada-espera | contrasena-nueva | marco | bitacora |
- * mi-contrasena | empleado | catalogo | catalogo-lista | ficha`
+ * mi-contrasena | empleado | catalogo | catalogo-lista | ficha | alta`
  */
-type Screen = 'catalogo' | 'catalogo-lista' | 'ficha' | 'crear-admin' | 'entrada' | 'entrada-espera' | 'contrasena-nueva' | 'marco' | 'bitacora' | 'mi-contrasena' | 'empleado'
+type Screen = 'catalogo' | 'catalogo-lista' | 'ficha' | 'alta' | 'crear-admin' | 'entrada' | 'entrada-espera' | 'contrasena-nueva' | 'marco' | 'bitacora' | 'mi-contrasena' | 'empleado'
 const screen = (new URLSearchParams(location.search).get('pantalla') ?? 'marco') as Screen
 
 const ok = <T,>(data: T): Promise<IpcResult<T>> => Promise.resolve({ ok: true, data })
@@ -186,7 +186,7 @@ if (screen === 'entrada-espera') {
 }
 
 // «catalogo»: como lo haría quien atiende, elige la moto en su campo y abre la llanta.
-if (screen === 'catalogo' || screen === 'ficha') {
+if (screen === 'catalogo' || screen === 'ficha' || screen === 'alta') {
   const until = async <T,>(get: () => T | null | undefined): Promise<T> => {
     for (;;) {
       const value = get()
@@ -202,6 +202,7 @@ if (screen === 'catalogo' || screen === 'ficha') {
     await until(() => document.querySelector('.p-group'))
     document.getElementById(`pieza-${uuid(407)}`)?.click()
     if (screen === 'ficha') (await until(() => document.querySelector<HTMLElement>('.p__body button'))).click()
+    if (screen === 'alta') (await until(() => document.querySelector<HTMLElement>('.p__body button:nth-child(3)'))).click()
   })()
 }
 

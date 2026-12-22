@@ -496,8 +496,20 @@ p {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
+  min-height: var(--touch-min);
   font-size: var(--text-body);
   font-weight: var(--weight-regular);
+}
+
+/* Los radios no son cajas de texto: ni ancho completo ni alto mínimo; el área de clic es la etiqueta */
+.field.choices input {
+  flex: none;
+  width: var(--space-5);
+  height: var(--space-5);
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--color-primary);
 }
 
 .form-actions {
@@ -916,4 +928,32 @@ p {
 /* El botón se alinea con las cajas, no con las etiquetas */
 .fit__add > .button {
   margin-top: calc(var(--text-small) * var(--leading-body) + var(--space-2));
+}
+
+/* Captura de un producto */
+.form-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-content: start;
+}
+
+.form-grid__all {
+  grid-column: 1 / -1;
+}
+
+.preview {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.preview__row {
+  display: grid;
+  grid-template-columns: var(--col-code) minmax(0, 1fr) auto;
+  gap: var(--space-4);
+  align-items: baseline;
+  padding: var(--space-3);
+  border-block: var(--border-width) solid var(--color-rule);
+  border-left: var(--focus-width) solid var(--color-primary);
+  overflow-wrap: anywhere;
 }

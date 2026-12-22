@@ -8,6 +8,7 @@ import { call, failureText } from '../app/ipc'
 import { Button } from '../components/button'
 import { AlertRegion, StatusRegion } from '../components/notice'
 import { useShortcuts } from '../components/use-shortcuts'
+import { ProductForm, type FormSource, type LeaveGuard } from './product-form'
 import { ProductSheet } from './product-sheet'
 import { PieceColumns, pieceId, PieceRow } from './piece-row'
 import { SearchStrip, type SearchStripFocus } from './search-strip'
@@ -31,7 +32,7 @@ interface Found {
 }
 /** A dónde va el foco cuando la lista esté dibujada: el buscador o la pieza en esa posición. */
 type Focus = 'search' | { index: number } | { id: string }
-type View = { kind: 'list' } | { kind: 'sheet'; productId: string }
+type View = { kind: 'list' } | { kind: 'sheet'; productId: string; notice?: string } | { kind: 'form'; source: FormSource; from: 'list' | 'sheet' }
 
 const NO_FILTER: Query = { text: '', vehicle: null, categoryId: '', inactive: false }
 const toInput = ({ text, vehicle, categoryId }: Query) => ({
@@ -57,7 +58,7 @@ function summaryText({ query, total, universalTotal }: Found, category: string |
 }
 
 /** Catálogo (003, candidato c2): buscar, filtrar por moto y elegir una pieza, todo con teclado. */
-export function CatalogScreen({ api, role }: { api: Api; role: Role }) {
+export function CatalogScreen({ api, role, guard }: { api: Api; role: Role; guard: LeaveGuard }) {
   const manage = can(role, 'catalog.manage')
   const [query, setQuery] = useState(NO_FILTER)
   const [found, setFound] = useState<Found | null>(null)
@@ -159,6 +160,13 @@ export function CatalogScreen({ api, role }: { api: Api; role: Role }) {
     setStatus('')
     setView({ kind: 'sheet', productId: item.id })
   }
+  const openForm = (source: FormSource, from: 'list' | 'sheet' = 'list') => {
+    setStatus('')
+    setView({ kind: 'form', source, from })
+  }
+  const markChanged = () => {
+    changed.current = true
+  }
   /** Vuelve a la lista como estaba, con el foco en la pieza (o en buscar, si ya no aparece). */
   function backToList(productId?: string) {
     focus.current = productId === undefined ? 'search' : { id: productId }
@@ -183,7 +191,12 @@ export function CatalogScreen({ api, role }: { api: Api; role: Role }) {
     strip.current?.search()
   }
 
+  const editable = manage && chosen?.active ? chosen : undefined
+  const openNew = manage && !query.inactive ? () => openForm({ mode: 'new' }) : undefined
   useShortcuts({
+    'Ctrl+N': openNew,
+    'Alt+E': editable && (() => openForm({ mode: 'edit', productId: editable.id })),
+    'Ctrl+D': editable && (() => openForm({ mode: 'duplicate', productId: editable.id })),
     F2: () => strip.current?.search(),
     F3: () => strip.current?.vehicle(),
     F4: () => strip.current?.category(),
@@ -209,10 +222,10 @@ export function CatalogScreen({ api, role }: { api: Api; role: Role }) {
       </Button>
       {manage && item.active && (
         <>
-          <Button variant="row" shortcut="Alt+E">
+          <Button variant="row" shortcut="Alt+E" onClick={() => openForm({ mode: 'edit', productId: item.id })}>
             Editar
           </Button>
-          <Button variant="row" shortcut="Ctrl+D">
+          <Button variant="row" shortcut="Ctrl+D" onClick={() => openForm({ mode: 'duplicate', productId: item.id })}>
             Duplicar
           </Button>
         </>
@@ -231,12 +244,32 @@ export function CatalogScreen({ api, role }: { api: Api; role: Role }) {
         api={api}
         productId={view.productId}
         manage={manage}
+        notice={view.notice}
         onBack={() => backToList(view.productId)}
-        onEdit={() => undefined}
-        onDuplicate={() => undefined}
-        onChanged={() => (changed.current = true)}
+        onEdit={() => openForm({ mode: 'edit', productId: view.productId }, 'sheet')}
+        onDuplicate={() => openForm({ mode: 'duplicate', productId: view.productId }, 'sheet')}
+        onChanged={markChanged}
       />
     )
+  if (view.kind === 'form') {
+    const { source, from } = view
+    const origin = source.mode === 'new' ? undefined : source.productId
+    return (
+      <ProductForm
+        api={api}
+        source={source}
+        options={options}
+        guard={guard}
+        onModelAdded={loadOptions}
+        onCancel={() => (from === 'sheet' && origin !== undefined ? setView({ kind: 'sheet', productId: origin }) : backToList(origin))}
+        onChanged={markChanged}
+        onSaved={(productId) => {
+          setSelected(productId)
+          setView({ kind: 'sheet', productId, notice: 'Producto guardado.' })
+        }}
+      />
+    )
+  }
 
   return (
     <>
@@ -270,7 +303,7 @@ export function CatalogScreen({ api, role }: { api: Api; role: Role }) {
               </Button>
             )}
             {manage && !shown.inactive && (
-              <Button variant={isEmpty ? 'primary' : 'quiet'} shortcut="Ctrl+N">
+              <Button variant={isEmpty ? 'primary' : 'quiet'} shortcut="Ctrl+N" onClick={openNew}>
                 Agregar producto
               </Button>
             )}

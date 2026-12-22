@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useId, useImperativeHandle, useRef, useState, type KeyboardEvent, type Ref } from 'react'
 import { LIMITS, yearsProblem, type ProductDraft } from '@shared/domain/catalog-rules'
 import { maxYear, rangeText } from '@shared/domain/fitment'
 import type { Api } from '@shared/ipc/channels'
@@ -12,6 +12,13 @@ import { VehicleField } from './vehicle-field'
 
 type Compatibility = Pick<ProductDraft, 'universal' | 'fitments'>
 
+export interface FitmentsEditorHandle {
+  /** ¿Hay una moto elegida o años escritos sin agregar? */
+  pending: () => boolean
+  /** Como `!pending()`, pero además lo señala junto al campo: guardar así perdería esa moto. */
+  complete: () => boolean
+}
+
 /** Vacío es «sin año»; lo que no sea un número se rechaza como año fuera de rango. */
 const toYear = (text: string) => (text.trim() === '' ? null : /^\d+$/.test(text.trim()) ? Number(text) : Number.NaN)
 
@@ -22,7 +29,8 @@ export function FitmentsEditor({
   value,
   error,
   onChange,
-  onModelAdded
+  onModelAdded,
+  handleRef
 }: {
   api: Api
   models: readonly ModelOption[]
@@ -31,6 +39,7 @@ export function FitmentsEditor({
   onChange: (value: Compatibility) => void
   /** Vuelve a leer los modelos; al terminar, el nuevo ya está en `models`. */
   onModelAdded: () => Promise<void>
+  handleRef?: Ref<FitmentsEditorHandle>
 }) {
   const id = useId()
   const [picked, setPicked] = useState<{ modelId: string; label: string } | null>(null)
@@ -55,6 +64,21 @@ export function FitmentsEditor({
     else (listRef.current?.querySelectorAll('button')[target.row] ?? modelRef.current)?.focus()
   })
   useShortcuts({ 'Alt+M': value.universal ? undefined : () => setDialog('model') })
+
+  const pending = !value.universal && (picked !== null || from.trim() !== '' || to.trim() !== '')
+  useImperativeHandle(
+    handleRef,
+    () => ({
+      pending: () => pending,
+      complete: () => {
+        if (!pending) return true
+        setModelError('Falta agregarla: pulsa Enter, o borra lo escrito.')
+        modelRef.current?.focus()
+        return false
+      }
+    }),
+    [pending]
+  )
 
   const labelOf = (modelId: string) => {
     const model = models.find((m) => m.id === modelId)
@@ -148,7 +172,7 @@ export function FitmentsEditor({
             <VehicleField label="Otro modelo" models={models} value={picked?.label ?? ''} onPick={pick} onClear={() => setPicked(null)} inputRef={modelRef} error={modelError} />
             <Field label="Desde" type="text" mono numeric value={from} onChange={setFrom} inputRef={fromRef} error={yearError} errorId={`${id}-years`} />
             <Field label="Hasta" type="text" mono numeric value={to} onChange={setTo} error={yearError} errorId={`${id}-years`} />
-            <Button variant="quiet" shortcut="Enter" onClick={add}>
+            <Button variant="row" shortcut="Enter" onClick={add}>
               Agregar
             </Button>
           </div>
@@ -162,7 +186,7 @@ export function FitmentsEditor({
       </p>
       {!value.universal && (
         <p className="small muted">
-          Sin años, le queda a todos. ¿No está el modelo? <kbd>Alt+M</kbd> lo agrega aquí mismo.
+          Sin años, le queda a todos. ¿Falta el modelo? <kbd>Alt+M</kbd> lo agrega.
         </p>
       )}
       {dialog === 'model' && (
