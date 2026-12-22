@@ -1,6 +1,7 @@
 /// <reference lib="dom" />
 // El código dentro de evaluate() corre en la ventana: necesita los tipos del DOM.
 import { expect, test } from '@playwright/test'
+import { pieces, seedCatalog } from './helpers/catalog-data'
 import { createAdmin, launchApp, loginAs, type LaunchedApp } from './helpers/launch'
 
 let launched: LaunchedApp | undefined
@@ -9,7 +10,7 @@ test.afterEach(async () => {
   launched = undefined
 })
 
-test('crear admin, salir, entrar y abrir Usuarios sin ninguna petición fuera de la app; carga las fuentes del sistema (001 CA2, TM3; P12)', async () => {
+test('crear admin, salir, entrar, consultar el catálogo y abrir Usuarios sin ninguna petición fuera de la app; carga las fuentes del sistema (001 CA2, TM3; P12)', async () => {
   launched = await launchApp()
   const { window } = launched
   const external: string[] = []
@@ -20,6 +21,15 @@ test('crear admin, salir, entrar y abrir Usuarios sin ninguna petición fuera de
   await createAdmin(window, 'Rosa Méndez', 'Clave-Rosa-2026')
   await window.keyboard.press('Control+q')
   await loginAs(window, 'Rosa Méndez', 'Clave-Rosa-2026')
+  await expect(window.getByRole('heading', { level: 1, name: 'Catálogo' })).toBeVisible()
+  await seedCatalog(window)
+  await window.keyboard.type('llanta')
+  await expect(pieces(window)).toHaveCount(1)
+  await window.keyboard.press('ArrowDown')
+  await expect(window.getByRole('radio', { name: 'Llanta trasera' })).toBeFocused()
+  await window.keyboard.press('Enter')
+  await expect(window.getByRole('heading', { level: 1, name: 'Llanta trasera' })).toBeVisible()
+  await window.keyboard.press('Alt+u')
   await expect(window.getByRole('heading', { level: 1, name: 'Usuarios' })).toBeVisible()
   await window.keyboard.press('Alt+b')
   await expect(window.getByRole('heading', { level: 1, name: 'Bitácora' })).toBeVisible()

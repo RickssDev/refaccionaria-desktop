@@ -2,12 +2,17 @@ import type { DatabaseSync } from 'node:sqlite'
 import type { Session } from '@shared/access/policy'
 import type { AppStatus } from '@shared/schemas/app-status'
 import { appendAudit } from './audit/audit-log'
-import { createAuthService, inTransaction, NO_SESSION_NAME } from './auth/auth-service'
+import { createAuthService, NO_SESSION_NAME } from './auth/auth-service'
 import { createSessionStore, type SessionStore } from './auth/session'
+import { createCatalogQueries } from './catalog/catalog-queries'
+import { createListsService } from './catalog/lists-service'
+import { createProductsService } from './catalog/products-service'
 import type { StartupResult } from './db/startup'
+import { inTransaction } from './db/transaction'
 import { appChannels, configureAppChannels } from './ipc/channels/app'
 import { createAuditChannels } from './ipc/channels/audit'
 import { createAuthChannels } from './ipc/channels/auth'
+import { createCatalogChannels } from './ipc/channels/catalog'
 import { createUsersChannels } from './ipc/channels/users'
 import type { ChannelDefinition, DeniedCall } from './ipc/registry'
 import type { Logger } from './logging/logger'
@@ -52,8 +57,15 @@ export function buildChannels(options: { status: AppStatus; db?: DatabaseSync; l
       )
     )
   }
+  const catalog = createCatalogChannels({
+    queries: createCatalogQueries(db),
+    products: createProductsService({ db, sessions, logger, clock }),
+    lists: createListsService({ db, sessions, logger, clock }),
+    logger,
+    onDenied
+  })
   return {
-    definitions: [...appChannels, ...createAuthChannels(auth), ...createUsersChannels(users), ...createAuditChannels({ db })],
+    definitions: [...appChannels, ...createAuthChannels(auth), ...createUsersChannels(users), ...createAuditChannels({ db }), ...catalog],
     getSession: () => sessions.get(),
     onDenied,
     sessions

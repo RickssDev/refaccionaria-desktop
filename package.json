@@ -1,7 +1,7 @@
 {
   "name": "refaccionaria-escritorio",
   "productName": "Refaccionaria",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Inventario, mostrador, gastos y nómina para el taller, sin conexión.",
   "author": "Refaccionaria",
   "private": true,
@@ -10,7 +10,7 @@
   "engines": {
     "node": ">=24 <25"
   },
-  "packageManager": "pnpm@12.9.1",
+  "packageManager": "pnpm@12.10.0",
   "scripts": {
     "dev": "electron-vite dev",
     "build": "electron-vite build",

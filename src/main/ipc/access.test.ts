@@ -21,6 +21,7 @@ const WHO: Who[] = ['ninguna', 'empleado', 'admin', 'admin-pendiente']
 const PUBLIC: Who[] = WHO
 const SESSION: Who[] = ['empleado', 'admin', 'admin-pendiente']
 const ADMIN: Who[] = ['admin']
+const BOTH: Who[] = ['empleado', 'admin']
 const EXPECTED: Record<string, Who[]> = {
   'app:get-status': PUBLIC,
   'app:quit': PUBLIC,
@@ -34,7 +35,19 @@ const EXPECTED: Record<string, Who[]> = {
   'users:set-role': ADMIN,
   'users:set-active': ADMIN,
   'users:reset-password': ADMIN,
-  'audit:list': ADMIN
+  'audit:list': ADMIN,
+  'catalog:search': BOTH,
+  'catalog:search-inactive': ADMIN,
+  'catalog:get': BOTH,
+  'catalog:options': BOTH,
+  'catalog:next-code': ADMIN,
+  'catalog:create-product': ADMIN,
+  'catalog:update-product': ADMIN,
+  'catalog:set-active': ADMIN,
+  'catalog:save-model': ADMIN,
+  'catalog:delete-model': ADMIN,
+  'catalog:save-category': ADMIN,
+  'catalog:delete-category': ADMIN
 }
 
 let dir: string
@@ -48,6 +61,8 @@ const logger: Logger = (() => {
 beforeEach(async () => {
   dir = mkdtempSync(join(tmpdir(), 'refaccionaria-access-'))
   db = new DatabaseSync(join(dir, 'base.sqlite'))
+  // Base desechable: sin esperar al disco en cada evento (decenas de rechazos; en el CI pasaba de 5 s).
+  db.exec('PRAGMA synchronous = OFF')
   await migrate(db, bundledMigrations(), { backupsDir: join(dir, 'backups') })
   logs.length = 0
 })

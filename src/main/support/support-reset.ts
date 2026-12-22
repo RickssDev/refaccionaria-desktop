@@ -5,7 +5,7 @@ import type { DatabaseSync } from 'node:sqlite'
 import { z } from 'zod'
 import { comparableKey } from '@shared/domain/password-rules'
 import { appendAudit } from '../audit/audit-log'
-import { inTransaction } from '../auth/auth-service'
+import { inTransaction } from '../db/transaction'
 import { backupDatabase } from '../db/backup'
 import type { Logger } from '../logging/logger'
 

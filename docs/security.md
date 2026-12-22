@@ -1,6 +1,6 @@
 ---
 status: proposed
-updated: 2026-12-03
+updated: 2026-12-22
 ---
 
 # Seguridad de Refaccionaria Escritorio
@@ -21,7 +21,7 @@ updated: 2026-12-03
 | Ventas, gastos, ganancias, nómina | confidencial | SQLite | solo admin (empleado: sus ventas del día) |
 | Nombre o teléfono de cliente en una venta (opcional) | confidencial | SQLite | fuera de logs |
 | Número de operación de la Point | interna | SQLite | — |
-| Catálogo y precios | interna | SQLite | empleado: lectura |
+| Catálogo, precios y costos | interna | SQLite | empleado: lectura, también del **costo** (riesgo aceptado por el usuario, 2026-12-21, spec 003); solo el admin cambia |
 | Respaldos `.sqlite` | confidencial | `%APPDATA%` y USB | permisos de Windows; ver RS1 |
 
 ## Autenticación y autorización
@@ -34,7 +34,9 @@ updated: 2026-12-03
 - Si se pierde el acceso del admin: restablecimiento de soporte con un archivo firmado (Ed25519)
   para ese equipo, de un solo uso y válido 24 h; ver `docs/deployment.md`.
 - Modelo de autorización: roles `admin` y `empleado` con matriz de permisos por acción (el
-  empleado vende y consulta inventario; no ve nómina, ganancias ni gastos, ni cambia precios).
+  empleado vende y consulta el inventario con sus precios y costos; no ve nómina, reportes de
+  ganancias ni gastos, ni cambia precios). Al ver precio y costo puede calcular el margen de una
+  pieza: el usuario lo aceptó el 2026-12-21 (spec 003).
 - Dónde se aplica: guarda por canal IPC en el proceso main (P9).
 
 ## Superficie de ataque
@@ -97,8 +99,8 @@ El empleado no debe ver nómina ni ganancias ni cambiar precios.
 **Estado: mitigado (v0.2.0)** — matriz y tests liberados en la spec 002; cada spec que añada canales (nómina, ganancias, precios) los registra en la matriz y en `access.test.ts`.
 
 Correcciones:
-- RS3.a Matriz de permisos por rol en `src/shared` usada por las guardas IPC — estado: mitigada (v0.2.0): `src/shared/access/policy.ts` en el registro IPC (spec 002)
-- RS3.b Tests de rechazo por canal IPC sin sesión o sin permiso (P9) — estado: mitigada (v0.2.0): matriz de `src/main/ipc/access.test.ts` y `e2e/access.e2e.ts` (spec 002)
+- RS3.a Matriz de permisos por rol en `src/shared` usada por las guardas IPC — estado: mitigada (v0.2.0): `src/shared/access/policy.ts` en el registro IPC (spec 002); sigue mitigada con los 12 canales del catálogo (`catalog.read`, `catalog.manage`; spec 003)
+- RS3.b Tests de rechazo por canal IPC sin sesión o sin permiso (P9) — estado: mitigada (v0.2.0): matriz de `src/main/ipc/access.test.ts` y `e2e/access.e2e.ts` (spec 002); sigue mitigada: los canales del catálogo están en las dos (spec 003)
 
 ### RS4 · Alta — Renderer comprometido con acceso al sistema (A05/A08: configuración, integridad)
 Un XSS en el renderer con Electron mal configurado da acceso a archivos y procesos.

@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { Api } from '@shared/ipc/channels'
-import type { Role } from '@shared/access/policy'
 import { Button } from '../components/button'
 import { Field } from '../components/field'
 import { AlertRegion, StatusRegion } from '../components/notice'
@@ -9,7 +8,7 @@ import { call, failureText } from '../app/ipc'
 type Fields = Partial<Record<'current' | 'password' | 'confirmation', string>>
 
 /** Mi contraseña (CA8): reglas junto al campo y guardado anunciado en `role="status"`. */
-export function MyPasswordScreen({ api, role }: { api: Api; role: Role }) {
+export function MyPasswordScreen({ api }: { api: Api }) {
   const [current, setCurrent] = useState('')
   const [password, setPassword] = useState('')
   const [confirmation, setConfirmation] = useState('')
@@ -64,11 +63,6 @@ export function MyPasswordScreen({ api, role }: { api: Api; role: Role }) {
       <div className="nota__head">
         <h1>Mi contraseña</h1>
       </div>
-      {role === 'empleado' && (
-        <div className="nota__sub small muted">
-          <span>Las secciones del negocio llegan en próximas versiones.</span>
-        </div>
-      )}
       <div className="nota__body">
         <Field label="Contraseña actual" value={current} onChange={setCurrent} error={fields.current} inputRef={currentRef} />
         <Field label="Contraseña nueva" value={password} onChange={setPassword} error={fields.password} inputRef={passwordRef} hint="Al menos 8 caracteres, distinta de tu nombre." />

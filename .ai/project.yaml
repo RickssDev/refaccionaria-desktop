@@ -51,7 +51,7 @@ observability:
   correlation_header: null     # sin servidor: operation_id por operación IPC
   audit:
     required: true             # hasta 3 perfiles en la misma PC
-    events: [price_change, stock_movement, product_write, sale, sale_cancel, refund, payroll_write, expense_write, auth_setup, login, lockout, logout, password_change, user_write, access_denied, support_reset]   # (decisión del usuario, 2026-12-03; la spec 002 añade sesión y perfiles por OB1.b, 2026-12-13)
+    events: [price_change, stock_movement, product_write, catalog_list_write, sale, sale_cancel, refund, payroll_write, expense_write, auth_setup, login, lockout, logout, password_change, user_write, access_denied, support_reset]   # (decisión del usuario, 2026-12-03; la spec 002 añade sesión y perfiles por OB1.b, 2026-12-13; la 003 añade motos y categorías, 2026-12-21)
     retention: TODO(init) — por definir con el cliente (referencia SAT: 5 años para registros contables)
 design:
   status: draft                # pasa a approved cuando el usuario aprueba system.md

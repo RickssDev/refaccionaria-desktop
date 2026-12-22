@@ -3,6 +3,7 @@ import type { Role } from '@shared/access/policy'
 import { comparableKey, passwordProblems } from '@shared/domain/password-rules'
 import { appendAudit } from '../audit/audit-log'
 import { newId } from '../db/ids'
+import { inTransaction } from '../db/transaction'
 import type { Logger } from '../logging/logger'
 import type { SessionStore } from './session'
 import { hashPassword, verifyPassword } from './passwords'
@@ -72,19 +73,6 @@ export function nameProblem(name: string): string | undefined {
   if (trimmed.length === 0) return 'Escribe tu nombre.'
   if ([...trimmed].length > NAME_MAX) return `Usa como máximo ${NAME_MAX} caracteres.`
   return undefined
-}
-
-/** Ejecuta `fn` en una transacción de escritura; revierte si lanza. */
-export function inTransaction<T>(db: DatabaseSync, fn: () => T): T {
-  db.exec('BEGIN IMMEDIATE')
-  try {
-    const result = fn()
-    db.exec('COMMIT')
-    return result
-  } catch (error) {
-    db.exec('ROLLBACK')
-    throw error
-  }
 }
 
 export function createAuthService(deps: AuthDeps): AuthService {

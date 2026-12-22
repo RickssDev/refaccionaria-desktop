@@ -1,13 +1,16 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { can } from '@shared/access/policy'
 import type { Api } from '@shared/ipc/channels'
 import type { AuthState } from '@shared/schemas/auth'
 import { MyPasswordScreen } from '../account/my-password-screen'
 import { AuditScreen } from '../audit/audit-screen'
+import { CatalogScreen } from '../catalog/catalog-screen'
+import type { CaptureState, LeaveGuard } from '../catalog/product-form'
 import { LoginScreen } from '../auth/login-screen'
 import { NewPasswordScreen } from '../auth/new-password-screen'
 import { SetupAdminScreen } from '../auth/setup-admin-screen'
 import { AppBar, type Section } from '../components/app-bar'
+import { ConfirmDialog } from '../components/confirm-dialog'
 import { useShortcuts } from '../components/use-shortcuts'
 import { StartupScreen } from '../startup/startup-screen'
 import { UsersScreen } from '../users/users-screen'
@@ -71,21 +74,62 @@ function Frame({
   initialSection?: Section
   onLogout: () => void
 }) {
-  const [section, setSection] = useState<Section>(initialSection ?? (can(session.role, 'users.manage') ? 'users' : 'account'))
+  const [section, setSection] = useState<Section>(initialSection ?? 'catalog')
+  // Cada visita al Catálogo empieza de nuevo, también si ya se estaba en él: lista completa y foco en buscar.
+  const [visit, setVisit] = useState(0)
+  // Salir de una captura con cambios pregunta antes: por atajo, por la barra o al cerrar sesión (003 CA5).
+  const capture = useRef<(() => CaptureState) | null>(null)
+  const [pending, setPending] = useState<{ action: () => void } | null>(null)
+  const guard = useMemo<LeaveGuard>(
+    () => ({
+      watch: (state) => {
+        capture.current = state
+      },
+      leave: (action) => {
+        const state = capture.current?.() ?? 'clean'
+        if (state === 'changed') setPending({ action })
+        else if (state === 'clean') action()
+      }
+    }),
+    []
+  )
+  const go = (next: Section) =>
+    guard.leave(() => {
+      setSection(next)
+      setVisit((n) => n + 1)
+    })
+  const logout = () => guard.leave(onLogout)
   useShortcuts({
-    'Ctrl+Q': onLogout,
-    'Alt+C': () => setSection('account'),
-    'Alt+U': can(session.role, 'users.manage') ? () => setSection('users') : undefined,
-    'Alt+B': can(session.role, 'audit.read') ? () => setSection('audit') : undefined
+    'Ctrl+Q': logout,
+    'Alt+T': () => go('catalog'),
+    'Alt+C': () => go('account'),
+    'Alt+U': can(session.role, 'users.manage') ? () => go('users') : undefined,
+    'Alt+B': can(session.role, 'audit.read') ? () => go('audit') : undefined
   })
   return (
     <div className="app">
-      <AppBar name={session.name} role={session.role} current={section} onNavigate={setSection} onLogout={onLogout} />
+      <AppBar name={session.name} role={session.role} current={section} onNavigate={go} onLogout={logout} />
       <main className="page">
+        {section === 'catalog' && <CatalogScreen key={visit} api={api} role={session.role} guard={guard} />}
         {section === 'users' && can(session.role, 'users.manage') && <UsersScreen api={api} />}
         {section === 'audit' && can(session.role, 'audit.read') && <AuditScreen api={api} />}
-        {section === 'account' && <MyPasswordScreen api={api} role={session.role} />}
+        {section === 'account' && <MyPasswordScreen api={api} />}
       </main>
+      {pending && (
+        <ConfirmDialog
+          title="¿Descartar lo que escribiste?"
+          confirm="Descartar"
+          cancel="Seguir capturando"
+          safe
+          onClose={() => setPending(null)}
+          onConfirm={() => {
+            setPending(null)
+            pending.action()
+          }}
+        >
+          <p>Esta captura tiene cambios sin guardar.</p>
+        </ConfirmDialog>
+      )}
     </div>
   )
 }

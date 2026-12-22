@@ -2,10 +2,11 @@ import type { DatabaseSync } from 'node:sqlite'
 import type { Role } from '@shared/access/policy'
 import { comparableKey, passwordProblems } from '@shared/domain/password-rules'
 import { appendAudit, type AuditEntry } from '../audit/audit-log'
-import { inTransaction, nameProblem, type OperationContext } from '../auth/auth-service'
+import { nameProblem, type OperationContext } from '../auth/auth-service'
 import { hashPassword } from '../auth/passwords'
 import type { SessionStore } from '../auth/session'
 import { newId } from '../db/ids'
+import { inTransaction } from '../db/transaction'
 import type { Logger } from '../logging/logger'
 
 export const MAX_ACTIVE_PROFILES = 3

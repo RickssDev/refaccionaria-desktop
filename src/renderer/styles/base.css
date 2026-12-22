@@ -26,6 +26,12 @@ body {
   outline-offset: var(--space-1);
 }
 
+/* Destinos de foco no interactivos (títulos con tabindex="-1"): reciben el foco para que el lector
+   de pantalla anuncie la sección, pero no son controles y no llevan su anillo (system.md). */
+:is(h1, h2, h3)[tabindex="-1"]:focus-visible {
+  outline-style: none;
+}
+
 .mono {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
@@ -229,7 +235,7 @@ p {
 .bar {
   display: flex;
   align-items: center;
-  gap: var(--space-6);
+  gap: var(--space-5);
   padding-block: var(--space-3);
   padding-inline: var(--space-gutter);
   background-color: var(--color-surface);
@@ -253,7 +259,6 @@ p {
 
 .nav {
   display: flex;
-  gap: var(--space-2);
 }
 
 .nav a {
@@ -279,12 +284,11 @@ p {
 .who {
   display: flex;
   align-items: center;
-  gap: var(--space-5);
+  gap: var(--space-4);
   margin-left: auto;
 }
 
 .who__name {
-  padding-right: var(--space-2);
   text-align: right;
   line-height: var(--leading-small);
 }
@@ -449,8 +453,8 @@ p {
   font-weight: var(--weight-bold);
 }
 
-.field input[type="password"],
-.field input[type="text"] {
+.field input,
+.field select {
   min-height: var(--touch-min);
   padding-block: var(--space-2);
   padding-inline: var(--space-3);
@@ -461,7 +465,7 @@ p {
   font: inherit;
 }
 
-.field input[aria-invalid="true"] {
+.field :is(input, select)[aria-invalid="true"] {
   border: var(--border-width-rule) solid var(--color-danger);
 }
 
@@ -492,8 +496,20 @@ p {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
+  min-height: var(--touch-min);
   font-size: var(--text-body);
   font-weight: var(--weight-regular);
+}
+
+/* Los radios no son cajas de texto: ni ancho completo ni alto mínimo; el área de clic es la etiqueta */
+.field.choices input {
+  flex: none;
+  width: var(--space-5);
+  height: var(--space-5);
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--color-primary);
 }
 
 .form-actions {
@@ -534,4 +550,434 @@ p {
 .audit-line {
   grid-template-columns: max-content 1fr;
   align-items: baseline;
+}
+
+/* ---------- Spec 003: franja de búsqueda, renglón de pieza y desplegable (design.md, candidato c2) ---------- */
+.field {
+  align-content: start;
+}
+
+.field input,
+.field select {
+  width: 100%;
+}
+
+.field input.mono {
+  font-family: var(--font-mono);
+}
+
+.field__label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.field__warning {
+  color: var(--color-warning);
+  font-size: var(--text-small);
+  font-weight: var(--weight-bold);
+}
+
+.field__warning:empty {
+  display: none;
+}
+
+.select {
+  position: relative;
+  display: grid;
+}
+
+.select select {
+  padding-right: var(--space-7);
+  appearance: none;
+  cursor: pointer;
+}
+
+.select__arrow {
+  position: absolute;
+  top: calc(50% - var(--space-2));
+  right: var(--space-4);
+  width: var(--space-4);
+  height: var(--space-4);
+  pointer-events: none;
+}
+
+/* Campo con lista: la lista flota sobre la hoja, sin moverla */
+.combo {
+  position: relative;
+}
+
+.combo__list,
+.combo__none:not(:empty) {
+  position: absolute;
+  z-index: 1;
+  top: 100%;
+  right: 0;
+  left: 0;
+  margin: 0;
+  margin-top: var(--space-1);
+  padding: var(--space-1);
+  background-color: var(--color-surface);
+  border: var(--border-width) solid var(--color-text);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-1);
+  list-style: none;
+}
+
+.combo__none:not(:empty) {
+  padding: var(--space-3);
+}
+
+.combo__option {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch-min);
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.combo__option[aria-selected="true"] {
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+/* El buscador manda sobre los filtros: borde de 2 px y letra mayor */
+.strip {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--filter-vehicle) var(--filter-category);
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+}
+
+.strip .field input,
+.strip .field select {
+  min-height: var(--field-search);
+  border-color: var(--color-text);
+}
+
+.strip .field input[type="search"] {
+  border: var(--border-width-rule) solid var(--color-text);
+  font-size: var(--text-h2);
+}
+
+.strip .field input[aria-invalid="true"] {
+  border-color: var(--color-danger);
+}
+
+.nota--wide {
+  max-width: var(--page-max);
+  padding-block: var(--space-5);
+  padding-inline: var(--space-6);
+}
+
+.p-cols,
+.p__data {
+  display: grid;
+  grid-template-columns: var(--col-code) minmax(0, 1fr) var(--col-size) var(--col-years) var(--col-shelf) var(--col-price);
+  gap: var(--space-4);
+  padding-inline: var(--space-3);
+}
+
+.p-cols {
+  padding-block: var(--space-2);
+  border-left: var(--focus-width) solid var(--color-surface); /* mismo filete que los renglones: columnas alineadas */
+  color: var(--color-text-muted);
+  border-bottom: var(--border-width) solid var(--color-rule);
+  font-size: var(--text-small);
+  font-weight: var(--weight-bold);
+}
+
+.p-cols > :last-child,
+.p__price {
+  text-align: right;
+}
+
+.p {
+  border-bottom: var(--border-width) solid var(--color-rule);
+  border-left-width: var(--focus-width);
+  border-left-style: solid;
+  border-left-color: transparent;
+}
+
+.p--open {
+  border-left-color: var(--color-primary);
+}
+
+.p__line {
+  position: relative;
+}
+
+/* El radio ocupa todo el renglón: se elige con clic en cualquier parte y su foco rodea la pieza */
+.p__radio {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  appearance: none;
+  cursor: pointer;
+}
+
+.p__radio:focus-visible {
+  outline-offset: calc(-1 * var(--focus-width));
+}
+
+.p__data {
+  align-items: baseline;
+  padding-block: var(--space-2);
+}
+
+.p__name {
+  font-weight: var(--weight-bold);
+}
+
+.p__name,
+.p__cell {
+  overflow-wrap: anywhere;
+}
+
+.p__sub {
+  display: block;
+}
+
+.p__price {
+  font-weight: var(--weight-mono-strong);
+}
+
+.p--off .p__name {
+  color: var(--color-text-muted);
+}
+
+.p__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-4);
+  align-items: end;
+  padding-right: var(--space-3);
+  padding-bottom: var(--space-3);
+  padding-left: calc(var(--col-code) + var(--space-3) + var(--space-4));
+  overflow-wrap: anywhere;
+}
+
+.p__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.nota__head .p__actions {
+  flex-wrap: nowrap;
+}
+
+.p-group {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding-block: var(--space-4) var(--space-2);
+  padding-inline: calc(var(--space-3) + var(--focus-width)) var(--space-3);
+  border-bottom: var(--border-width) solid var(--color-text);
+}
+
+.p-group h2 {
+  font-size: var(--text-h2);
+  line-height: var(--leading-h2);
+}
+
+.p-summary {
+  min-height: calc(var(--text-body) * var(--leading-body));
+}
+
+.p-empty {
+  padding-block: var(--space-6);
+  font-size: var(--text-h2);
+  line-height: var(--leading-h2);
+  text-align: center;
+}
+
+.p-empty:empty {
+  display: none;
+}
+
+.p-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  padding-top: var(--space-4);
+}
+
+.nota--wide .nota__foot {
+  align-items: center;
+}
+
+/* La barra cabe en una línea a 1366 px con las tres secciones */
+.bar :is(.button, .who__name, a) {
+  white-space: nowrap;
+}
+
+/* Ficha y captura de un producto: dos columnas y las acciones al pie */
+.two {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-7);
+  padding-block: var(--space-5);
+}
+
+.two__title {
+  padding-bottom: var(--space-2);
+  border-bottom: var(--border-width) solid var(--color-text);
+  font-size: var(--text-h2);
+  line-height: var(--leading-h2);
+}
+
+.two__title + p {
+  padding-top: var(--space-3);
+}
+
+.ficha__name,
+.data dd,
+.vehicles li {
+  overflow-wrap: anywhere;
+}
+
+.ficha__price {
+  font-size: var(--text-h1);
+  line-height: var(--leading-h1);
+  font-weight: var(--weight-mono-strong);
+}
+
+.data {
+  margin: 0;
+}
+
+.data__row {
+  display: grid;
+  grid-template-columns: var(--col-size) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: baseline;
+  padding-block: var(--space-2);
+  border-bottom: var(--border-width) solid var(--color-rule);
+}
+
+.data dt {
+  color: var(--color-text-muted);
+  font-size: var(--text-small);
+  font-weight: var(--weight-bold);
+}
+
+.data dd {
+  margin: 0;
+}
+
+.vehicles li {
+  padding-block: var(--space-2);
+  border-bottom: var(--border-width) solid var(--color-rule);
+}
+
+.end {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: var(--border-width-rule) solid var(--color-text);
+}
+
+.end > :first-child {
+  margin-right: auto;
+}
+
+.dialog__body {
+  margin-bottom: var(--space-5);
+}
+
+/* Editor de compatibilidades */
+.fit {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+}
+
+.fit__list {
+  margin: 0;
+  padding: 0;
+  border-top: var(--border-width) solid var(--color-text);
+  list-style: none;
+}
+
+.fit__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: var(--space-4);
+  align-items: center;
+  padding-block: var(--space-2);
+  border-bottom: var(--border-width) solid var(--color-rule);
+  overflow-wrap: anywhere;
+}
+
+.fit__add {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--col-shelf) var(--col-shelf) auto;
+  gap: var(--space-3);
+  align-items: start;
+}
+
+/* El botón se alinea con las cajas, no con las etiquetas */
+.fit__add > .button {
+  margin-top: calc(var(--text-small) * var(--leading-body) + var(--space-2));
+}
+
+/* Captura de un producto */
+.form-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-content: start;
+}
+
+.form-grid__all {
+  grid-column: 1 / -1;
+}
+
+.preview {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.preview__row {
+  display: grid;
+  grid-template-columns: var(--col-code) minmax(0, 1fr) auto;
+  gap: var(--space-4);
+  align-items: baseline;
+  padding: var(--space-3);
+  border-block: var(--border-width) solid var(--color-rule);
+  border-left: var(--focus-width) solid var(--color-primary);
+  overflow-wrap: anywhere;
+}
+
+/* Motos y categorías: cada lista con su acción arriba */
+.lists__column {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+  justify-items: start;
+}
+
+.lists__column > fieldset {
+  width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.lists__column legend {
+  width: 100%;
+  padding-inline: 0;
+  font-weight: var(--weight-bold);
+}
+
+.lists__empty {
+  padding-block: var(--space-3);
 }

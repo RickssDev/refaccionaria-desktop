@@ -6,7 +6,7 @@ html: docs/design/system.html
 canvas: null
 widths: [390, 1440]          # del ciclo del sistema; pantallas del escritorio: 1366, 1920
 created: 2026-12-03
-updated: 2026-12-09
+updated: 2026-12-21
 ---
 
 # Sistema de diseño de Refaccionaria
@@ -76,9 +76,12 @@ Cada token de tamaño declara su **modo**: `fijo`, `fluido` o `corte N px`. `--s
 - Bordes: `--border-width` 1px; regla de encabezado y total: 2 px sólida o 3 px doble de `--color-text`.
 - Sombras: `--shadow-1` = `0 1px 0 --color-rule, 0 2px 6px` tinta al 8 % (solo la hoja).
 - Desplazamiento del botón activo: `--press-offset` 1px.
-- Objetivo de toque mínimo: `--touch-min` 44px (botón de búsqueda principal: 52 px).
+- Objetivo de toque mínimo: `--touch-min` 44px; controles de la franja de búsqueda: `--field-search` 52px.
 - Medida de texto: `--measure` 34rem; ancho máximo de página `--page-max` 1200px; ancho máximo de
   la hoja de una pantalla de gestión `--sheet-max` 56rem (spec 002).
+- Columnas del renglón de pieza (spec 003): código `--col-code` 4rem · medida `--col-size` 9rem ·
+  años `--col-years` 13rem · anaquel `--col-shelf` 5rem · precio `--col-price` 7rem; el nombre ocupa el resto.
+- Filtros de la franja de búsqueda (spec 003): moto `--filter-vehicle` 20rem · categoría `--filter-category` 13rem.
 
 ## Componentes
 
@@ -119,6 +122,20 @@ gestionar: un `listbox`/`option` no admite botones dentro del renglón (axe: `ne
 `aria-required-children`; decisión del usuario 2026-12-15). Estados: normal, elegido, en espera y desactivado (tinta
 atenuada **y** texto), bloqueado por regla (nota escrita, sin acción). La hoja de una pantalla de
 gestión mide como máximo `--sheet-max`.
+
+### Renglón de pieza (spec 003)
+Variante del Renglón elegible para el catálogo: código · nombre con nº de parte y categoría debajo ·
+medida · años o «Le queda a» · anaquel · precio, alineados en columnas (`--col-*`) con un
+encabezado discreto en `--text-small`. Código, medida, anaquel y precio en mono; el precio, a la
+derecha. El elegido lleva el filete azul y se abre con las otras motos, costo, notas y sus botones
+de renglón. Con moto elegida, los universales van al final bajo su propio título. Se recorre con
+↑ ↓ con radios en un `fieldset`. Un dato vacío se muestra con «—».
+
+### Franja de búsqueda (spec 003)
+`role="search"` sobre la hoja: buscador, moto y categoría en una fila, cada uno con su etiqueta y su
+tecla visible. Controles de `--field-search` de alto con borde de tinta; el buscador destaca con
+borde de 2 px y texto `--text-h2`, y recibe el foco al abrir la pantalla. Las demás acciones de la
+hoja pesan menos: botones callados o de renglón.
 
 ### Hoja de remisión y nota
 Superficie `--color-surface` con borde, sombra mínima y **remate dentado** abajo. Encabezado con
@@ -256,3 +273,4 @@ sistema; peso ≤ 300 kB.
 | 2026-12-04 | diseño | Ícono de la app de escritorio | `icon.ico` (16/32/48/256) desde el monograma provisional para ventana, barra de tareas e instalador | /design-spec 001 · docs/specs/001-proyecto-base/design.md |
 | 2026-12-09 | refinado | Valor literal en el botón activo (review R9) | Token `--press-offset` 1px; ningún CSS fuera de `tokens.css` usa unidades literales | /review 001 R9 |
 | 2026-12-14 | diseño | Cambios de la spec 002 (candidato c6) | Token `--sheet-max` 56rem; componentes «Barra de la app» y «Renglón elegible»; variante «Botón de renglón»; regla «los estados se escriben» | /design-spec 002 · docs/specs/002-usuarios-sesion/design.md |
+| 2026-12-21 | diseño | Cambios de la spec 003 (candidato c2) | Tokens `--field-search`, `--col-*` y `--filter-*`; componentes «Renglón de pieza» y «Franja de búsqueda» | /design-spec 003 · docs/specs/003-catalogo-compatibilidades/design.md |

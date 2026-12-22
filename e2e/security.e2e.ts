@@ -33,8 +33,14 @@ test('la ventana está endurecida y el renderer no tiene Node (CA7, TM1)', async
 // La lista de `Api` (src/shared/ipc/channels.ts), escrita a mano: una función nueva en el puente exige tocar este test (CA9).
 const API = [
   'changePassword',
+  'createProduct',
   'createUser',
+  'deleteCategory',
+  'deleteModel',
   'getAuthState',
+  'getCatalogOptions',
+  'getNextCode',
+  'getProduct',
   'getStatus',
   'listAudit',
   'listUsers',
@@ -42,9 +48,15 @@ const API = [
   'logout',
   'quit',
   'resetUserPassword',
+  'saveCategory',
+  'saveModel',
+  'searchInactiveProducts',
+  'searchProducts',
+  'setProductActive',
   'setUserActive',
   'setUserRole',
-  'setupAdmin'
+  'setupAdmin',
+  'updateProduct'
 ]
 
 test('el puente expone exactamente la lista de Api, solo funciones, y el main solo atiende CHANNELS (CA7, CA9, P20)', async () => {

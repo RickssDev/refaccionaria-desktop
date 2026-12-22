@@ -3,12 +3,14 @@ import { can, PERMISSIONS, rolesFor, type Action } from './policy'
 
 // RS3.a: una sola matriz acción → roles que usan el main (guardas) y el renderer (mostrar u ocultar).
 describe('matriz de permisos (CA9)', () => {
-  it('fija exactamente las acciones de la spec 002', () => {
+  it('fija exactamente las acciones de las specs 002 y 003', () => {
     expect(PERMISSIONS).toEqual({
       'session.logout': ['admin', 'empleado'],
       'account.change-password': ['admin', 'empleado'],
       'users.manage': ['admin'],
-      'audit.read': ['admin']
+      'audit.read': ['admin'],
+      'catalog.read': ['admin', 'empleado'],
+      'catalog.manage': ['admin']
     })
   })
 
@@ -16,11 +18,13 @@ describe('matriz de permisos (CA9)', () => {
     for (const action of Object.keys(PERMISSIONS) as Action[]) expect(can('admin', action)).toBe(true)
   })
 
-  it('el empleado solo sale y cambia su contraseña', () => {
+  it('el empleado solo sale, cambia su contraseña y consulta el catálogo (003 CA12)', () => {
     expect(can('empleado', 'session.logout')).toBe(true)
     expect(can('empleado', 'account.change-password')).toBe(true)
     expect(can('empleado', 'users.manage')).toBe(false)
     expect(can('empleado', 'audit.read')).toBe(false)
+    expect(can('empleado', 'catalog.read')).toBe(true)
+    expect(can('empleado', 'catalog.manage')).toBe(false)
   })
 
   it('sin sesión no puede nada, y una acción desconocida se deniega', () => {

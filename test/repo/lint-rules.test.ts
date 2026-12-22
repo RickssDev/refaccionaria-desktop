@@ -48,6 +48,20 @@ describe('ESLint · SQL parametrizado (P10)', () => {
   })
 })
 
+describe('ESLint · dinero en centavos (P13)', () => {
+  it('rechaza toFixed y parseFloat en src/', async () => {
+    for (const code of ['export const a = (1.5).toFixed(2)\n', "export const a = parseFloat('1.5')\n", "export const a = Number.parseFloat('1.5')\n"]) {
+      const messages = await eslintMessages(code)
+      expect(messages.some((m) => m.includes('P13')), code).toBe(true)
+    }
+  })
+
+  it('no quita la regla de SQL en src/ y acepta los enteros', async () => {
+    expect((await eslintMessages(`${db}db.exec('delete from t where id = ' + id)\n`)).some((m) => m.includes('P10'))).toBe(true)
+    expect((await eslintMessages('export const a = Math.trunc(150 / 100)\n')).filter((m) => m.startsWith('no-restricted-syntax'))).toEqual([])
+  })
+})
+
 describe('stylelint · solo tokens (P22)', () => {
   it('rechaza hex, colores con nombre y medidas literales', async () => {
     const warnings = await stylelintWarnings('.a { color: #fff; background: red; padding: 4px; }')

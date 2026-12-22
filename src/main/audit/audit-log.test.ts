@@ -31,6 +31,18 @@ describe('bitácora (CA13, CA14, TM6)', () => {
     expect(JSON.parse(row.detail as string)).toEqual({ from: 'empleado', to: 'admin' })
   })
 
+  it('guarda el tipo y el id del producto, modelo o categoría (CA14, TM4)', () => {
+    const id = appendAudit(db, { actorUserId: 'u-admin', actorName: 'Rosa', action: 'product.created', targetKind: 'producto', targetId: 'p-1', targetName: '0001 · Balata', result: 'ok' })
+    expect(db.prepare('SELECT target_kind, target_id, target_user_id, target_name FROM audit_events WHERE id = ?').get(id)).toEqual({
+      target_kind: 'producto',
+      target_id: 'p-1',
+      target_user_id: null,
+      target_name: '0001 · Balata'
+    })
+    const profile = appendAudit(db, base)
+    expect(db.prepare('SELECT target_kind, target_id, target_user_id FROM audit_events WHERE id = ?').get(profile)).toEqual({ target_kind: null, target_id: null, target_user_id: 'u-2' })
+  })
+
   it('se anexa dentro de la transacción del llamador: si esta se revierte, no queda el evento', () => {
     db.exec('BEGIN')
     appendAudit(db, base)
