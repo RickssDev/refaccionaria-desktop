@@ -61,6 +61,8 @@ const logger: Logger = (() => {
 beforeEach(async () => {
   dir = mkdtempSync(join(tmpdir(), 'refaccionaria-access-'))
   db = new DatabaseSync(join(dir, 'base.sqlite'))
+  // Base desechable: sin esperar al disco en cada evento (decenas de rechazos; en el CI pasaba de 5 s).
+  db.exec('PRAGMA synchronous = OFF')
   await migrate(db, bundledMigrations(), { backupsDir: join(dir, 'backups') })
   logs.length = 0
 })

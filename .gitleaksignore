@@ -4,3 +4,6 @@
 408a6ea2f93fac83d974b15d068c94f4f3777fd1:src/main/auth/auth-service.test.ts:generic-api-key:153
 408a6ea2f93fac83d974b15d068c94f4f3777fd1:src/main/auth/auth-service.test.ts:generic-api-key:201
 408a6ea2f93fac83d974b15d068c94f4f3777fd1:src/main/auth/auth-service.test.ts:generic-api-key:244
+# Spec 003 (CI del PR #4, 2026-12-22): la contraseña temporal inventada de los e2e, sobre bases temporales.
+7d201fb0539601f86514d54ec05705db1d5a0e36:e2e/access.e2e.ts:generic-api-key:81
+7d201fb0539601f86514d54ec05705db1d5a0e36:e2e/catalog.e2e.ts:generic-api-key:40

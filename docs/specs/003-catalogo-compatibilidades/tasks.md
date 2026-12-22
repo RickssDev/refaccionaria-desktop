@@ -152,6 +152,8 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
   - nota: añadida durante /release (2026-12-22): el e2e de la bitácora fallaba 3 de 6 veces y destapó el defecto
 - [x] T064 Ignorar la salida durante un guardado y poner el foco inicial en el mismo dibujo — `src/renderer/catalog/product-form.tsx`, `src/renderer/app/app-shell.tsx`, `src/renderer/components/use-single-run.ts` — hecho cuando: T063 pasa y `product-form.e2e.ts` repetido no falla — cubre: CA5 — depende: T063
   - nota: 28/28 con repetición y dos grupos a la vez. El foco inicial llegaba después del dibujo y un tecleo inmediato podía caer en Nombre
+- [x] T065 Dejar en verde el CI del PR #4: huellas exactas de los dos falsos positivos de gitleaks y prueba de la matriz de acceso sin esperar al disco — `.gitleaksignore`, `src/main/ipc/access.test.ts` — hecho cuando: gitleaks 8.30.1 no encuentra fugas y la prueba termina muy por debajo de 5 s — cubre: CA12
+  - nota: añadida durante /release (2026-12-22). Los dos hallazgos son `Temporal-2026`, contraseña inventada de los e2e. La matriz pasó de 13 a 25 canales; no se quitó ninguna comprobación ni se amplió el tope
 - [x] T090 Actualizar `docs/architecture.md` según «Impacto en arquitectura» del plan — depende: T043
 - [x] T091 Actualizar `docs/deployment.md` (rollback de 0.3.0 a 0.2.0), `docs/observability.md` (eventos nuevos) y `.ai/project.yaml` (`catalog_list_write`) — depende: T059
   - nota: de paso, el resumen de observability.md decía que la auditoría era «propuesta»: está en uso desde la 002
