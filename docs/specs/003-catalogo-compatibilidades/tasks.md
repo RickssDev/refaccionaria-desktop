@@ -163,9 +163,16 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
 
 > `/review` omitida por decisión del usuario el 2026-12-22 («no hagas la review, libera la 0.3.0»): no hubo revisión independiente del código.
 
-- [ ] T095 Desplegar a staging y verificar criterios de aceptación — la PC de prueba con Windows
+- [x] T095 Desplegar a staging y verificar criterios de aceptación — la PC de prueba con Windows
   - Instalar sobre v0.2.0 con perfiles y bitácora: se conservan, existe el respaldo `esquema-2` y el catálogo abre vacío con sus seis categorías.
   - Alta de un producto, cambio de precio y los dos eventos en «Bitácora».
+  - nota: prueba de entrega OK 2026-12-22 (agente, autorizada por el usuario) en esta PC, con `Refaccionaria Setup 0.3.0.exe` (SHA-256 c4f6e3b4…6f767, commit c8d76cb) sobre `Refaccionaria Setup 0.2.0.exe`, con la carpeta de datos real apartada antes y restaurada después:
+  - 0.2.0 con un administrador ficticio → 0.3.0 encima: respaldo `…-esquema-2.sqlite`, `db.migration.applied` versión 3; se conservan el perfil, su contraseña y su evento.
+  - El Catálogo abre vacío («Aún no hay productos») con las seis categorías. Alta de «Balata de prueba» a $185.00 y cambio a $199.90: los dos eventos en Bitácora con antes → después.
+  - Log sin errores ni avisos, y sin nombres, contraseñas ni piezas.
+  - Rollback de ensayo: 0.2.0 reinstalada y el respaldo copiado → entra el mismo administrador.
+  - Desinstalación: borra solo `%LOCALAPPDATA%/Programs/Refaccionaria`; repos y datos intactos.
+  - Método: la ventana instalada se manejó por UI Automation de Windows. Prueba **con red**; en el taller se prueba sin red (T097).
 - [ ] T096 Aprobación humana para producción
 - [ ] T097 Desplegar a producción y vigilar métricas del plan (Rollout)
 - [ ] T098 Marcar spec como `released`
