@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { checkProduct, type ProductDraft, type ProductField, type ProductProblems } from '@shared/domain/catalog-rules'
 import { maxYear } from '@shared/domain/fitment'
 import { centsToInput, formatCents, parseCents } from '@shared/domain/money'
@@ -15,11 +15,13 @@ import { FitmentsEditor, type FitmentsEditorHandle } from './fitments-editor'
 
 export type FormSource = { mode: 'new' } | { mode: 'edit' | 'duplicate'; productId: string }
 
+export type CaptureState = 'clean' | 'changed' | 'saving'
+
 /** Lo que el marco ofrece a una captura para no perder cambios al salir (CA5). */
 export interface LeaveGuard {
-  /** Registra cómo saber si hay cambios; `null` al cerrar la captura. */
-  watch: (hasChanges: (() => boolean) | null) => void
-  /** Sale con `action`; si hay cambios, antes pregunta. */
+  /** Registra cómo saber en qué está la captura; `null` al cerrarla. */
+  watch: (state: (() => CaptureState) | null) => void
+  /** Sale con `action`; si hay cambios, antes pregunta. Durante un guardado no hace nada: lo escrito aún no es ni guardado ni descartable. */
   leave: (action: () => void) => void
 }
 
@@ -89,7 +91,7 @@ export function ProductForm({
   const [alert, setAlert] = useState('')
   const elements = useRef<Partial<Record<ProductField, HTMLElement | null>>>({})
   const editor = useRef<FitmentsEditorHandle>(null)
-  const { busy, run } = useSingleRun()
+  const { busy, isRunning, run } = useSingleRun()
 
   const load = useCallback(async () => {
     let start = blank('')
@@ -111,16 +113,19 @@ export function ProductForm({
   useEffect(() => {
     void Promise.resolve().then(load)
   }, [load])
-  // Al empezar cada captura, el foco va a Nombre.
-  useEffect(() => {
+  // Al empezar cada captura, el foco va a Nombre, antes de que se pueda escribir en otro campo.
+  useLayoutEffect(() => {
     if (round > 0) elements.current.name?.focus()
   }, [round])
 
   const { watch } = guard
   useEffect(() => {
-    watch(() => (draft !== null && JSON.stringify(draft) !== JSON.stringify(initial)) || editor.current?.pending() === true)
+    watch(() => {
+      if (isRunning()) return 'saving'
+      return (draft !== null && JSON.stringify(draft) !== JSON.stringify(initial)) || editor.current?.pending() === true ? 'changed' : 'clean'
+    })
     return () => watch(null)
-  }, [watch, draft, initial])
+  }, [watch, isRunning, draft, initial])
 
   function change(part: Partial<ProductDraft>) {
     setDraft((current) => current && { ...current, ...part })

@@ -148,6 +148,10 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
   - nota: 435 tests, lint y tipos en verde; 48/48 e2e dos veces, los 4 empaquetados sobre un build de hoy, ninguno omitido; p95 de la tecla al resultado 174–175 ms. El instalador se generó con otro nombre para no sobrescribir el 0.2.0 liberado (la versión sube en /release) y no se ejecutó
 - [x] T062 Correr gitleaks, semgrep y SCA sobre lo tocado — `.ai/inspect/003-seguridad.md` — hecho cuando: sin hallazgos nuevos ni vulnerabilidades altas; lo que no esté instalado en local se anota y queda para el CI — depende: T059
   - nota: pnpm audit sin altas (3 moderadas y 1 baja, transitivas de desarrollo). gitleaks, semgrep y osv-scanner no están instalados en local: quedan para el CI. Informe en .ai/inspect/003-seguridad.md (no versionado)
+- [x] T063 Escribir el e2e de salir mientras se guarda: con `Esc`, `Alt+T` y `Ctrl+Q` en el mismo instante que `Ctrl+G` se ve la ficha guardada sin pregunta; tras un código repetido, salir vuelve a preguntar — `e2e/product-form.e2e.ts` — hecho cuando: falla porque el diálogo queda sobre el producto guardado — cubre: CA5
+  - nota: añadida durante /release (2026-12-22): el e2e de la bitácora fallaba 3 de 6 veces y destapó el defecto
+- [x] T064 Ignorar la salida durante un guardado y poner el foco inicial en el mismo dibujo — `src/renderer/catalog/product-form.tsx`, `src/renderer/app/app-shell.tsx`, `src/renderer/components/use-single-run.ts` — hecho cuando: T063 pasa y `product-form.e2e.ts` repetido no falla — cubre: CA5 — depende: T063
+  - nota: 28/28 con repetición y dos grupos a la vez. El foco inicial llegaba después del dibujo y un tecleo inmediato podía caer en Nombre
 - [x] T090 Actualizar `docs/architecture.md` según «Impacto en arquitectura» del plan — depende: T043
 - [x] T091 Actualizar `docs/deployment.md` (rollback de 0.3.0 a 0.2.0), `docs/observability.md` (eventos nuevos) y `.ai/project.yaml` (`catalog_list_write`) — depende: T059
   - nota: de paso, el resumen de observability.md decía que la auditoría era «propuesta»: está en uso desde la 002
@@ -171,7 +175,7 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
 | CA2 | T013, T016, T025, T039 | T032, T034, T052, T053, T054 |
 | CA3 | T014, T016, T025, T039 | T032, T034, T052, T053, T054 |
 | CA4 | T016, T025 | T034, T043, T055 |
-| CA5 | T013, T016, T017, T022, T026 | T032, T034, T036, T041, T042, T050, T057 |
+| CA5 | T013, T016, T017, T022, T026, T063 | T032, T034, T036, T041, T042, T050, T057, T064 |
 | CA6 | T026 | T057 |
 | CA7 | T012, T017, T018, T026 | T031, T036, T037, T042, T051, T057 |
 | CA8 | T014, T017, T026 | T032, T036, T042, T056, T057 |
@@ -209,7 +213,7 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
 | src/renderer/components/use-shortcuts.ts | T022, T050 |
 | src/renderer/components/app-bar.tsx, src/renderer/app/app-shell.tsx | T027, T041, T053 |
 | src/renderer/components/field.tsx, src/renderer/components/select-field.tsx | T051 |
-| src/renderer/catalog/ | T041, T052, T053, T055, T056, T057, T058 |
+| src/renderer/catalog/ | T041, T052, T053, T055, T056, T057, T058, T064 |
 | src/renderer/audit/audit-screen.tsx, src/renderer/audit/audit-text.ts | T023, T059 |
 | src/renderer/account/my-password-screen.tsx | T054 |
 | src/renderer/styles/base.css, src/renderer/design-preview/main.tsx | T040, T042, T043, T051, T052, T054, T055, T056, T057, T058 |

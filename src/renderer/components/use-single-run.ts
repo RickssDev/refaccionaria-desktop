@@ -1,9 +1,13 @@
-import { useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 
-/** Ejecuta una acción sin repetirla mientras sigue en curso (doble `Enter`). */
-export function useSingleRun(): { busy: boolean; run: (action: () => Promise<void>) => Promise<void> } {
+/**
+ * Ejecuta una acción sin repetirla mientras sigue en curso (doble `Enter`). `isRunning` lo dice al
+ * instante; `busy`, desde el siguiente dibujo.
+ */
+export function useSingleRun(): { busy: boolean; isRunning: () => boolean; run: (action: () => Promise<void>) => Promise<void> } {
   const [busy, setBusy] = useState(false)
   const running = useRef(false)
+  const isRunning = useCallback(() => running.current, [])
   const run = async (action: () => Promise<void>) => {
     if (running.current) return
     running.current = true
@@ -15,5 +19,5 @@ export function useSingleRun(): { busy: boolean; run: (action: () => Promise<voi
       setBusy(false)
     }
   }
-  return { busy, run }
+  return { busy, isRunning, run }
 }

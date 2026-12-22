@@ -5,7 +5,7 @@ import type { AuthState } from '@shared/schemas/auth'
 import { MyPasswordScreen } from '../account/my-password-screen'
 import { AuditScreen } from '../audit/audit-screen'
 import { CatalogScreen } from '../catalog/catalog-screen'
-import type { LeaveGuard } from '../catalog/product-form'
+import type { CaptureState, LeaveGuard } from '../catalog/product-form'
 import { LoginScreen } from '../auth/login-screen'
 import { NewPasswordScreen } from '../auth/new-password-screen'
 import { SetupAdminScreen } from '../auth/setup-admin-screen'
@@ -78,14 +78,18 @@ function Frame({
   // Cada visita al Catálogo empieza de nuevo, también si ya se estaba en él: lista completa y foco en buscar.
   const [visit, setVisit] = useState(0)
   // Salir de una captura con cambios pregunta antes: por atajo, por la barra o al cerrar sesión (003 CA5).
-  const hasChanges = useRef<(() => boolean) | null>(null)
+  const capture = useRef<(() => CaptureState) | null>(null)
   const [pending, setPending] = useState<{ action: () => void } | null>(null)
   const guard = useMemo<LeaveGuard>(
     () => ({
-      watch: (check) => {
-        hasChanges.current = check
+      watch: (state) => {
+        capture.current = state
       },
-      leave: (action) => (hasChanges.current?.() ? setPending({ action }) : action())
+      leave: (action) => {
+        const state = capture.current?.() ?? 'clean'
+        if (state === 'changed') setPending({ action })
+        else if (state === 'clean') action()
+      }
     }),
     []
   )

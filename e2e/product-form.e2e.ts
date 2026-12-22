@@ -249,6 +249,42 @@ test('salir con cambios pregunta siempre; seguir conserva todo y descartar sale;
   await expect(heading(window)).toHaveText('¿Quién atiende?')
 })
 
+test('salir mientras se guarda no pregunta si descartar lo que ya se guardó (CA5)', async () => {
+  const window = await start()
+  // Las dos teclas en el mismo instante: la segunda siempre llega con el guardado en curso.
+  const pressTogether = (...keys: { key: string; ctrlKey?: boolean; altKey?: boolean; shiftKey?: boolean }[]) =>
+    window.evaluate((all) => {
+      for (const init of all) document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { ...init, bubbles: true, cancelable: true }))
+    }, keys)
+  const save = { key: 'g', ctrlKey: true }
+
+  for (const [name, leave] of [
+    ['Con Esc', { key: 'Escape' }],
+    ['Con sección', { key: 't', altKey: true }],
+    ['Con salir', { key: 'q', ctrlKey: true }]
+  ] as const) {
+    await openSection(window, 'Alt+t', 'Catálogo')
+    await window.keyboard.press('Control+n')
+    await expect(field(window, /^Nombre/)).toBeFocused()
+    await fillRequired(window, name, '185')
+    await pressTogether(save, leave)
+    await expect(heading(window)).toHaveText(name)
+    await expect(window.getByRole('status').filter({ hasText: 'Producto guardado.' })).toBeVisible()
+    await expect(discard(window)).toHaveCount(0)
+  }
+  // Tras un rechazo la captura sigue ahí, y salir vuelve a preguntar.
+  await openSection(window, 'Alt+t', 'Catálogo')
+  await window.keyboard.press('Control+n')
+  await expect(field(window, /^Nombre/)).toBeFocused()
+  await fillRequired(window, 'Repetida', '10')
+  await fill(window, /^Código/, '0007')
+  await pressTogether(save, { key: 'Escape' })
+  await expect(window.getByRole('alert').filter({ hasText: 'Ese código ya lo tiene' })).toBeVisible()
+  await expect(discard(window)).toHaveCount(0)
+  await window.keyboard.press('Escape')
+  await expect(discard(window)).toBeVisible()
+})
+
 test('el marcado es texto, y la bitácora cuenta alta, precio, compatibilidad y repetido (CA13, CA14, TM3)', async () => {
   const window = await start()
   const markup = `<img src=x onerror="document.title='roto'"> Balata`
@@ -264,6 +300,8 @@ test('el marcado es texto, y la bitácora cuenta alta, precio, compatibilidad y 
   await fill(window, /^Precio/, '199.90')
   await addFitment(window, 'ft150', '2020')
   await window.keyboard.press('Control+g')
+  // La captura también muestra el precio: hay que esperar a la ficha para saber que ya se guardó.
+  await expect(heading(window)).toHaveText(markup)
   await expect(main(window)).toContainText('$199.90')
   await window.keyboard.press('Escape')
   await expect(piece(window, markup)).toContainText(markup)
