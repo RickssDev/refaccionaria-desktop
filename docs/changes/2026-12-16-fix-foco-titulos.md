@@ -1,6 +1,7 @@
 ---
 lane: fix
-status: done                 # open → done → released · escalated (→ escalated_to)
+status: released
+released: v0.3.0 (2026-12-22)
 base: cd8f89e
 relates: [002]
 covers: [CA12]

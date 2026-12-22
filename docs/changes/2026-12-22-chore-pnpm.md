@@ -1,6 +1,7 @@
 ---
 lane: chore
-status: done
+status: released
+released: v0.3.0 (2026-12-22)
 base: 8e93dbc
 relates: []
 covers: []

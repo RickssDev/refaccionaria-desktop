@@ -1,7 +1,8 @@
 ---
 id: 003
 slug: catalogo-compatibilidades
-status: implemented
+status: released
+released: v0.3.0 (2026-12-22)
 created: 2026-12-21
 extends: [002]
 ---
@@ -162,3 +163,4 @@ Ninguna.
 |---|---|---|
 | 2026-12-21 | Creación | /specify |
 | 2026-12-21 | Aprobada (status: approved) | usuario |
+| 2026-12-22 | Implementada y liberada en v0.3.0. **Sin `/review`** por decisión del usuario; el validador lo señala como error y no se creó una revisión que no existió | usuario |
