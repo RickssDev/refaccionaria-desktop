@@ -348,6 +348,7 @@ test('unidad y mínimo: pieza propuesta, mínimo según la unidad, se copian al 
   for (const text of ['por litro', '2.5 litros', 'Sin contar']) await expect(main(window)).toContainText(text)
 
   await window.keyboard.press('F8')
+  await expect(field(window, /^Cuántos litros hay/)).toBeFocused()
   await window.keyboard.type('7.25')
   await window.keyboard.press('Control+g')
   await expect(main(window)).toContainText('Hay 7.25 litros')

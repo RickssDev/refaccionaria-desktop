@@ -217,7 +217,8 @@ p {
 }
 
 /* Botón de renglón: acción sobre el perfil elegido (system.md → Botón de renglón) */
-.button--row {
+.button--row,
+.button--stock {
   min-height: var(--touch-min);
   padding-block: var(--space-1);
   padding-inline: var(--space-3);
@@ -225,6 +226,11 @@ p {
   color: var(--color-text);
   border-color: var(--color-border);
   font-size: var(--text-small);
+}
+
+.button--stock {
+  background-color: var(--color-surface);
+  border-color: var(--color-text);
 }
 
 /* Barra de la app */
@@ -675,7 +681,7 @@ p {
 .p-cols,
 .p__data {
   display: grid;
-  grid-template-columns: var(--col-code) minmax(0, 1fr) var(--col-size) var(--col-years) var(--col-shelf) var(--col-price);
+  grid-template-columns: var(--col-code) minmax(0, 1fr) var(--col-size) var(--col-years) var(--col-shelf) var(--col-stock) var(--col-price);
   gap: var(--space-4);
   padding-inline: var(--space-3);
 }
@@ -689,7 +695,8 @@ p {
   font-weight: var(--weight-bold);
 }
 
-.p-cols > :last-child,
+.p-cols > :nth-last-child(-n + 2),
+.stock,
 .p__price {
   text-align: right;
 }
@@ -747,19 +754,53 @@ p {
   font-weight: var(--weight-mono-strong);
 }
 
+.p__per {
+  display: block;
+  font-weight: var(--weight-regular);
+}
+
+.nb {
+  white-space: nowrap;
+}
+
+/* Existencia: la cifra manda en el renglón */
+.stock strong {
+  font-family: var(--font-mono);
+  font-size: var(--text-h2);
+  font-weight: var(--weight-mono-strong);
+  line-height: 1;
+}
+
+.stock--out {
+  color: var(--color-danger);
+  font-weight: var(--weight-bold);
+}
+
+.stock__low {
+  display: block;
+  color: var(--color-warning);
+  font-weight: var(--weight-bold);
+}
+
 .p--off .p__name {
   color: var(--color-text-muted);
 }
 
 .p__body {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--space-4);
-  align-items: end;
+  gap: var(--space-3);
+  padding-block: var(--space-2) var(--space-3);
   padding-right: var(--space-3);
-  padding-bottom: var(--space-3);
   padding-left: calc(var(--col-code) + var(--space-3) + var(--space-4));
   overflow-wrap: anywhere;
+}
+
+/* Entrada y ajuste a la izquierda; gestión a la derecha */
+.p__acts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-3);
 }
 
 .p__actions {
@@ -841,6 +882,23 @@ p {
 .data dd,
 .vehicles li {
   overflow-wrap: anywhere;
+}
+
+.ficha__figures {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-end;
+  column-gap: var(--space-6);
+}
+
+.ficha__figures .stock strong {
+  font-size: var(--text-h1);
+}
+
+.ficha__figures .stock__low {
+  display: inline;
+  padding-left: var(--space-2);
 }
 
 .ficha__price {
@@ -942,6 +1000,14 @@ p {
   grid-column: 1 / -1;
 }
 
+/* Tres datos cortos en un renglón: «Guardar» sigue a la vista */
+.form-grid__three {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-column: 1 / -1;
+  gap: var(--space-4);
+}
+
 .preview {
   display: grid;
   gap: var(--space-2);
@@ -980,4 +1046,169 @@ p {
 
 .lists__empty {
   padding-block: var(--space-3);
+}
+
+/* Captura de un movimiento: la cuenta manda y los movimientos acompañan */
+.two--capture {
+  grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+}
+
+.capture {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+}
+
+.kinds {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-5);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.kinds legend {
+  padding: 0;
+  font-size: var(--text-small);
+  font-weight: var(--weight-bold);
+}
+
+.kinds label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-min);
+  cursor: pointer;
+}
+
+.kinds input {
+  width: var(--space-5);
+  height: var(--space-5);
+  margin: 0;
+  accent-color: var(--color-primary);
+}
+
+.capture__pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.capture__pair .field input {
+  min-height: var(--field-search);
+}
+
+.capture__quantity .field input {
+  border: var(--border-width-rule) solid var(--color-text);
+  font-size: var(--text-h2);
+}
+
+.capture__quantity .field input[aria-invalid="true"] {
+  border-color: var(--color-danger);
+}
+
+.sum {
+  margin: 0;
+  border-top: var(--border-width) solid var(--color-text);
+}
+
+.sum > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: var(--border-width) solid var(--color-rule);
+}
+
+.sum dd {
+  margin: 0;
+}
+
+/* El total, tras regla doble, como en la libreta */
+.sum > div:last-child {
+  padding-block: var(--space-3);
+  border-top-width: var(--focus-width);
+  border-top-style: double;
+  border-top-color: var(--color-text);
+  border-bottom: 0;
+  font-size: var(--text-h2);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-h2);
+}
+
+.sum > div:last-child .mono {
+  font-weight: var(--weight-mono-strong);
+}
+
+/* Movimientos de un producto */
+.mv__head {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-bottom: var(--space-2);
+  border-bottom: var(--border-width) solid var(--color-text);
+}
+
+.mv__head h2 {
+  font-size: var(--text-h2);
+  line-height: var(--leading-h2);
+}
+
+.two .mv__head h2 {
+  font-size: var(--text-body);
+}
+
+.end + .mv {
+  padding-top: var(--space-6);
+}
+
+.mv__empty {
+  padding-block: var(--space-3);
+}
+
+.mv__cols,
+.mv__line {
+  display: grid;
+  grid-template-columns: var(--col-shelf) minmax(0, 1fr) var(--col-code) var(--col-stock);
+  gap: var(--space-4);
+  align-items: baseline;
+  padding-block: var(--space-2);
+  border-bottom: var(--border-width) solid var(--color-rule);
+}
+
+.mv__cols {
+  color: var(--color-text-muted);
+  font-size: var(--text-small);
+  font-weight: var(--weight-bold);
+}
+
+.mv__cols > :nth-child(n + 3),
+.mv__line > :nth-child(n + 3) {
+  text-align: right;
+}
+
+.mv__part {
+  display: block;
+}
+
+/* Datos separados por un punto que nunca queda colgando al cambiar de línea: el del inicio se recorta */
+.mv__facts {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-4);
+  overflow: hidden;
+}
+
+.mv__facts > span {
+  position: relative;
+  overflow-wrap: anywhere;
+}
+
+.mv__facts > span::before {
+  position: absolute;
+  right: calc(100% + var(--space-2) - var(--border-width-rule));
+  content: "·";
 }

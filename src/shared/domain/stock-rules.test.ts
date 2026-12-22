@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkMovement, countMovement, movementWarnings, NOTE_LIMIT, type MovementDraft, type StockState } from './stock-rules'
+import { checkMovement, countMovement, movementWarnings, NOTE_LIMIT, type MovementDraft, type StockState, isLowStock } from './stock-rules'
 
 const piece = (stock: number | null): StockState => ({ unit: 'pieza', stockMilli: stock === null ? null : stock * 1000 })
 const litre = (stockMilli: number | null): StockState => ({ unit: 'litro', stockMilli })
@@ -88,5 +88,19 @@ describe('avisos que no impiden guardar (CA4)', () => {
     expect(movementWarnings(draft({}), product(null))).toEqual(['not-counted'])
     expect(movementWarnings(draft({ cost: '900' }), product(null))).toEqual(['not-counted', 'cost-above-price'])
     expect(movementWarnings(draft({ kind: 'conteo', cost: '900' }), product(null))).toEqual([])
+  })
+})
+
+describe('por surtir (CA9)', () => {
+  it.each([
+    [0, null, true],
+    [0, 4000, true],
+    [4000, 4000, true],
+    [3999, 4000, true],
+    [4001, 4000, false],
+    [1000, null, false],
+    [null, 4000, false]
+  ])('existencia %s con mínimo %s: %s', (stockMilli, minMilli, expected) => {
+    expect(isLowStock({ stockMilli, minMilli })).toBe(expected)
   })
 })

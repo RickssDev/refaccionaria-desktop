@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { checkProduct, type ProductDraft, type ProductField, type ProductProblems } from '@shared/domain/catalog-rules'
 import { maxYear } from '@shared/domain/fitment'
 import { centsToInput, formatCents, parseCents } from '@shared/domain/money'
-import { quantityToInput } from '@shared/domain/quantity'
+import { pricePer, quantityToInput, UNITS, type Unit } from '@shared/domain/quantity'
 import type { Api } from '@shared/ipc/channels'
 import type { CatalogOptions, CreateProductResult, Product, ProductWarning, UpdateProductResult } from '@shared/schemas/catalog'
 import { call, failureText } from '../app/ipc'
@@ -59,8 +59,10 @@ const toDraft = (p: Product): ProductDraft => ({
   fitments: p.fitments.map(({ modelId, yearFrom, yearTo }) => ({ modelId, yearFrom, yearTo }))
 })
 
+const UNIT_OPTIONS = UNITS.map((id) => ({ id, name: id[0]!.toUpperCase() + id.slice(1) }))
+
 /** Orden de lectura: el foco va al primer campo con problema. */
-const ORDER: ProductField[] = ['name', 'categoryId', 'code', 'price', 'cost', 'partNumber', 'brand', 'size', 'location', 'notes', 'fitments']
+const ORDER: ProductField[] = ['name', 'categoryId', 'code', 'price', 'cost', 'unit', 'minimum', 'location', 'partNumber', 'brand', 'size', 'notes', 'fitments']
 
 /** Alta, edición y duplicado (CA5–CA8). El main repite todas las reglas; aquí se avisa junto al campo. */
 export function ProductForm({
@@ -87,6 +89,8 @@ export function ProductForm({
   const productId = source.mode === 'new' ? undefined : source.productId
   const [initial, setInitial] = useState<ProductDraft | null>(null)
   const [draft, setDraft] = useState<ProductDraft | null>(null)
+  /** Ya tiene movimientos: su unidad se lee, no se elige (004 CA2). */
+  const [unitFixed, setUnitFixed] = useState(false)
   /** Cuenta las capturas seguidas: cada una empieza con el editor de compatibilidades limpio. */
   const [round, setRound] = useState(0)
   const [problems, setProblems] = useState<ProductProblems>({})
@@ -105,6 +109,7 @@ export function ProductForm({
       if (!result?.ok) return setAlert(failureText(result))
       if (result.data.status === 'not-found') return setAlert('Ese producto ya no está en el catálogo.')
       start = toDraft(result.data.product)
+      setUnitFixed(editing && result.data.product.stockMilli !== null)
     }
     if (!editing) {
       const next = await call(api.getNextCode())
@@ -200,7 +205,11 @@ export function ProductForm({
       </section>
     )
 
-  const text = (field: Exclude<ProductField, 'categoryId' | 'fitments'>, label: string, more: { mono?: boolean; warning?: string } = {}) => (
+  const text = (
+    field: Exclude<ProductField, 'categoryId' | 'fitments'>,
+    label: string,
+    more: { mono?: boolean; warning?: string; readOnly?: boolean; hint?: string } = {}
+  ) => (
     <Field
       label={label}
       type="text"
@@ -216,6 +225,7 @@ export function ProductForm({
   const warnings = warned?.warnings ?? []
   const samePart = warnings.find((w) => w.kind === 'duplicate-part')
   const price = parseCents(draft.price)
+  const per = pricePer(draft.unit)
   const details = [options.categories.find((c) => c.id === draft.categoryId)?.name, draft.size.trim(), draft.location.trim() && `anaquel ${draft.location.trim()}`].filter(Boolean)
 
   return (
@@ -242,13 +252,31 @@ export function ProductForm({
             }}
           />
           {text('code', editing ? 'Código' : 'Código (propuesto)', { mono: true })}
-          {text('price', 'Precio', { mono: true, warning: warnings.some((w) => w.kind === 'price-below-cost') ? 'El precio es menor que el costo.' : '' })}
-          {text('cost', 'Costo (opcional)', { mono: true })}
+          {text('price', ['Precio', per].filter(Boolean).join(' '), { mono: true, warning: warnings.some((w) => w.kind === 'price-below-cost') ? 'El precio es menor que el costo.' : '' })}
+          {text('cost', ['Costo', per, '(opcional)'].filter(Boolean).join(' '), { mono: true })}
+          <div className="form-grid__three">
+            {unitFixed ? (
+              text('unit', 'Se cuenta por', { readOnly: true, hint: 'Ya tiene movimientos: la unidad no se puede cambiar.' })
+            ) : (
+              <SelectField
+                label="Se cuenta por"
+                value={draft.unit}
+                // El mínimo se revisa otra vez con la unidad nueva.
+                onChange={(unit) => change({ unit: unit as Unit, minimum: draft.minimum })}
+                options={UNIT_OPTIONS}
+                error={problems.unit}
+                selectRef={(element) => {
+                  elements.current.unit = element
+                }}
+              />
+            )}
+            {text('minimum', 'Mínimo (opcional)', { mono: true })}
+            {text('location', 'Anaquel (opcional)', { mono: true })}
+          </div>
           {text('partNumber', 'Nº de parte (opcional)', { mono: true, warning: samePart?.kind === 'duplicate-part' ? `Ya lo tiene ${samePart.code} · ${samePart.name}.` : '' })}
           {text('brand', 'Marca de la pieza (opcional)')}
           {text('size', 'Medida (opcional)', { mono: true })}
-          {text('location', 'Anaquel (opcional)', { mono: true })}
-          <div className="form-grid__all">{text('notes', 'Notas (opcional)')}</div>
+          {text('notes', 'Notas (opcional)')}
         </div>
         <div className="fit">
           <FitmentsEditor
@@ -271,7 +299,10 @@ export function ProductForm({
                 <span className="p__name">{draft.name.trim() || 'Sin nombre'}</span>
                 <span className="p__sub small muted">{details.join(' · ') || 'Sin más datos'}</span>
               </span>
-              <span className="mono p__price">{price.ok ? formatCents(price.cents) : '—'}</span>
+              <span className="p__price">
+                <span className="mono">{price.ok ? formatCents(price.cents) : '—'}</span>
+                {per && <span className="p__per small muted"> {per}</span>}
+              </span>
             </div>
           </div>
         </div>

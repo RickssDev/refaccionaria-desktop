@@ -14,7 +14,7 @@ export function Button({
   shortcut?: string
   onClick?: () => void
   ref?: Ref<HTMLButtonElement>
-  variant?: 'primary' | 'secondary' | 'quiet' | 'row'
+  variant?: 'primary' | 'secondary' | 'quiet' | 'row' | 'stock'
   type?: 'button' | 'submit'
   disabled?: boolean
 }) {

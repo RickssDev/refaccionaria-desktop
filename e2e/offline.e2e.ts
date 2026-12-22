@@ -30,6 +30,7 @@ test('crear admin, salir, entrar, consultar el catálogo y abrir Usuarios sin ni
   await window.keyboard.press('Enter')
   await expect(window.getByRole('heading', { level: 1, name: 'Llanta trasera' })).toBeVisible()
   await window.keyboard.press('F8')
+  await expect(window.getByLabel(/^Cuántas hay/)).toBeFocused()
   await window.keyboard.type('3')
   await window.keyboard.press('Control+g')
   await expect(window.getByRole('status').filter({ hasText: 'Hay 3 piezas' })).toBeVisible()

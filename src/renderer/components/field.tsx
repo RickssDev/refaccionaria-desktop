@@ -27,6 +27,7 @@ export function Field({
   mono,
   warning,
   numeric,
+  readOnly,
   errorId: sharedErrorId
 }: {
   label: string
@@ -44,6 +45,8 @@ export function Field({
   /** Aviso que no impide guardar (CA5, CA7). */
   warning?: string
   numeric?: boolean
+  /** Se lee y se enfoca, pero no se cambia; el motivo va en `hint`. */
+  readOnly?: boolean
   /** El error se escribe en otro elemento, común a varios campos. */
   errorId?: string
 }) {
@@ -62,6 +65,7 @@ export function Field({
         inputMode={numeric ? 'numeric' : undefined}
         aria-keyshortcuts={shortcut}
         value={value}
+        readOnly={readOnly}
         autoComplete={autoComplete}
         spellCheck={false}
         aria-invalid={error ? true : undefined}

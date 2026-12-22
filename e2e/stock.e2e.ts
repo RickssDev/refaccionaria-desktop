@@ -45,6 +45,11 @@ async function openMovement(window: Page, search: string, name: string, key: 'F7
   await window.keyboard.press(key)
   await expect(heading(window)).toContainText(name.slice(1))
 }
+/** Abre otra captura desde donde está el foco y espera a que se pueda escribir. */
+async function openAgain(window: Page, key: 'F7' | 'F8') {
+  await window.keyboard.press(key)
+  await expect(field(window, /^Cuántas/)).toBeFocused()
+}
 async function fill(window: Page, label: RegExp, text: string) {
   await field(window, label).focus()
   await window.keyboard.press('Control+a')
@@ -139,7 +144,7 @@ test('F6 filtra lo que hay que surtir, se combina con lo demás y se quita con t
   await window.keyboard.press('F6')
   await expectPieces(window, ['Llanta trasera'])
   await window.keyboard.press('ArrowDown')
-  await window.keyboard.press('F7')
+  await openAgain(window, 'F7')
   await window.keyboard.type('6')
   await window.keyboard.press('Control+g')
   await expect(main(window)).toContainText('No hay nada por surtir')
@@ -161,6 +166,11 @@ test('entrada desde el catálogo: la cuenta antes de guardar, el costo que se ac
 
   await window.keyboard.type('6')
   await expect(line(window, 'Llegan')).toHaveText('+6 piezas')
+  // Las cifras van en la letra de datos y la unidad en la normal (design.md → Pendiente del evaluador, 2).
+  const fonts = await window.evaluate(() =>
+    ['.capture__quantity input', '.sum div:last-child .mono', '.mv__line > :nth-child(3)', '.sum dd'].map((selector) => getComputedStyle(document.querySelector(selector)!).fontFamily.includes('Mono'))
+  )
+  expect(fonts).toEqual([true, true, true, false])
   await expect(line(window, 'Quedarán')).toHaveText('8 piezas')
   await window.keyboard.press('Tab')
   await expect(field(window, /^Costo por pieza/)).toBeFocused()
@@ -181,14 +191,14 @@ test('entrada desde el catálogo: la cuenta antes de guardar, el costo que se ac
   await expect(piece(window, 'Llanta trasera')).toContainText('Costo $640.00')
 
   // Un costo mayor se acepta guardando otra vez; sin costo, el del producto no cambia.
-  await window.keyboard.press('F7')
+  await openAgain(window, 'F7')
   await window.keyboard.type('1')
   await fill(window, /^Costo por pieza/, '1900')
   await window.keyboard.press('Control+g')
   await expect(status(window, 'Guarda otra vez para aceptarlos.')).toBeVisible()
   await window.keyboard.press('Control+g')
   await expect(status(window, 'Hay 9 piezas.')).toBeVisible()
-  await window.keyboard.press('F7')
+  await openAgain(window, 'F7')
   await window.keyboard.type('1')
   await window.keyboard.press('Control+g')
   await expect(status(window, 'Hay 10 piezas.')).toBeVisible()
@@ -230,7 +240,7 @@ test('ajustes: cada motivo con su cuenta, y lo escrito se conserva al cambiar de
   await expect(status(window, 'Ajuste guardado: Balatas delanteras. Hay 9 piezas.')).toBeVisible()
 
   // Conteo igual y desde «Sin contar»: es la forma de cargar la existencia inicial.
-  await window.keyboard.press('F8')
+  await openAgain(window, 'F8')
   await window.keyboard.type('9')
   await expect(line(window, 'Diferencia')).toHaveText('0 piezas')
   await window.keyboard.press('Control+g')
@@ -243,7 +253,7 @@ test('ajustes: cada motivo con su cuenta, y lo escrito se conserva al cambiar de
   await expect(status(window, 'Ajuste guardado: Bujía. Hay 1 pieza.')).toBeVisible()
 
   // Uso en el taller hasta agotarla.
-  await window.keyboard.press('F8')
+  await openAgain(window, 'F8')
   await window.keyboard.press('Shift+Tab')
   await window.keyboard.press('ArrowRight')
   await window.keyboard.press('ArrowRight')
@@ -280,6 +290,7 @@ test('una pieza sin contar: la entrada avisa en cuánto quedará y una salida se
   await window.keyboard.press('ArrowLeft')
   await window.keyboard.press('ArrowLeft')
   await window.keyboard.press('Control+g')
+  await expect(status(window, 'Guarda otra vez para aceptarlos.')).toBeVisible()
   await window.keyboard.press('Control+g')
   await expect(status(window, 'Entrada guardada: Bujía. Hay 6 piezas.')).toBeVisible()
 })

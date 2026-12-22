@@ -74,3 +74,10 @@ export function movementWarnings(draft: MovementDraft, product: StockState & { p
   const cost = movementCost(draft)
   return [...(product.stockMilli === null ? (['not-counted'] as const) : []), ...(cost !== null && cost > product.priceCents ? (['cost-above-price'] as const) : [])]
 }
+
+/** Cómo se lee cada tipo en la captura, el historial y el catálogo. */
+export const MOVEMENT_NAMES: Record<MovementKind, string> = { entrada: 'Entrada', conteo: 'Conteo', merma: 'Merma o daño', uso: 'Uso en el taller', otro: 'Otro' }
+
+/** «Por surtir» (CA9): agotado o en su mínimo o menos. «Sin contar» nunca cuenta. */
+export const isLowStock = ({ stockMilli, minMilli }: { stockMilli: number | null; minMilli: number | null }): boolean =>
+  stockMilli !== null && (stockMilli === 0 || (minMilli !== null && stockMilli <= minMilli))

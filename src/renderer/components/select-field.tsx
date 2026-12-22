@@ -16,8 +16,8 @@ export function SelectField({
   value: string
   onChange: (value: string) => void
   options: readonly { id: string; name: string }[]
-  /** Texto de la opción sin elegir. */
-  empty: string
+  /** Texto de la opción sin elegir; sin él, siempre hay una elegida. */
+  empty?: string
   error?: string
   shortcut?: string
   selectRef?: Ref<HTMLSelectElement>
@@ -37,7 +37,7 @@ export function SelectField({
           aria-keyshortcuts={shortcut}
           onChange={(event) => onChange(event.target.value)}
         >
-          <option value="">{empty}</option>
+          {empty !== undefined && <option value="">{empty}</option>}
           {options.map((o) => (
             <option key={o.id} value={o.id}>
               {o.name}

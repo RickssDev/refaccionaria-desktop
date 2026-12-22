@@ -1,9 +1,25 @@
 import type { ReactNode } from 'react'
 import { compatibilitySummary, fitmentTexts } from '@shared/domain/fitment'
 import { formatCents } from '@shared/domain/money'
+import { pricePer, quantityToInput, unitName } from '@shared/domain/quantity'
+import { MOVEMENT_NAMES } from '@shared/domain/stock-rules'
 import type { CatalogItem } from '@shared/schemas/catalog'
+import { shortDate } from '../stock/movement-history'
+import { StockAmount } from '../stock/stock-amount'
 
 export const pieceId = (id: string) => `pieza-${id}`
+
+/** Un rango de años no se parte entre dos líneas (system.md). */
+const unbroken = (text: string) =>
+  text.split(/(\d{4}–\d{4})/).map((part, i) =>
+    i % 2 ? (
+      <span key={i} className="nb">
+        {part}
+      </span>
+    ) : (
+      part
+    )
+  )
 
 /** Encabezado discreto de las columnas; cada dato lleva además su nombre para el lector de pantalla. */
 export function PieceColumns({ filtered }: { filtered: boolean }) {
@@ -14,6 +30,7 @@ export function PieceColumns({ filtered }: { filtered: boolean }) {
       <span>Medida</span>
       <span>{filtered ? 'Años que le queda' : 'Le queda a'}</span>
       <span>Anaquel</span>
+      <span>Hay</span>
       <span>Precio</span>
     </div>
   )
@@ -21,7 +38,7 @@ export function PieceColumns({ filtered }: { filtered: boolean }) {
 
 /**
  * Renglón de pieza (system.md): código, nombre, medida, compatibilidad, anaquel y precio en
- * columnas. El elegido lleva el filete y se abre con lo demás y sus acciones (`children`).
+ * columnas, con su existencia. El elegido lleva el filete y se abre con lo demás y sus acciones.
  */
 export function PieceRow({
   item,
@@ -29,6 +46,7 @@ export function PieceRow({
   checked,
   onSelect,
   onOpen,
+  stockActions,
   children
 }: {
   item: CatalogItem
@@ -37,6 +55,8 @@ export function PieceRow({
   checked: boolean
   onSelect: () => void
   onOpen: () => void
+  /** Entrada y ajuste, separados de las acciones de gestión (`children`). */
+  stockActions?: ReactNode
   children?: ReactNode
 }) {
   const id = pieceId(item.id)
@@ -87,13 +107,17 @@ export function PieceRow({
           </span>
           <span className={`p__cell ${modelId && !item.universal ? 'mono' : 'small'}${known ? '' : ' muted'}`}>
             <span className="sr-only">Le queda a </span>
-            {compatibilitySummary(item, modelId)}
+            {unbroken(compatibilitySummary(item, modelId))}
           </span>
           <span className="mono p__cell">
             <span className="sr-only">Anaquel </span>
             {item.location ?? '—'}
           </span>
-          <span className="mono p__price">{formatCents(item.priceCents)}</span>
+          <StockAmount item={item} />
+          <span className="p__price">
+            <span className="mono">{formatCents(item.priceCents)}</span>
+            {pricePer(item.unit) && <span className="p__per small muted"> {pricePer(item.unit)}</span>}
+          </span>
         </div>
       </div>
       {checked && (
@@ -105,6 +129,11 @@ export function PieceRow({
               </p>
             )}
             <p className="muted">
+              {item.minMilli !== null && (
+                <>
+                  Mínimo <span className="mono">{quantityToInput(item.minMilli)}</span> {unitName(item.minMilli, item.unit)} ·{' '}
+                </>
+              )}
               {item.costCents === null ? (
                 'Sin costo'
               ) : (
@@ -112,10 +141,14 @@ export function PieceRow({
                   Costo <span className="mono">{formatCents(item.costCents)}</span>
                 </>
               )}
+              {item.lastMovement && ` · Último movimiento: ${shortDate(item.lastMovement.at)}, ${MOVEMENT_NAMES[item.lastMovement.kind].toLowerCase()}`}
               {item.notes && ` · ${item.notes}`}
             </p>
           </div>
-          <div className="p__actions">{children}</div>
+          <div className="p__acts">
+            {stockActions && <div className="p__actions">{stockActions}</div>}
+            <div className="p__actions">{children}</div>
+          </div>
         </div>
       )}
     </li>

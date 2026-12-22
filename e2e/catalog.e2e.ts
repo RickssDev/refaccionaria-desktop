@@ -335,29 +335,29 @@ test('con 5,000 productos y 100,000 movimientos: «Ver más» de 50 en 50 y de l
     const times: number[] = []
     for (let i = 0; i < runs; i++) {
       const { keys, ready } = step(i)
-      const measured = window.evaluate(
-        (ready) =>
-          new Promise<number>((resolve) => {
-            let last = 0
-            const pressed = () => (last = performance.now())
-            document.addEventListener('keydown', pressed, true)
-            document.addEventListener('input', pressed, true)
-            const check = () => {
-              const text = [...document.querySelectorAll('h1, .p-summary, .p:first-child .p__sub')].map((e) => e.textContent).join(' | ')
-              if (last && text.includes(ready))
-                requestAnimationFrame(() => {
-                  document.removeEventListener('keydown', pressed, true)
-                  document.removeEventListener('input', pressed, true)
-                  resolve(performance.now() - last)
-                })
-              else setTimeout(check, 4)
-            }
-            check()
-          }),
-        ready
-      )
+      // Primero se arma la medición y después se pulsa: una sola tecla podría adelantarse.
+      await window.evaluate((ready) => {
+        const page = globalThis as unknown as { measured: Promise<number> }
+        page.measured = new Promise<number>((resolve, reject) => {
+          const armed = performance.now()
+          let last = 0
+          const pressed = () => (last = performance.now())
+          for (const event of ['keydown', 'input']) document.addEventListener(event, pressed, true)
+          const done = (action: () => void) => {
+            for (const event of ['keydown', 'input']) document.removeEventListener(event, pressed, true)
+            action()
+          }
+          const check = () => {
+            const text = [...document.querySelectorAll('h1, .p-summary')].map((e) => e.textContent).join(' | ')
+            if (last && text.includes(ready)) requestAnimationFrame(() => done(() => resolve(performance.now() - last)))
+            else if (performance.now() - armed > 10_000) done(() => reject(new Error(`no llegó «${ready}»: ${text}`)))
+            else setTimeout(check, 4)
+          }
+          check()
+        })
+      }, ready)
       await keys()
-      times.push(await measured)
+      times.push(await window.evaluate(() => (globalThis as unknown as { measured: Promise<number> }).measured))
     }
     times.sort((a, b) => a - b)
     const p95 = times[Math.ceil(runs * 0.95) - 1]!
