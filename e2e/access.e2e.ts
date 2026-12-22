@@ -3,7 +3,7 @@
 import { join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 import type { Api } from '../src/shared/ipc/channels'
-import { main, pieces, seedCatalog } from './helpers/catalog-data'
+import { counted, main, pieces, seedCatalog, seedMovement } from './helpers/catalog-data'
 import { createAdmin, launchApp, loginAs, readLog, type LaunchedApp } from './helpers/launch'
 
 const ADMIN = 'Rosa Méndez'
@@ -68,12 +68,14 @@ test('un empleado no ve ni alcanza Usuarios ni Bitácora; la consola recibe FORB
   expect(await denied.count()).toBe(9)
 })
 
-test('un empleado consulta el catálogo pero no puede cambiarlo: ni acciones, ni atajos, ni consola (003 CA12, TM1)', async () => {
+test('un empleado consulta el catálogo pero no puede cambiarlo: ni acciones, ni atajos, ni consola (003 CA12; 004 CA11; TM1)', async () => {
   launched = await launchApp()
   const { window } = launched
   await createAdmin(window, ADMIN, ADMIN_PW)
   const { products, models } = await seedCatalog(window)
   const ids = { product: products.bujia, model: models.trx }
+  await seedMovement(window, products.aceite, counted('12'))
+  await seedMovement(window, products.junta, counted('0'))
   await window.evaluate(async ({ product, password }) => {
     const { api } = globalThis as unknown as { api: Api }
     await api.setProductActive({ productId: product, active: false })
@@ -95,24 +97,36 @@ test('un empleado consulta el catálogo pero no puede cambiarlo: ni acciones, ni
   // Ve precio, costo y ficha, pero ninguna acción de administrador existe en el DOM.
   await window.keyboard.press('ArrowDown')
   const noActions = async () => {
-    await expect(main(window).getByRole('button', { name: /Agregar|Editar|Duplicar|Desactivar|Reactivar|inactivos|Motos y categorías/ })).toHaveCount(0)
-    for (const key of ['Ctrl+N', 'Alt+E', 'Ctrl+D', 'Alt+D', 'Alt+R', 'Alt+I', 'Alt+M']) await expect(main(window).locator('kbd').getByText(key, { exact: true })).toHaveCount(0)
+    await expect(main(window).getByRole('button', { name: /Agregar|Editar|Duplicar|Desactivar|Reactivar|inactivos|Motos y categorías|Entrada|Ajuste/ })).toHaveCount(0)
+    for (const key of ['Ctrl+N', 'Alt+E', 'Ctrl+D', 'Alt+D', 'Alt+R', 'Alt+I', 'Alt+M', 'F7', 'F8']) await expect(main(window).locator('kbd').getByText(key, { exact: true })).toHaveCount(0)
   }
   const noShortcuts = async (title: string) => {
-    for (const key of ['Control+n', 'Alt+e', 'Control+d', 'Alt+d', 'Alt+r', 'Alt+i', 'Alt+m']) await window.keyboard.press(key)
+    for (const key of ['Control+n', 'Alt+e', 'Control+d', 'Alt+d', 'Alt+r', 'Alt+i', 'Alt+m', 'F7', 'F8']) await window.keyboard.press(key)
     await expect(window.getByRole('dialog')).toHaveCount(0)
     await expect(heading(window)).toHaveText(title)
   }
   await noActions()
+  await expect(main(window)).toContainText('12 piezas')
+  await expect(main(window)).toContainText('Agotado')
+  await expect(main(window)).not.toContainText('Último movimiento')
   await noShortcuts('Catálogo')
+  // «Por surtir» sí es suyo.
+  await window.keyboard.press('F6')
+  await expect(heading(window)).toHaveText('Por surtir')
+  await expect(pieces(window)).toHaveCount(1)
+  await window.keyboard.press('F6')
+  await expect(pieces(window)).toHaveCount(4)
+  await window.keyboard.press('ArrowDown')
   await window.keyboard.press('Enter')
   await expect(heading(window)).toHaveText('Aceite 4T 1 L')
   await noActions()
   await noShortcuts('Aceite 4T 1 L')
+  await expect(main(window)).toContainText('12 piezas')
+  await expect(window.getByRole('heading', { name: 'Movimientos' })).toHaveCount(0)
 
   const attempts = await window.evaluate(async ({ product, model }) => {
     const { api } = globalThis as unknown as { api: Api }
-    const input = { code: '9999', name: 'Intruso', categoryId: '' as const, partNumber: '', brand: '', size: '', location: '', notes: '', price: '1', cost: '', universal: false, fitments: [] }
+    const input = { code: '9999', name: 'Intruso', categoryId: '' as const, partNumber: '', brand: '', size: '', location: '', notes: '', price: '1', cost: '', unit: 'pieza' as const, minimum: '', universal: false, fitments: [] }
     const results = [
       await api.searchInactiveProducts({}),
       await api.getNextCode(),
@@ -122,20 +136,22 @@ test('un empleado consulta el catálogo pero no puede cambiarlo: ni acciones, ni
       await api.saveModel({ kind: 'moto', make: 'X', name: 'Y' }),
       await api.deleteModel({ modelId: model }),
       await api.saveCategory({ name: 'X' }),
-      await api.deleteCategory({ categoryId: model })
+      await api.deleteCategory({ categoryId: model }),
+      await api.saveMovement({ id: crypto.randomUUID(), productId: product, accepted: true, movement: { kind: 'conteo', quantity: '1', note: '' } }),
+      await api.getStockHistory({ productId: product })
     ].map((r) => (r.ok ? 'ok' : r.error.code))
     const inactive = await api.getProduct({ productId: product })
     return { results, inactive: inactive.ok ? inactive.data.status : inactive.error.code }
   }, ids)
-  expect(attempts).toEqual({ results: Array(9).fill('FORBIDDEN'), inactive: 'not-found' })
+  expect(attempts).toEqual({ results: Array(11).fill('FORBIDDEN'), inactive: 'not-found' })
 
   await window.keyboard.press('Control+q')
   await loginAs(window, ADMIN, ADMIN_PW)
   await window.keyboard.press('Alt+b')
   await expect(heading(window)).toHaveText('Bitácora')
   const denied = main(window).getByRole('listitem').filter({ hasText: 'Acceso denegado' }).filter({ hasText: EMPLOYEE })
-  await expect(denied).toHaveCount(10)
-  for (const channel of ['catalog:create-product', 'catalog:update-product', 'catalog:search-inactive', 'catalog:get']) await expect(denied.filter({ hasText: channel })).toHaveCount(1)
+  await expect(denied).toHaveCount(12)
+  for (const channel of ['catalog:create-product', 'catalog:update-product', 'catalog:search-inactive', 'catalog:get', 'stock:save-movement', 'stock:history']) await expect(denied.filter({ hasText: channel })).toHaveCount(1)
 })
 
 test('una llamada IPC desde otra webContents de la app se rechaza y queda en el log (TM4, A13)', async () => {

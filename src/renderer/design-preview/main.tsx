@@ -94,6 +94,10 @@ const piece = (
   notes: null,
   universal: fits === 'universal',
   active: true,
+  unit: 'pieza',
+  stockMilli: null,
+  minMilli: null,
+  lastMovement: null,
   fitments: fits === 'universal' ? [] : fits.map(([m, yearFrom, yearTo]) => ({ modelId: models[m]!.id, make: models[m]!.make, model: models[m]!.name, yearFrom, yearTo })),
   ...more
 })
@@ -121,7 +125,7 @@ const find = ({ text = '', modelId, year, categoryId }: SearchInput) => {
       words.every((w) => lookupKey(`${p.code}${p.name}${p.partNumber ?? ''}${p.size ?? ''}`).includes(w)) &&
       (!modelId || p.universal || p.fitments.some((f) => f.modelId === modelId && (!year || coversYear(f, year))))
   )
-  return { items, total: items.length, universalTotal: items.filter((p) => p.universal).length }
+  return { items, total: items.length, universalTotal: items.filter((p) => p.universal).length, lowTotal: 0 }
 }
 
 const api: Api = {
@@ -157,7 +161,7 @@ const api: Api = {
   resetUserPassword: () => ok({ status: 'ok' }),
   listAudit: () => ok({ events, next: null }),
   searchProducts: (input) => ok(find(input)),
-  searchInactiveProducts: () => ok({ items: [], total: 0, universalTotal: 0 }),
+  searchInactiveProducts: () => ok({ items: [], total: 0, universalTotal: 0, lowTotal: 0 }),
   getProduct: ({ productId }) => {
     const product = products.find((p) => p.id === productId)
     return ok(product ? { status: 'ok', product } : { status: 'not-found' })
@@ -170,7 +174,9 @@ const api: Api = {
   saveModel: () => ok({ status: 'duplicate' }),
   deleteModel: () => ok({ status: 'in-use', products: 8 }),
   saveCategory: () => ok({ status: 'duplicate' }),
-  deleteCategory: () => ok({ status: 'in-use', products: 3 })
+  deleteCategory: () => ok({ status: 'in-use', products: 3 }),
+  saveMovement: () => ok({ status: 'inactive' }),
+  getStockHistory: () => ok({ movements: [], next: null })
 }
 
 const sections: Partial<Record<Screen, Section>> = { marco: 'users', bitacora: 'audit', 'mi-contrasena': 'account', empleado: 'account' }

@@ -1,7 +1,8 @@
 /// <reference lib="dom" />
 // Alta, edición y duplicado sin ratón (spec 003: CA5–CA9, CA13, CA14; TM3).
 import { expect, test, type Page } from '@playwright/test'
-import { ADMIN, ADMIN_PW, heading, main, openSection, piece, pieces, searchBox, seedCatalog } from './helpers/catalog-data'
+import { ADMIN, ADMIN_PW, counted, heading, main, openSection, piece, pieces, searchBox, seedCatalog, seedMovement } from './helpers/catalog-data'
+import type { Api } from '../src/shared/ipc/channels'
 import { createAdmin, launchApp, seriousA11yViolations, type LaunchedApp } from './helpers/launch'
 
 let launched: LaunchedApp | undefined
@@ -324,4 +325,81 @@ test('el marcado es texto, y la bitácora cuenta alta, precio, compatibilidad y 
   await expect(event(window, 'Precio cambiado')).toContainText(ADMIN)
   expect(await window.title()).not.toBe('roto')
   expect(await window.locator('main img').count()).toBe(0)
+})
+
+test('unidad y mínimo: pieza propuesta, mínimo según la unidad, se copian al duplicar y la unidad queda fija con movimientos (004 CA2)', async () => {
+  const window = await start()
+  await openNew(window)
+  const unit = field(window, /^Se cuenta por/)
+  await expect(unit).toHaveValue('pieza')
+  await fillRequired(window, 'Balero a granel', '95')
+  await fill(window, /^Mínimo/, '2.5')
+  await window.keyboard.press('Control+g')
+  await expect(window.getByRole('alert').filter({ hasText: 'Se cuenta por pieza: escribe un número entero.' })).toBeVisible()
+  await expect(field(window, /^Mínimo/)).toBeFocused()
+  await window.keyboard.press('Shift+Tab')
+  await expect(unit).toBeFocused()
+  await window.keyboard.type('Li')
+  await expect(unit).toHaveValue('litro')
+  await expect(field(window, /^Precio por litro/)).toHaveValue('95')
+  expect(await seriousA11yViolations(window)).toEqual([])
+  await window.keyboard.press('Control+g')
+  await expect(heading(window)).toHaveText('Balero a granel')
+  for (const text of ['por litro', '2.5 litros', 'Sin contar']) await expect(main(window)).toContainText(text)
+
+  await window.keyboard.press('F8')
+  await window.keyboard.type('7.25')
+  await window.keyboard.press('Control+g')
+  await expect(main(window)).toContainText('Hay 7.25 litros')
+  await window.keyboard.press('Control+d')
+  await expect(heading(window)).toHaveText('Producto nuevo')
+  await expect(unit).toHaveValue('litro')
+  await expect(field(window, /^Mínimo/)).toHaveValue('2.5')
+  await fill(window, /^Nombre/, 'Balero copia')
+  await window.keyboard.press('Control+g')
+  await expect(heading(window)).toHaveText('Balero copia')
+  await expect(main(window)).toContainText('Sin contar')
+
+  // Sin movimientos la unidad se puede corregir; con ellos se lee con su motivo.
+  await window.keyboard.press('Alt+e')
+  await expect(unit).toBeEnabled()
+  await window.keyboard.press('Escape')
+  await window.keyboard.press('Escape')
+  await window.keyboard.press('F2')
+  await window.keyboard.press('Control+a')
+  await window.keyboard.type('granel')
+  await expect(pieces(window)).toHaveCount(1)
+  await window.keyboard.press('ArrowDown')
+  await window.keyboard.press('Alt+e')
+  await expect(heading(window)).toHaveText('Editar producto')
+  await expect(main(window)).toContainText('Ya tiene movimientos: la unidad no se puede cambiar.')
+  await expect(main(window).getByRole('combobox', { name: /Se cuenta por/ })).toHaveCount(0)
+  await expect(unit).toHaveValue('litro')
+  await expect(unit).toHaveAttribute('readonly', '')
+  await expect(unit).toHaveAccessibleDescription(/Ya tiene movimientos/)
+  expect(await seriousA11yViolations(window)).toEqual([])
+  await fill(window, /^Mínimo/, '3')
+  await window.keyboard.press('Control+g')
+  await expect(main(window)).toContainText('3 litros')
+  await openSection(window, 'Alt+b', 'Bitácora')
+  await expect(event(window, 'cambió: mínimo')).toBeVisible()
+})
+
+test('si la pieza se contó mientras se editaba, el cambio de unidad se rechaza en su campo (004 CA2, TM5)', async () => {
+  const window = await start()
+  await window.keyboard.type('bujia')
+  await expect(pieces(window)).toHaveCount(1)
+  await window.keyboard.press('ArrowDown')
+  await window.keyboard.press('Alt+e')
+  await expect(field(window, /^Nombre/)).toHaveValue('Bujía')
+  const id = await window.evaluate(async () => {
+    const found = await (globalThis as unknown as { api: Api }).api.searchProducts({ text: 'bujia' })
+    return found.ok ? found.data.items[0]!.id : ''
+  })
+  await seedMovement(window, id, counted('5'))
+  await field(window, /^Se cuenta por/).focus()
+  await window.keyboard.type('Me')
+  await window.keyboard.press('Control+g')
+  await expect(window.getByRole('alert').filter({ hasText: 'Ya tiene movimientos: la unidad no se puede cambiar.' })).toBeVisible()
+  await expect(field(window, /^Se cuenta por/)).toBeFocused()
 })

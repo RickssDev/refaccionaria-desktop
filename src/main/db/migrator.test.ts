@@ -61,7 +61,7 @@ describe('parseMigrations', () => {
   })
 
   it('incluye en el bundle las migraciones de migrations/', () => {
-    expect(bundledMigrations().map((m) => m.version)).toEqual([1, 2, 3])
+    expect(bundledMigrations().map((m) => m.version)).toEqual([1, 2, 3, 4])
   })
 })
 
@@ -69,12 +69,13 @@ describe('migrate (P8)', () => {
   it('sobre una base vacía aplica todo, registra checksums y no respalda (no hay datos)', async () => {
     const db = open(join(dir, 'nueva.sqlite'))
     const result = await migrate(db, bundledMigrations(), { backupsDir: backupsDir() })
-    expect(result).toMatchObject({ status: 'ok', schemaVersion: 3, applied: [1, 2, 3] })
-    const [m1, m2, m3] = bundledMigrations()
+    expect(result).toMatchObject({ status: 'ok', schemaVersion: 4, applied: [1, 2, 3, 4] })
+    const [m1, m2, m3, m4] = bundledMigrations()
     expect(rows(db, 'SELECT version, name, checksum FROM schema_migrations')).toEqual([
       { version: 1, name: 'inicial', checksum: checksum(m1!.sql) },
       { version: 2, name: 'usuarios-y-bitacora', checksum: checksum(m2!.sql) },
-      { version: 3, name: 'catalogo', checksum: checksum(m3!.sql) }
+      { version: 3, name: 'catalogo', checksum: checksum(m3!.sql) },
+      { version: 4, name: 'existencias', checksum: checksum(m4!.sql) }
     ])
     expect(backups()).toEqual([])
     db.close()
@@ -142,7 +143,7 @@ describe('startDatabase', () => {
   it('crea la base en <userData>/data con las migraciones y queda lista (CA3)', async () => {
     const { status, close } = await startDatabase({ userDataDir: dir, version: '0.1.0', logger: silent })
     close()
-    expect(status).toEqual({ version: '0.1.0', schemaVersion: 3, state: 'ready' })
+    expect(status).toEqual({ version: '0.1.0', schemaVersion: 4, state: 'ready' })
     expect(existsSync(join(dir, 'data', 'refaccionaria.sqlite'))).toBe(true)
   })
 
@@ -157,7 +158,7 @@ describe('startDatabase', () => {
       migrations: [{ ...m1!, sql: `${m1!.sql} ` }]
     })
     close()
-    expect(status).toEqual({ version: '0.1.0', schemaVersion: 3, state: 'migration-failed', backupDir: join(dir, 'backups') })
+    expect(status).toEqual({ version: '0.1.0', schemaVersion: 4, state: 'migration-failed', backupDir: join(dir, 'backups') })
   })
 
   it('si el respaldo no se puede crear no indica carpeta de respaldos (CA5)', async () => {
@@ -173,7 +174,7 @@ describe('startDatabase', () => {
       migrations: [{ ...m1!, sql: `${m1!.sql} ` }]
     })
     close()
-    expect(status).toEqual({ version: '0.1.0', schemaVersion: 3, state: 'migration-failed' })
+    expect(status).toEqual({ version: '0.1.0', schemaVersion: 4, state: 'migration-failed' })
   })
 
   it('el fixture de la versión anterior coincide con la migración 0001 vigente', () => {

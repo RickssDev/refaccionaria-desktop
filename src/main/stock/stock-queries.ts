@@ -1,0 +1,51 @@
+import type { DatabaseSync } from 'node:sqlite'
+import { PAGE_SIZE } from '@shared/domain/catalog-rules'
+import type { StockHistory, StockHistoryInput, StockMovement } from '@shared/schemas/stock'
+
+export interface StockQueries {
+  history(input: StockHistoryInput): StockHistory
+}
+
+interface MovementRow {
+  seq: number
+  kind: StockMovement['kind']
+  change_milli: number
+  before_milli: number
+  after_milli: number
+  cost_cents: number | null
+  note: string | null
+  actor_name: string
+  occurred_at: number
+  is_first: number
+}
+
+/** Historial de un producto (CA8). Manda `seq`, no la fecha: el reloj de la PC puede atrasarse. */
+export function createStockQueries(db: DatabaseSync): StockQueries {
+  return {
+    history({ productId, before }) {
+      const rows = db
+        .prepare(
+          `SELECT seq, kind, change_milli, before_milli, after_milli, cost_cents, note, actor_name, occurred_at,
+             seq = (SELECT MIN(seq) FROM stock_movements WHERE product_id = $product) AS is_first
+           FROM stock_movements WHERE product_id = $product AND ($before IS NULL OR seq < $before)
+           ORDER BY seq DESC LIMIT $limit`
+        )
+        .all({ $product: productId, $before: before ?? null, $limit: PAGE_SIZE + 1 }) as unknown as MovementRow[]
+      const page = rows.slice(0, PAGE_SIZE)
+      return {
+        movements: page.map((r) => ({
+          seq: r.seq,
+          kind: r.kind,
+          changeMilli: r.change_milli,
+          beforeMilli: r.is_first === 1 ? null : r.before_milli,
+          afterMilli: r.after_milli,
+          costCents: r.cost_cents,
+          note: r.note,
+          actorName: r.actor_name,
+          occurredAt: r.occurred_at
+        })),
+        next: rows.length > PAGE_SIZE ? page.at(-1)!.seq : null
+      }
+    }
+  }
+}

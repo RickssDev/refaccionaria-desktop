@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { checkProduct, type ProductDraft, type ProductField, type ProductProblems } from '@shared/domain/catalog-rules'
 import { maxYear } from '@shared/domain/fitment'
 import { centsToInput, formatCents, parseCents } from '@shared/domain/money'
+import { quantityToInput } from '@shared/domain/quantity'
 import type { Api } from '@shared/ipc/channels'
 import type { CatalogOptions, CreateProductResult, Product, ProductWarning, UpdateProductResult } from '@shared/schemas/catalog'
 import { call, failureText } from '../app/ipc'
@@ -36,6 +37,8 @@ const blank = (code: string): ProductDraft => ({
   notes: '',
   price: '',
   cost: '',
+  unit: 'pieza',
+  minimum: '',
   universal: false,
   fitments: []
 })
@@ -50,6 +53,8 @@ const toDraft = (p: Product): ProductDraft => ({
   notes: p.notes ?? '',
   price: centsToInput(p.priceCents),
   cost: p.costCents === null ? '' : centsToInput(p.costCents),
+  unit: p.unit,
+  minimum: p.minMilli === null ? '' : quantityToInput(p.minMilli),
   universal: p.universal,
   fitments: p.fitments.map(({ modelId, yearFrom, yearTo }) => ({ modelId, yearFrom, yearTo }))
 })

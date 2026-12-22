@@ -76,9 +76,9 @@ describe('privacidad del log, la base y la bitácora (CA10, CA13, TM5)', () => {
     // Varios hashes scrypt (N = 2^17) a propósito lentos: el mismo margen que passwords.test.ts.
   }, 30_000)
 
-  it('los textos, importes y búsquedas del catálogo no llegan a app.log (003 CA14, TM7)', async () => {
+  it('los textos, importes y búsquedas del catálogo no llegan a app.log (003 CA14; 004 CA13, TM9)', async () => {
     const logger = createLogger({ dir: join(dir, 'logs'), level: 'debug' })
-    const setup = buildChannels({ status: { version: '0.3.0', schemaVersion: 3, state: 'ready' }, db, logger, quit: () => undefined })
+    const setup = buildChannels({ status: { version: '0.3.0', schemaVersion: 4, state: 'ready' }, db, logger, quit: () => undefined })
     const handlers = new Map<string, (event: unknown, ...args: unknown[]) => unknown>()
     registerChannels(setup.definitions, {
       ipc: { handle: (name, listener) => void handlers.set(name, listener) },
@@ -107,6 +107,8 @@ describe('privacidad del log, la base y la bitácora (CA10, CA13, TM5)', () => {
       notes: 'NotaMarcada',
       price: '7654.32',
       cost: '6543.21',
+      unit: 'litro',
+      minimum: '1.357',
       universal: false,
       fitments: [{ modelId: model.id, yearFrom: null, yearTo: null }]
     }
@@ -114,11 +116,15 @@ describe('privacidad del log, la base y la bitácora (CA10, CA13, TM5)', () => {
     await call('catalog:create-product', { product, accepted: false }) // rechazado: repetido
     await call('catalog:update-product', { productId, product: { ...product, price: '8765.43', name: 'NombreMarcado2' }, accepted: false })
     await call('catalog:search', { text: 'BusquedaMarcada' })
+    const move = (id: string, movement: object) => call('stock:save-movement', { id: `019b4000-0000-7000-8000-0000000000${id}`, productId, accepted: true, movement })
+    await move('f1', { kind: 'entrada', quantity: '4321.987', cost: '9876.54', note: 'NotaMarcadaEntrada' })
+    await move('f2', { kind: 'otro', quantity: '1234.567', note: 'NotaMarcadaAjuste' })
+    await call('stock:history', { productId })
     await call('catalog:delete-model', { modelId: model.id }) // rechazado: en uso
 
     const log = readFileSync(join(dir, 'logs', LOG_FILE), 'utf8')
-    for (const message of ['product.created', 'product.created.rejected', 'product.price-changed', 'product.updated', 'model.created', 'category.created', 'model.deleted.rejected']) expect(log).toContain(`"${message}"`)
-    for (const secret of ['arcad', '7654', '765432', '6543', '654321', '8765', '876543']) expect(log, secret).not.toContain(secret)
+    for (const message of ['product.created', 'product.created.rejected', 'product.price-changed', 'product.updated', 'model.created', 'category.created', 'model.deleted.rejected', 'stock.entry', 'stock.adjusted']) expect(log).toContain(`"${message}"`)
+    for (const secret of ['arcad', '7654', '765432', '6543', '654321', '8765', '876543', '1357', '1.357', '4321', '9876', '1234', '3087']) expect(log, secret).not.toContain(secret)
     expect(JSON.stringify(db.prepare('SELECT * FROM audit_events').all())).toContain('NombreMarcado')
   })
 })

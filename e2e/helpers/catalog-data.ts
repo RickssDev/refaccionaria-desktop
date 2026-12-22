@@ -6,6 +6,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { expect, type Page } from '@playwright/test'
 import type { Api } from '../../src/shared/ipc/channels'
 import type { ProductInput } from '../../src/shared/schemas/catalog'
+import type { MovementInput } from '../../src/shared/schemas/stock'
 import { lookupKey } from '../../src/shared/domain/lookup-key'
 
 export const ADMIN = 'Rosa Méndez'
@@ -52,7 +53,7 @@ export async function seedCatalog(window: Page) {
     const trx = await model('cuatrimoto', 'Honda', 'TRX 250')
     const { categories } = data(await api.getCatalogOptions())
     const add = async (category: string, over: Partial<ProductInput> & Pick<ProductInput, 'code' | 'name' | 'price'>) => {
-      const product = { categoryId: categories.find((c) => c.name === category)!.id, partNumber: '', brand: '', size: '', location: '', notes: '', cost: '', universal: false, fitments: [], ...over }
+      const product = { categoryId: categories.find((c) => c.name === category)!.id, partNumber: '', brand: '', size: '', location: '', notes: '', cost: '', unit: 'pieza' as const, minimum: '', universal: false, fitments: [], ...over }
       const saved = data(await api.createProduct({ product, accepted: true }))
       if (saved.status !== 'ok') throw new Error(`producto ${over.name}: ${JSON.stringify(saved)}`)
       return saved.id
@@ -69,6 +70,7 @@ export async function seedCatalog(window: Page) {
         price: '1890.50',
         cost: '610',
         notes: 'Lleva cámara.',
+        minimum: '4',
         fitments: [fit(ft150, 2019, 2024), fit(dt150, 2018, 2023), fit(workman)]
       }),
       junta: await add('Piezas de motor', { code: '0015', name: 'Junta de cabeza', size: '62 mm', price: '75', fitments: [fit(ft150, 2017, 2018)] }),
@@ -80,7 +82,22 @@ export async function seedCatalog(window: Page) {
   return result
 }
 
-/** 5,000 productos, 300 modelos y 20,000 compatibilidades directo en la base (volumen del plan). */
+/** Un movimiento por el puente: prepara datos, no es lo que se prueba. */
+export async function seedMovement(window: Page, productId: string, movement: MovementInput, times = 1) {
+  await window.evaluate(
+    async ({ productId, movement, times }) => {
+      const { api } = globalThis as unknown as { api: Api }
+      for (let i = 0; i < times; i++) {
+        const saved = await api.saveMovement({ id: crypto.randomUUID(), productId, accepted: true, movement })
+        if (!saved.ok || saved.data.status !== 'ok') throw new Error(`movimiento: ${JSON.stringify(saved)}`)
+      }
+    },
+    { productId, movement, times }
+  )
+}
+export const counted = (quantity: string): MovementInput => ({ kind: 'conteo', quantity, note: '' })
+
+/** 5,000 productos, 300 modelos, 20,000 compatibilidades y 100,000 movimientos directo en la base (volumen del plan). */
 export function seedLargeCatalog(userDataDir: string) {
   const db = new DatabaseSync(join(userDataDir, 'data', 'refaccionaria.sqlite'))
   try {
@@ -99,14 +116,22 @@ export function seedLargeCatalog(userDataDir: string) {
       `INSERT INTO products (id, code, code_key, name, name_key, category_id, part_number, part_key, price_cents, search_key, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 1)`
     )
     const fitment = db.prepare('INSERT INTO product_fitments (id, product_id, model_id, year_from, year_to) VALUES (?, ?, ?, ?, NULL)')
+    const products: string[] = []
     for (let i = 1; i <= 5000; i++) {
       const id = randomUUID()
+      products.push(id)
       const code = String(i).padStart(4, '0')
       const name = `${names[i % names.length]} ${i}`
       const part = `NP-${i}`
       product.run(id, code, code, name, name.toLowerCase(), categories[i % categories.length]!, part, lookupKey(part), 100 + i, [code, part, name].map(lookupKey).join('\n'))
       for (let k = 0; k < 4; k++) fitment.run(randomUUID(), id, models[(i * 13 + k * 37) % 300]!, 2005 + (i % 15))
     }
+    const actor = db.prepare('SELECT id, name FROM users LIMIT 1').get() as { id: string; name: string }
+    const move = db.prepare(
+      "INSERT INTO stock_movements (id, product_id, kind, change_milli, before_milli, after_milli, actor_user_id, actor_name, occurred_at) VALUES (?, ?, 'conteo', ?, ?, ?, ?, ?, ?)"
+    )
+    db.exec('UPDATE products SET min_milli = 4000')
+    for (let k = 1; k <= 20; k++) for (const [i, id] of products.entries()) move.run(randomUUID(), id, (i % 9) * (k === 1 ? 1000 : 0), k === 1 ? 0 : (i % 9) * 1000, (i % 9) * 1000, actor.id, actor.name, k)
     db.exec('COMMIT')
   } finally {
     db.close()

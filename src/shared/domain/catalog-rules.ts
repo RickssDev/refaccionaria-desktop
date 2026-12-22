@@ -1,6 +1,7 @@
 import { lookupKey } from './lookup-key'
 import { overlaps, rangeProblem, type YearRange } from './fitment'
 import { parseCents, type MoneyProblem } from './money'
+import { parseQuantity, problemText, type Unit } from './quantity'
 
 /**
  * Reglas de captura del catálogo (CA5, CA7, CA8, CA9, CA10). Las usan el servicio del main, que
@@ -34,6 +35,10 @@ export interface ProductDraft {
   notes: string
   price: string
   cost: string
+  /** Cómo se cuenta (004 CA2). */
+  unit: Unit
+  /** Existencia mínima, como texto; vacía si no lleva. */
+  minimum: string
   universal: boolean
   fitments: (YearRange & { modelId: string })[]
 }
@@ -51,11 +56,13 @@ export interface ProductValues {
   notes: string | null
   priceCents: number
   costCents: number | null
+  unit: Unit
+  minMilli: number | null
   universal: boolean
   fitments: (YearRange & { modelId: string })[]
 }
 
-const tooLong = (text: string, max: number) => ([...text.trim()].length > max ? `Usa como máximo ${max} caracteres.` : undefined)
+export const tooLong = (text: string, max: number) => ([...text.trim()].length > max ? `Usa como máximo ${max} caracteres.` : undefined)
 
 /** Texto obligatorio: algo escrito, dentro de su límite y con al menos una letra o un número. */
 export function requiredTextProblem(text: string, max: number, empty: string): string | undefined {
@@ -71,6 +78,11 @@ const MONEY: Record<Exclude<MoneyProblem, 'empty'>, string> = {
   negative: 'No puede ser menor que cero.',
   decimals: 'Usa como máximo dos decimales.',
   'too-large': 'El máximo es $999,999.99.'
+}
+/** Problema de un importe opcional: vacío vale. */
+export function moneyProblem(text: string): string | undefined {
+  const parsed = parseCents(text)
+  return parsed.ok || parsed.problem === 'empty' ? undefined : MONEY[parsed.problem]
 }
 
 const RANGE = {
@@ -97,18 +109,28 @@ function fitmentsProblem(draft: ProductDraft, max: number): string | undefined {
   return undefined
 }
 
+/** Mínimo opcional, con las reglas de la unidad elegida. */
+export function minimumProblem(text: string, unit: Unit): string | undefined {
+  const parsed = parseQuantity(text, unit)
+  if (!parsed.ok) return parsed.problem === 'empty' ? undefined : problemText(parsed.problem, unit)
+  return parsed.milli === 0 ? 'Debe ser mayor que cero. Déjalo vacío si no lleva mínimo.' : undefined
+}
+
 export type ProductCheck = { ok: true; values: ProductValues } | { ok: false; fields: ProductProblems }
 
 /** Valida un producto completo. No comprueba lo que solo sabe la base (repetidos, categoría, modelos). */
 export function checkProduct(draft: ProductDraft, max: number): ProductCheck {
   const price = parseCents(draft.price)
   const cost = parseCents(draft.cost)
+  const minimum = parseQuantity(draft.minimum, draft.unit)
   const found: Record<ProductField, string | undefined> = {
     name: requiredTextProblem(draft.name, LIMITS.name, 'Escribe el nombre.'),
     categoryId: draft.categoryId === '' ? 'Elige una categoría.' : undefined,
     code: requiredTextProblem(draft.code, LIMITS.code, 'Escribe el código.'),
     price: price.ok ? (price.cents === 0 ? 'Debe ser mayor que $0.00.' : undefined) : price.problem === 'empty' ? 'Escribe el precio.' : MONEY[price.problem],
-    cost: cost.ok || cost.problem === 'empty' ? undefined : MONEY[cost.problem],
+    cost: moneyProblem(draft.cost),
+    unit: undefined, // solo la base sabe si ya hay movimientos
+    minimum: minimumProblem(draft.minimum, draft.unit),
     partNumber: tooLong(draft.partNumber, LIMITS.partNumber),
     brand: tooLong(draft.brand, LIMITS.brand),
     size: tooLong(draft.size, LIMITS.size),
@@ -132,6 +154,8 @@ export function checkProduct(draft: ProductDraft, max: number): ProductCheck {
       notes: optional(draft.notes),
       priceCents: price.cents,
       costCents: cost.ok ? cost.cents : null,
+      unit: draft.unit,
+      minMilli: minimum.ok ? minimum.milli : null,
       universal: draft.universal,
       fitments: draft.fitments.map(({ modelId, yearFrom, yearTo }) => ({ modelId, yearFrom, yearTo }))
     }

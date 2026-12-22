@@ -25,6 +25,10 @@ interface ProductRow {
   cost_cents: number | null
   universal: number
   active: number
+  unit: CatalogItem['unit']
+  stock_milli: number | null
+  min_milli: number | null
+  last_movement: string | null
 }
 interface FitmentRow {
   product_id: string
@@ -48,7 +52,11 @@ const toItem = (r: ProductRow, fitments: Fitment[]): CatalogItem => ({
   notes: r.notes,
   universal: r.universal === 1,
   active: r.active === 1,
-  fitments
+  fitments,
+  unit: r.unit,
+  stockMilli: r.stock_milli,
+  minMilli: r.min_milli,
+  lastMovement: r.last_movement === null ? null : (JSON.parse(r.last_movement) as CatalogItem['lastMovement'])
 })
 
 /**
@@ -76,29 +84,35 @@ export function createCatalogQueries(db: DatabaseSync): CatalogQueries {
       const text = input.text ?? ''
       const words = lookupWords(text)
       // Un texto sin letras ni números no encuentra nada (y no lista todo).
-      if (text.trim() !== '' && words.length === 0) return { items: [], total: 0, universalTotal: 0 }
+      if (text.trim() !== '' && words.length === 0) return { items: [], total: 0, universalTotal: 0, lowTotal: 0 }
       const filter = {
         $active: options.inactive ? 0 : 1,
         $words: JSON.stringify(words),
         $model: input.modelId ?? null,
         $year: input.year ?? null,
-        $category: input.categoryId ?? null
+        $category: input.categoryId ?? null,
+        $low: input.low ? 1 : 0
       }
       const totals = db
         .prepare(
-          `SELECT COUNT(*) AS total, COALESCE(SUM(p.universal), 0) AS universal FROM products AS p
+          // «Por surtir»: agotado o en su mínimo o menos; sin contar o sin mínimo da NULL y no entra (004 CA9).
+          `SELECT COALESCE(SUM($low = 0 OR low), 0) AS total, COALESCE(SUM(universal AND ($low = 0 OR low)), 0) AS universal, COALESCE(SUM(low), 0) AS low
+           FROM (SELECT p.universal, COALESCE((p.stock_milli = 0 OR p.stock_milli <= p.min_milli), 0) AS low FROM products AS p
            WHERE p.active = $active
              AND ($category IS NULL OR p.category_id = $category)
              AND NOT EXISTS (SELECT 1 FROM json_each($words) AS w WHERE instr(p.search_key, w.value) = 0)
              AND ($model IS NULL OR p.universal = 1 OR EXISTS (
                SELECT 1 FROM product_fitments AS f WHERE f.product_id = p.id AND f.model_id = $model
-                 AND ($year IS NULL OR ((f.year_from IS NULL OR f.year_from <= $year) AND (f.year_to IS NULL OR f.year_to >= $year)))))`
+                 AND ($year IS NULL OR ((f.year_from IS NULL OR f.year_from <= $year) AND (f.year_to IS NULL OR f.year_to >= $year))))))`
         )
-        .get(filter) as { total: number; universal: number }
+        .get(filter) as { total: number; universal: number; low: number }
       const rows = db
         .prepare(
-          `SELECT p.*, c.name AS category_name FROM products AS p JOIN categories AS c ON c.id = p.category_id
+          `SELECT p.*, c.name AS category_name,
+             (SELECT json_object('kind', m.kind, 'at', m.occurred_at) FROM stock_movements AS m WHERE m.product_id = p.id ORDER BY m.seq DESC LIMIT 1) AS last_movement
+           FROM products AS p JOIN categories AS c ON c.id = p.category_id
            WHERE p.active = $active
+             AND ($low = 0 OR (p.stock_milli = 0 OR p.stock_milli <= p.min_milli))
              AND ($category IS NULL OR p.category_id = $category)
              AND NOT EXISTS (SELECT 1 FROM json_each($words) AS w WHERE instr(p.search_key, w.value) = 0)
              AND ($model IS NULL OR p.universal = 1 OR EXISTS (
@@ -110,11 +124,17 @@ export function createCatalogQueries(db: DatabaseSync): CatalogQueries {
         )
         .all({ ...filter, $exact: lookupKey(text), $limit: PAGE_SIZE, $offset: input.offset ?? 0 }) as unknown as ProductRow[]
       const fitments = fitmentsOf(rows.map((r) => r.id))
-      return { items: rows.map((r) => toItem(r, fitments.get(r.id)!)), total: totals.total, universalTotal: totals.universal }
+      return { items: rows.map((r) => toItem(r, fitments.get(r.id)!)), total: totals.total, universalTotal: totals.universal, lowTotal: totals.low }
     },
 
     get(productId) {
-      const row = db.prepare('SELECT p.*, c.name AS category_name FROM products AS p JOIN categories AS c ON c.id = p.category_id WHERE p.id = ?').get(productId) as ProductRow | undefined
+      const row = db
+        .prepare(
+          `SELECT p.*, c.name AS category_name,
+             (SELECT json_object('kind', m.kind, 'at', m.occurred_at) FROM stock_movements AS m WHERE m.product_id = p.id ORDER BY m.seq DESC LIMIT 1) AS last_movement
+           FROM products AS p JOIN categories AS c ON c.id = p.category_id WHERE p.id = ?`
+        )
+        .get(productId) as ProductRow | undefined
       if (!row) return null
       return { ...toItem(row, fitmentsOf([row.id]).get(row.id)!), categoryId: row.category_id, brand: row.brand }
     },

@@ -1,6 +1,8 @@
 import { formatCents } from '@shared/domain/money'
+import { formatChange, formatQuantity, pricePer, quantityToInput, unitName } from '@shared/domain/quantity'
 import type { AuditEvent } from '@shared/schemas/audit'
 import type { AuditedField, CatalogAction, CatalogAuditDetail, CatalogRejection } from '@shared/schemas/catalog'
+import type { StockAction, StockAuditDetail } from '@shared/schemas/stock'
 
 // Textos de cada evento de la bitácora (CA14). El `detail` lo escriben los servicios del main.
 
@@ -55,8 +57,11 @@ function accountExtra(event: AuditEvent): string | null {
   return null
 }
 
-/** Título de cada evento del catálogo: hecho y, si puede rechazarse, rechazado. */
-const CATALOG: Record<CatalogAction, [done: string, rejected?: string]> = {
+type Action = CatalogAction | StockAction
+type Detail = CatalogAuditDetail & StockAuditDetail
+
+/** Título de cada evento del catálogo y de existencias: hecho y, si puede rechazarse, rechazado. */
+const CATALOG: Record<Action, [done: string, rejected?: string]> = {
   'product.created': ['Producto agregado', 'Alta de producto rechazada'],
   'product.price-changed': ['Precio cambiado'],
   'product.updated': ['Producto editado', 'Edición de producto rechazada'],
@@ -67,8 +72,11 @@ const CATALOG: Record<CatalogAction, [done: string, rejected?: string]> = {
   'model.deleted': ['Moto o cuatrimoto eliminada', 'Eliminación de moto o cuatrimoto rechazada'],
   'category.created': ['Categoría agregada', 'Alta de categoría rechazada'],
   'category.updated': ['Categoría renombrada', 'Cambio de categoría rechazado'],
-  'category.deleted': ['Categoría eliminada', 'Eliminación de categoría rechazada']
+  'category.deleted': ['Categoría eliminada', 'Eliminación de categoría rechazada'],
+  'stock.entry': ['Entrada de mercancía'],
+  'stock.adjusted': ['Ajuste de existencia']
 }
+const REASON: Record<string, string> = { merma: 'merma o daño', uso: 'uso en el taller', otro: 'otro' }
 const FIELD: Record<AuditedField, string> = {
   code: 'código',
   name: 'nombre',
@@ -77,14 +85,35 @@ const FIELD: Record<AuditedField, string> = {
   brand: 'marca',
   size: 'medida',
   location: 'ubicación',
-  notes: 'notas'
+  notes: 'notas',
+  unit: 'unidad',
+  minimum: 'mínimo'
 }
 const cost = (cents: number | null) => (cents === null ? 'sin costo' : formatCents(cents))
 const vehicles = (texts: string[]) => (texts.length > 0 ? texts.join('; ') : 'sin registrar')
 
-type DetailText = { [A in CatalogAction]?: (detail: NonNullable<CatalogAuditDetail[A]>) => string }
+/** «+6 piezas · 2 → 8 · costo $640.00 · «nota»». */
+const stockChange = (d: Detail['stock.entry']) =>
+  [
+    `${formatChange(d.changeMilli)} ${unitName(d.changeMilli, d.unit)}`,
+    `${d.beforeMilli === null ? 'sin contar' : quantityToInput(d.beforeMilli)} → ${quantityToInput(d.afterMilli)}`,
+    d.costCents !== undefined && `costo ${formatCents(d.costCents)}`,
+    d.note && `«${d.note}»`
+  ]
+    .filter(Boolean)
+    .join(' · ')
+
+type DetailText = { [A in Action]?: (detail: NonNullable<Detail[A]>) => string }
 const DETAIL: DetailText = {
-  'product.created': (d) => [`precio ${formatCents(d.priceCents)}`, d.costCents === null ? 'sin costo' : `costo ${formatCents(d.costCents)}`, `le queda a: ${vehicles(d.fitments)}`].join(' · '),
+  'product.created': (d) =>
+    [
+      ['precio', formatCents(d.priceCents), pricePer(d.unit ?? 'pieza')].filter(Boolean).join(' '),
+      d.costCents === null ? 'sin costo' : `costo ${formatCents(d.costCents)}`,
+      d.minMilli != null && `mínimo ${formatQuantity(d.minMilli, d.unit ?? 'pieza')}`,
+      `le queda a: ${vehicles(d.fitments)}`
+    ]
+      .filter(Boolean)
+      .join(' · '),
   'product.price-changed': (d) =>
     [d.price && `precio ${formatCents(d.price.from)} → ${formatCents(d.price.to)}`, d.cost && `costo ${cost(d.cost.from)} → ${cost(d.cost.to)}`].filter(Boolean).join(' · '),
   'product.updated': (d) =>
@@ -92,14 +121,19 @@ const DETAIL: DetailText = {
       .filter(Boolean)
       .join(' · '),
   'model.updated': (d) => `${d.from} → ${d.to}${d.models > 1 ? ` · la marca cambió en ${d.models} modelos` : ''}`,
-  'category.updated': (d) => `${d.from} → ${d.to}`
+  'category.updated': (d) => `${d.from} → ${d.to}`,
+  'stock.entry': stockChange,
+  'stock.adjusted': stockChange
 }
-const isCatalog = (action: string): action is CatalogAction => Object.hasOwn(CATALOG, action)
+const isCatalog = (action: string): action is Action => Object.hasOwn(CATALOG, action)
 
 export function eventLabel(event: AuditEvent): string {
   if (!isCatalog(event.action)) return accountLabel(event)
   const [done, rejected] = CATALOG[event.action]
   if (event.result === 'rechazado') return rejected ?? done
+  const reason = event.action === 'stock.adjusted' ? String(event.detail?.reason) : ''
+  if (reason === 'conteo') return 'Conteo de existencia'
+  if (reason) return `${done}: ${REASON[reason] ?? reason}`
   return event.action === 'product.price-changed' && !event.detail?.price ? 'Costo cambiado' : done
 }
 

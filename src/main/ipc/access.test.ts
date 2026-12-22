@@ -47,7 +47,9 @@ const EXPECTED: Record<string, Who[]> = {
   'catalog:save-model': ADMIN,
   'catalog:delete-model': ADMIN,
   'catalog:save-category': ADMIN,
-  'catalog:delete-category': ADMIN
+  'catalog:delete-category': ADMIN,
+  'stock:save-movement': ADMIN,
+  'stock:history': ADMIN
 }
 
 let dir: string

@@ -43,7 +43,11 @@ describe('lista y búsqueda (CA1, CA2)', () => {
       notes: 'Par',
       universal: false,
       active: true,
-      fitments: [{ modelId: ft150, make: 'Italika', model: 'FT150', yearFrom: 2019, yearTo: 2024 }]
+      fitments: [{ modelId: ft150, make: 'Italika', model: 'FT150', yearFrom: 2019, yearTo: 2024 }],
+      unit: 'pieza',
+      stockMilli: null,
+      minMilli: null,
+      lastMovement: null
     })
   })
 
@@ -125,6 +129,51 @@ describe('filtros (CA3)', () => {
     expect(codes({ text: 'balata' })).toEqual(['0001'])
     expect(codes({ text: 'balata' }, { inactive: true })).toEqual(['0002'])
     expect(queries.search({}, { inactive: true }).items[0]!.active).toBe(false)
+  })
+})
+
+describe('existencia y «Por surtir» (004 CA1, CA9)', () => {
+  it('cada pieza y su ficha llevan unidad, existencia, mínimo y último movimiento', () => {
+    const id = add('0001', 'Aceite a granel')
+    base.stock(id, { unit: 'litro', minMilli: 2500, stockMilli: 18_500, at: 1000 })
+    base.stock(id, { stockMilli: 3500, kind: 'uso', at: 500 }) // el reloj se atrasó: manda el orden real
+    const expected = { unit: 'litro', stockMilli: 3500, minMilli: 2500, lastMovement: { kind: 'uso', at: 500 } }
+    expect(queries.search({}).items[0]).toMatchObject(expected)
+    expect(queries.get(id)).toMatchObject(expected)
+    expect(queries.get(add('0002', 'Bujía'))).toMatchObject({ unit: 'pieza', stockMilli: null, minMilli: null, lastMovement: null })
+  })
+
+  function shelf() {
+    const ft150 = base.addModel('Italika', 'FT150')
+    const fitments = [{ modelId: ft150, yearFrom: null, yearTo: null }]
+    base.stock(add('0001', 'Agotada sin mínimo', { fitments }), { stockMilli: 0 })
+    base.stock(add('0002', 'Balata en su mínimo', { fitments }), { minMilli: 4000, stockMilli: 4000 })
+    base.stock(add('0003', 'Cadena bajo su mínimo', { universal: true, categoryId: base.categoryId('Aceites') }), { minMilli: 4000, stockMilli: 1000 })
+    base.stock(add('0004', 'Disco sobre su mínimo'), { minMilli: 4000, stockMilli: 4001_000 })
+    base.stock(add('0005', 'Empaque sin mínimo'), { stockMilli: 1000 })
+    base.stock(add('0006', 'Filtro sin contar'), { minMilli: 4000 })
+    const inactive = add('0007', 'Gastada')
+    base.stock(inactive, { stockMilli: 0 })
+    deactivate(inactive)
+    return ft150
+  }
+
+  it('«Por surtir»: agotadas o en su mínimo o menos; nunca las sin contar, las inactivas ni las que no tienen mínimo', () => {
+    shelf()
+    expect(codes({ low: true })).toEqual(['0001', '0002', '0003'])
+    expect(queries.search({ low: true })).toMatchObject({ total: 3, universalTotal: 1, lowTotal: 3 })
+    expect(queries.search({ low: false })).toMatchObject({ total: 6, lowTotal: 3 })
+  })
+
+  it('se combina con texto, moto y categoría, y el total por surtir los respeta aunque no se filtre', () => {
+    const ft150 = shelf()
+    expect(codes({ low: true, modelId: ft150 })).toEqual(['0001', '0002', '0003'])
+    expect(codes({ low: true, text: 'minimo' })).toEqual(['0001', '0002', '0003'])
+    expect(codes({ low: true, text: 'balata' })).toEqual(['0002'])
+    expect(codes({ low: true, categoryId: base.categoryId('Aceites') })).toEqual(['0003'])
+    expect(queries.search({ text: 'balata' })).toMatchObject({ total: 1, lowTotal: 1 })
+    expect(queries.search({ text: 'empaque' })).toMatchObject({ total: 1, lowTotal: 0 })
+    expect(queries.search({ text: '???' })).toMatchObject({ total: 0, lowTotal: 0 })
   })
 })
 
