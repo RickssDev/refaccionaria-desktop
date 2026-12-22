@@ -1,0 +1,172 @@
+---
+spec: 004-existencias
+plan: plan.md
+status: approved
+---
+
+# Tareas · 004 Existencias
+
+Formato:
+`- [ ] T### [P] <verbo + qué> — <archivos> — hecho cuando: <criterio> — cubre: CA# — depende: T###`
+- T001–T089: trabajo. T090–T099: reservadas.
+- `[P]` = paralelizable con las demás `[P]` de su grupo una vez cumplidas sus dependencias (no
+  comparte archivos con otra tarea abierta).
+- `[-]` = obsoleta (`— obsoleta: <motivo> (AAAA-MM-DD)`): no cuenta como abierta ni como hecha.
+- Bajo una tarea: `  - nota: …`, `  - bloqueo: AAAA-MM-DD — <qué falta> — <skill a ejecutar>`.
+- «Esqueleto» = el módulo con sus tipos y funciones que lanzan «sin implementar», para que el test
+  compile y falle en sus aserciones.
+- Los tests e2e y asíncronos nuevos se ejecutan dos veces antes de marcar su tarea; los controles de
+  seguridad se comprueban además rompiendo lo que protegen.
+
+Línea base (2026-12-22): `pnpm test` 435/435 y `pnpm lint` limpio; SCA sin altas ni críticas.
+
+## Constitution Check
+Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constitución 1.0.0, en `draft`).
+
+| Principio | Resultado | Cómo lo respetan las tareas |
+|---|---|---|
+| P1 Spec aprobada | ✅ | Todas salen del plan aprobado; commits `feat(004): T0xx …` |
+| P2 Test primero | ✅ | Fase Tests (T010–T025) antes de Implementación; cada implementación `depende:` de su test |
+| P3 Dependencias verificadas | ✅ | Ninguna tarea añade dependencias |
+| P4 Secretos fuera | ✅ | Ninguna tarea maneja secretos; gitleaks en T062 y CI |
+| P5 ADR | ✅ | Sin decisiones de arquitectura nuevas; T090 actualiza el documento |
+| P6 Entrega con aprobación | ✅ | T096 exige aprobación; T095 prueba la actualización desde 0.3.0 |
+| P7 Respaldo antes de cambiar la base | ✅ | T010 comprueba el respaldo `esquema-3` antes de T030 |
+| P8 Migraciones versionadas | ✅ | T002 y T010 antes de T030; solo expand |
+| P9 Autorización por canal | ✅ | T013 y T019 antes de T033 y T039; T024 antes de T055 |
+| P10 Entrada validada, SQL parametrizado | ✅ | T018 antes de T039; lint de SQL en cada tarea |
+| P11 Electron endurecido | ✅ | T025 fija la lista cerrada antes de T034 |
+| P12 Offline | ✅ | T025 amplía `offline.e2e.ts` antes de T055 |
+| P13 Centavos | ✅ | T016 comprueba el costo exacto; lint de `toFixed` y `parseFloat` vigente |
+| P14 Existencias por movimientos | ✅ | T010 comprueba los triggers y que ningún código escriba la existencia, antes de T030 y T038 |
+| P15 Auditoría | ✅ | T015 y T016 exigen el evento en la misma transacción, antes de T036 y T038 |
+| P16 Logs sin datos sensibles | ✅ | T020 antes de T038 |
+| P17 Sin datos de tarjeta | ➖ | Sin cobros |
+| P18 Costo cero | ✅ | Sin servicios ni licencias |
+| P19 Vulnerabilidades y amenazas | ✅ | Cada TM# con control y test (Cobertura); SAST y SCA en T062 |
+| P20 Contrato renderer ↔ main | ✅ | T032–T034 crean el contrato antes de canales y pantallas |
+| P21 Accesibilidad y teclado | ✅ | T022 y T023 (sin ratón, con axe) antes de las pantallas |
+| P22 Solo tokens | ✅ | T001 va primero; stylelint en cada tarea de UI; `evaluate.mjs` en T051, T057 y T059 |
+
+## Preparación
+- [ ] T001 Incorporar los «Cambios a incorporar al sistema» de `design.md`: `--col-stock`, `--col-years` a 11rem, la regla de rangos y los componentes «Renglón de pieza», «Existencia», «Cuenta del movimiento» y «Renglón de movimiento» — `docs/design/system.md`, `docs/design/system.html`, `src/renderer/styles/tokens.css` — hecho cuando: la vista muestra los componentes, `design-tokens.test.ts` pasa y falla al cambiar uno de los valores nuevos (comprobado rompiendo), `pnpm lint` limpio
+- [ ] T002 [P] Crear la base de referencia de v0.3.0 (esquema 3) con perfiles, productos activos e inactivos, compatibilidades y eventos ficticios, generada con las migraciones 0001 a 0003 — `test/fixtures/schema-3.sqlite` — hecho cuando: se abre, `schema_migrations` tiene las versiones 1, 2 y 3 con sus checksums actuales y no contiene datos reales
+
+## Tests (antes de implementar)
+- [ ] T010 [P] Test de la migración 0004: sobre base vacía y `schema-1`, `schema-2` y `schema-3`; conserva perfiles, catálogo y bitácora; respaldo `esquema-3`; productos anteriores por pieza, sin mínimo y sin contar; cada trigger de la tabla del plan, con `INSERT OR REPLACE` por `id` y por `seq`; `CHECK` de rangos y de suma; ningún archivo de `src/` escribe `stock_milli` — `src/main/db/migrations.test.ts` — hecho cuando: falla porque `0004-existencias.sql` no existe — cubre: CA2, CA6, CA7, TM3 — depende: T002
+- [ ] T011 [P] Test de las cantidades: texto a milésimas y de vuelta, comas de miles, «2,5» rechazado, tres y cuatro decimales, «2.0» y «2.5» por pieza, negativos, cero, 99,999 y más; textos con singular y sin ceros sobrantes, con signo y precio por unidad — `src/shared/domain/quantity.test.ts`, `src/shared/domain/quantity.ts` (esqueleto) — hecho cuando: falla en sus aserciones — cubre: CA1, CA6
+- [ ] T012 [P] Test de las reglas del movimiento: la cuenta y los errores por campo de entrada, conteo, merma, uso y otro; conteo igual y desde «Sin contar»; salida mayor que la existencia; existencia final sobre 99,999; nota obligatoria en «Otro» y de 201 caracteres; costo inválido — `src/shared/domain/stock-rules.test.ts`, `src/shared/domain/stock-rules.ts` (esqueleto) — hecho cuando: falla en sus aserciones — cubre: CA3, CA5, CA6, CA12
+- [ ] T013 [P] Test de la matriz: los 2 canales nuevos con quién puede llamarlos y `stock.manage` por rol — `src/main/ipc/access.test.ts`, `src/shared/access/policy.test.ts` — hecho cuando: falla porque los canales y el permiso no existen — cubre: CA11, TM1
+- [ ] T014 Test de las consultas del catálogo: unidad, existencia, mínimo y último movimiento de cada pieza y en la ficha; «por surtir» con agotado, igual y menor que el mínimo, sin mínimo y sin contar, combinado con texto, moto y categoría; `lowTotal` — `src/main/catalog/catalog-queries.test.ts`, `src/main/catalog/test-support.ts` — hecho cuando: falla porque los datos no existen y los casos anteriores no pierden aserciones — cubre: CA1, CA9
+- [ ] T015 Test del servicio de productos: guarda unidad y mínimo; mínimo inválido para su unidad con error en su campo; unidad fija con movimientos, también sin pasar por la pantalla; eventos con `unit` y `minimum`; editar no toca la existencia — `src/main/catalog/products-service.test.ts` — hecho cuando: falla en sus aserciones — cubre: CA2, CA13, TM5 — depende: T014
+- [ ] T016 Test del servicio de existencias: los cinco tipos; costo que actualiza el producto, igual, vacío y mayor que el precio (`confirm`); producto inactivo y conservación al reactivar; mismo `id` dos veces y con otro producto; reglas repetidas en el main; movimiento y eventos con el actor de la sesión y el `detail` del plan; si falla el evento no hay movimiento, existencia ni costo; 500 movimientos variados con suma = existencia — `src/main/stock/stock-service.test.ts`, `src/main/stock/stock-service.ts` (esqueleto) — hecho cuando: falla por «sin implementar» — cubre: CA3, CA4, CA5, CA6, CA7, CA8, CA10, CA13, TM4, TM5, TM7 — depende: T014
+- [ ] T017 [P] Test del historial: orden por `seq` aunque la fecha retroceda, 50 por página, `next`, sin movimientos, solo los del producto y con todos sus datos — `src/main/stock/stock-queries.test.ts`, `src/main/stock/stock-queries.ts` (esqueleto) — hecho cuando: falla por «sin implementar» — cubre: CA8, TM8 — depende: T014
+- [ ] T018 [P] Test de los canales de existencias: tipos, longitudes, argumentos de más, costo en un ajuste y tipo desconocido → `INVALID_INPUT`; entre su límite y el tope → `invalid` con su campo; comillas, SQL y marcado en la nota se guardan literales — `src/main/ipc/channels/stock-channels.test.ts` — hecho cuando: falla porque los canales no existen — cubre: CA6, CA12, TM5, TM6, TM8
+- [ ] T019 [P] Test de los canales del catálogo: `low`, unidad y mínimo; `lastMovement` llega al administrador y es `null` para el empleado en `catalog:search` y `catalog:get` — `src/main/ipc/channels/catalog-channels.test.ts` — hecho cuando: falla en sus aserciones — cubre: CA2, CA11, TM2 — depende: T014
+- [ ] T020 [P] Test de privacidad: una entrada y un ajuste con cantidad, costo y nota marcados no los dejan en el log — `src/main/privacy.test.ts` — hecho cuando: falla porque los canales no existen — cubre: CA13, TM9
+- [ ] T021 [P] Test de los textos de la bitácora: entrada y cada motivo de ajuste con cantidad, antes → después, «sin contar», costo y nota; unidad y mínimo en alta y edición; los eventos anteriores sin esos datos se leen igual — `src/renderer/audit/audit-text.test.ts` — hecho cuando: falla en sus aserciones — cubre: CA13
+- [ ] T022 [P] Test e2e de existencias sin ratón y con axe: los cuatro estados del renglón; `F6` combinado con filtros, vacío y para el empleado; entrada desde catálogo y desde ficha con regreso al mismo lugar; costo que se actualiza y aviso; cada ajuste con la cuenta previa; errores junto a su campo sin perder lo escrito; nota con marcado; doble `Ctrl+G`; salir con cambios; historial y «Ver más»; desactivar con existencia, inactivo sin acciones y reactivar; eventos en la bitácora — `e2e/stock.e2e.ts` — hecho cuando: falla porque las pantallas no existen — cubre: CA1, CA3, CA4, CA5, CA6, CA7, CA8, CA9, CA10, CA12, CA13, TM6, TM7
+- [ ] T023 [P] Test e2e del alta con unidad y mínimo: pieza propuesta, mínimo con fracción según la unidad, duplicar copia ambos y no la existencia, unidad fija con su motivo al editar una pieza con movimientos — `e2e/product-form.e2e.ts` — hecho cuando: los casos nuevos fallan y los anteriores no cambian — cubre: CA2
+- [ ] T024 [P] Test e2e de acceso: el empleado ve existencias y «Por surtir», no tiene en el DOM entrada, ajuste, historial ni último movimiento; `F7` y `F8` no hacen nada; los dos canales llamados desde la consola se rechazan y quedan en la bitácora — `e2e/access.e2e.ts` — hecho cuando: los casos nuevos fallan — cubre: CA11, TM1
+- [ ] T025 [P] Ampliar los tests de lista cerrada y sin red: funciones del puente, canales registrados y un movimiento en el recorrido — `e2e/security.e2e.ts`, `src/main/ipc/registry.test.ts`, `e2e/offline.e2e.ts` — hecho cuando: fallan solo por lo que aún no existe — cubre: CA3, CA11, TM1
+
+## Implementación
+
+### Datos y dominio
+- [ ] T030 Crear la migración `0004` según el plan — `migrations/0004-existencias.sql`, `src/main/db/migrator.test.ts` — hecho cuando: T010 pasa, `migrator.test.ts` espera el esquema 4 sin perder aserciones, `0001` a `0003` no cambian y quitar cada trigger hace fallar T010 (comprobado rompiendo) — cubre: CA2, CA6, CA7, TM3 — depende: T010
+- [ ] T031 [P] Implementar las cantidades con enteros — `src/shared/domain/quantity.ts` — hecho cuando: T011 pasa — cubre: CA1, CA6 — depende: T011
+- [ ] T032 Añadir unidad y mínimo a la captura del producto y existencia, `low`, `lowTotal`, `lastMovement` y los campos de bitácora al contrato del catálogo — `src/shared/domain/catalog-rules.ts`, `src/shared/schemas/catalog.ts` — hecho cuando: los tipos cubren los contratos del plan y las reglas validan el mínimo con su unidad — cubre: CA1, CA2, CA9, CA13 — depende: T015, T019, T031
+- [ ] T033 Implementar las reglas del movimiento, sus esquemas zod con topes, los tipos del `detail` y el permiso `stock.manage` — `src/shared/domain/stock-rules.ts`, `src/shared/schemas/stock.ts`, `src/shared/access/policy.ts` — hecho cuando: T012 y `policy.test.ts` pasan — cubre: CA3, CA5, CA6, CA11, CA12, TM1, TM5, TM8 — depende: T012, T013, T031
+- [ ] T034 Ampliar la lista cerrada con los 2 canales y sus funciones — `src/shared/ipc/channels.ts`, `src/preload/index.ts` — hecho cuando: el preload implementa toda la `Api` sin errores de tipos propios — cubre: CA11, TM1 — depende: T025, T032, T033
+- [ ] T041 Completar con los campos nuevos quienes usan el contrato: valores iniciales de la captura, datos de los e2e y vista de diseño — `src/renderer/catalog/product-form.tsx`, `e2e/helpers/catalog-data.ts`, `src/renderer/design-preview/main.tsx` — hecho cuando: editar un producto conserva su unidad y su mínimo aunque aún no se vean, y no quedan errores de tipos en estos archivos — cubre: CA2 — depende: T034
+- [ ] T035 Implementar existencia, «por surtir» y último movimiento en las consultas del catálogo — `src/main/catalog/catalog-queries.ts` — hecho cuando: T014 pasa — cubre: CA1, CA9 — depende: T014, T030, T032
+- [ ] T036 Guardar unidad y mínimo, y rechazar el cambio de unidad con movimientos — `src/main/catalog/products-service.ts` — hecho cuando: T015 pasa — cubre: CA2, CA13, TM5 — depende: T015, T035
+- [ ] T037 Implementar el historial paginado por `seq` — `src/main/stock/stock-queries.ts` — hecho cuando: T017 pasa — cubre: CA8, TM8 — depende: T017, T030, T033
+- [ ] T038 Implementar el servicio de existencias en una transacción, con el contexto común ampliado a las acciones `stock.*` — `src/main/stock/stock-service.ts`, `src/main/catalog/catalog-context.ts` — hecho cuando: T016 pasa — cubre: CA3, CA4, CA5, CA6, CA7, CA8, CA10, CA12, CA13, TM4, TM5, TM6, TM7, TM9 — depende: T016, T033, T035
+- [ ] T039 Crear los canales de existencias, entregar el último movimiento solo a quien puede verlo y cablearlos — `src/main/ipc/channels/stock.ts`, `src/main/ipc/channels/catalog.ts`, `src/main/bootstrap.ts` — hecho cuando: T013, T018, T019, T020 y T025 (lista cerrada) pasan y `pnpm typecheck` queda limpio — cubre: CA11, CA12, TM1, TM2, TM6, TM8, TM9 — depende: T013, T018, T019, T020, T034, T036, T037, T038, T041
+- [ ] T040 Medir con 5,000 productos y 100,000 movimientos la búsqueda, «Por surtir» y el historial: p95 < 100 ms en la PC de desarrollo (en CI, 300 ms) — `src/main/catalog/catalog-performance.test.ts`, `e2e/helpers/catalog-data.ts` — hecho cuando: pasa dos veces, tarda menos de 20 s, el volumen del e2e incluye los movimientos y el resultado se anota aquí — cubre: CA8, CA9, TM8 — depende: T037, T039
+
+### Pantallas
+- [ ] T050 Crear la existencia con sus cuatro textos y ponerla en el renglón de pieza, con el detalle en una línea, los años sin partir y las acciones en dos grupos — `src/renderer/stock/stock-amount.tsx`, `src/renderer/catalog/piece-row.tsx`, `src/renderer/styles/base.css` — hecho cuando: siguen `design.md`, el renglón se anuncia «Hay 12 piezas» y `pnpm lint` y `pnpm typecheck` quedan limpios — cubre: CA1, CA9 — depende: T001, T039
+- [ ] T051 Añadir «Ver por surtir» `F6` al catálogo, con su título, total y vacío, y medir la pantalla — `src/renderer/catalog/catalog-screen.tsx`, `src/renderer/design-preview/main.tsx`, `src/renderer/styles/base.css` — hecho cuando: los casos de estados y `F6` de T022 pasan y `evaluate.mjs` pasa con `design/criterios.json` · verificación manual: Catálogo a 1366 y 1920 px contra `candidatos/c2-catalogo.html` — cubre: CA1, CA9 — depende: T022, T050
+- [ ] T052 Añadir «Se cuenta por» y «Mínimo (opcional)» a la captura del producto, con la unidad fija y su motivo cuando ya hay movimientos — `src/renderer/catalog/product-form.tsx`, `src/renderer/styles/base.css` — hecho cuando: T023 pasa — cubre: CA2 — depende: T023, T051
+- [ ] T053 Crear el historial, con «Ver más», vacío y lectura «había 3, quedó 2» — `src/renderer/stock/movement-history.tsx`, `src/renderer/styles/base.css` — hecho cuando: persona, costo y nota se cortan entre datos completos, las cifras van en la letra de datos y `pnpm lint` y `pnpm typecheck` quedan limpios — cubre: CA8 — depende: T052
+- [ ] T054 Crear la captura de un movimiento: «Qué pasó», cantidad, costo, nota, cuenta y movimientos anteriores, con sus errores y avisos y la guarda de salida — `src/renderer/stock/movement-screen.tsx`, `src/renderer/styles/base.css` — hecho cuando: sigue `design.md` y las correcciones 1 a 3 del acta; `pnpm lint` y `pnpm typecheck` limpios — cubre: CA3, CA4, CA5, CA6, CA12, TM6 — depende: T053
+- [ ] T055 Abrir la captura desde el catálogo con `F7` y `F8`, y volver a la misma pieza con su aviso — `src/renderer/catalog/catalog-screen.tsx` — hecho cuando: los casos de captura desde el catálogo de T022, T024 y T025 pasan — cubre: CA3, CA5, CA7, CA11, TM1, TM7 — depende: T024, T025, T054
+- [ ] T056 Mostrar en la ficha la existencia, `F7`, `F8` y el historial, y decir cuánto queda al desactivar — `src/renderer/catalog/product-sheet.tsx`, `src/renderer/catalog/catalog-screen.tsx`, `src/renderer/styles/base.css` — hecho cuando: T022 pasa salvo los textos de la bitácora — cubre: CA1, CA8, CA10 — depende: T055
+- [ ] T057 Añadir la vista de diseño de la captura y medirla — `src/renderer/design-preview/main.tsx`, `src/renderer/styles/base.css` — hecho cuando: `evaluate.mjs` pasa con `design/criterios-movimiento.json` y las cifras usan la letra de datos (letra calculada) · verificación manual: Captura a 1366 y 1920 px, entrada y ajuste, contra `candidatos/c2-movimiento.html` y las correcciones 1 a 3 del acta — cubre: CA3, CA4, CA5 — depende: T056
+- [ ] T058 [P] Mostrar los eventos nuevos en la bitácora con textos comprensibles — `src/renderer/audit/audit-text.ts` — hecho cuando: T021 y T022 pasan completos, con eventos reales — cubre: CA13 — depende: T021, T056
+- [ ] T059 Medir la ficha con historial y el alta con unidad y mínimo — `src/renderer/design-preview/main.tsx`, `src/renderer/styles/base.css` — hecho cuando: `evaluate.mjs` pasa con `criterios-gestion.json` (ficha) y `criterios-alta.json` (alta) de la 003 · verificación manual: Ficha y Alta a 1366 y 1920 px contra `design.md` → Pantallas — cubre: CA1, CA2, CA8 — depende: T057
+
+## Integración y documentación
+- [ ] T060 Actualizar `docs/security.md` (existencias en la clasificación; RS3.a y RS3.b siguen mitigadas con los canales nuevos) y `docs/roadmap.md` (pendiente: `INSERT OR REPLACE` se salta el borrado protegido de la bitácora y los productos) — `docs/security.md`, `docs/roadmap.md` — hecho cuando: los estados cambian por corrección y `python .ai/bin/aidd.py validate` no añade errores — depende: T059
+- [ ] T061 Correr la suite completa: tests, lint y tipos a la vez, los e2e dos veces y los de la app empaquetada sobre un build actual con otro nombre de instalador, sin ejecutarlo — `e2e/packaged.e2e.ts` — hecho cuando: todo en verde, ninguno omitido y el instalador 0.3.0 sigue intacto — cubre: CA11 — depende: T058, T059
+- [ ] T062 Correr gitleaks, semgrep y SCA sobre lo tocado — `.ai/inspect/004-seguridad.md` — hecho cuando: sin hallazgos nuevos ni vulnerabilidades altas; lo que no esté instalado en local se anota y queda para el CI — depende: T058, T059
+- [ ] T090 Actualizar `docs/architecture.md` según «Impacto en arquitectura» del plan — depende: T059
+- [ ] T091 Actualizar `docs/deployment.md` (rollback de 0.4.0 a 0.3.0) y `docs/observability.md` (eventos nuevos y aviso de existencia baja en uso) — depende: T059
+- [ ] T092 Marcar spec como `implemented`
+
+## Despliegue (lo ejecuta `/release`)
+- [ ] T095 Desplegar a staging y verificar criterios de aceptación — la PC de prueba con Windows
+  - Instalar sobre v0.3.0 con perfiles, productos y bitácora: se conservan, existe el respaldo `esquema-3` y las piezas dicen «Sin contar».
+  - Contar una pieza, registrar una entrada con otro costo y ver los tres eventos en «Bitácora».
+- [ ] T096 Aprobación humana para producción
+- [ ] T097 Desplegar a producción y vigilar métricas del plan (Rollout)
+- [ ] T098 Marcar spec como `released`
+
+## Cobertura
+| Criterio | Tarea(s) de test | Tarea(s) de implementación |
+|---|---|---|
+| CA1 | T011, T014, T022 | T031, T032, T035, T050, T051, T056, T059 |
+| CA2 | T010, T015, T019, T023 | T030, T032, T041, T036, T052, T059 |
+| CA3 | T012, T016, T022, T025 | T033, T038, T054, T055, T057 |
+| CA4 | T016, T022 | T038, T054, T057 |
+| CA5 | T012, T016, T022 | T033, T038, T054, T055, T057 |
+| CA6 | T010, T011, T012, T016, T018, T022 | T030, T031, T033, T038, T054 |
+| CA7 | T010, T016, T022 | T030, T038, T055 |
+| CA8 | T016, T017, T022, T040 | T037, T038, T053, T056, T059 |
+| CA9 | T014, T022, T040 | T032, T035, T050, T051 |
+| CA10 | T016, T022 | T038, T056 |
+| CA11 | T013, T019, T024, T025, T061 | T033, T034, T039, T055 |
+| CA12 | T012, T018, T022 | T033, T038, T039, T054 |
+| CA13 | T015, T016, T020, T021, T022 | T032, T036, T038, T058 |
+
+| Amenaza (TM#) | Tarea(s) de control | Tarea(s) de test |
+|---|---|---|
+| TM1 | T033, T034, T039, T055 | T013, T024, T025 |
+| TM2 | T039 | T019 |
+| TM3 | T030 | T010 |
+| TM4 | T038 | T016 |
+| TM5 | T033, T036, T038 | T015, T016, T018 |
+| TM6 | T038, T039, T054 | T018, T022 |
+| TM7 | T038, T055 | T016, T022 |
+| TM8 | T033, T037, T039 | T017, T018, T040 |
+| TM9 | T038, T039 | T020 |
+
+| Cambio del plan (módulo) | Tarea(s) |
+|---|---|
+| docs/design/system.md, docs/design/system.html, src/renderer/styles/tokens.css | T001 |
+| migrations/0004-existencias.sql, test/fixtures/schema-3.sqlite | T002, T010, T030 |
+| src/shared/domain/quantity.ts | T011, T031 |
+| src/shared/domain/stock-rules.ts | T012, T033 |
+| src/shared/domain/catalog-rules.ts | T015, T032 |
+| src/main/stock/stock-service.ts, src/main/stock/stock-queries.ts | T016, T017, T037, T038 |
+| src/main/catalog/catalog-context.ts | T038 |
+| src/main/catalog/catalog-queries.ts | T014, T035, T040 |
+| src/main/catalog/products-service.ts | T015, T036 |
+| src/shared/access/policy.ts, src/shared/ipc/channels.ts, src/shared/schemas/catalog.ts, src/shared/schemas/stock.ts, src/preload/index.ts | T013, T025, T032, T033, T034 |
+| src/main/ipc/channels/stock.ts, src/main/ipc/channels/catalog.ts, src/main/bootstrap.ts | T018, T019, T020, T039 |
+| src/renderer/stock/ | T050, T053, T054 |
+| src/renderer/catalog/ | T041, T050, T051, T052, T055, T056 |
+| src/renderer/audit/audit-text.ts | T021, T058 |
+| src/renderer/styles/base.css, src/renderer/design-preview/main.tsx | T041, T050, T051, T052, T053, T054, T056, T057, T059 |
+| src/main/catalog/test-support.ts, e2e/ (nuevos y existentes) | T014, T022, T023, T024, T025, T040, T041, T061 |
+| docs/architecture.md, docs/security.md, docs/observability.md, docs/deployment.md, docs/roadmap.md | T060, T090, T091 |
+
+| Requisito no funcional | Tarea(s) de test o verificación manual (T095) |
+|---|---|
+| Resultados en < 300 ms (p95) con 5,000 productos y 100,000 movimientos | T040, T061 |
+| WCAG 2.2 AA y teclado completo | T022, T023 |
+| Sin red | T025 |
+| Costos exactos al centavo | T016 |
+| Actualizar desde v0.3.0 conserva perfiles, catálogo y bitácora | T010 · T095 |
