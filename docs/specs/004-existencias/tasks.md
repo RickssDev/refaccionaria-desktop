@@ -2,6 +2,7 @@
 spec: 004-existencias
 plan: plan.md
 status: approved
+impl_base: 67dc74b
 ---
 
 # Tareas · 004 Existencias
@@ -49,10 +50,12 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
 | P22 Solo tokens | ✅ | T001 va primero; stylelint en cada tarea de UI; `evaluate.mjs` en T051, T057 y T059 |
 
 ## Preparación
-- [ ] T001 Incorporar los «Cambios a incorporar al sistema» de `design.md`: `--col-stock`, `--col-years` a 11rem, la regla de rangos y los componentes «Renglón de pieza», «Existencia», «Cuenta del movimiento» y «Renglón de movimiento» — `docs/design/system.md`, `docs/design/system.html`, `src/renderer/styles/tokens.css` — hecho cuando: la vista muestra los componentes, `design-tokens.test.ts` pasa y falla al cambiar uno de los valores nuevos (comprobado rompiendo), `pnpm lint` limpio
-- [ ] T002 [P] Crear la base de referencia de v0.3.0 (esquema 3) con perfiles, productos activos e inactivos, compatibilidades y eventos ficticios, generada con las migraciones 0001 a 0003 — `test/fixtures/schema-3.sqlite` — hecho cuando: se abre, `schema_migrations` tiene las versiones 1, 2 y 3 con sus checksums actuales y no contiene datos reales
-- [ ] T003 [P] Impedir que los e2e empaquetados abran la carpeta real de datos: el caso «ELECTRON_RUN_AS_NODE» usa una temporal y lo comprueba — `e2e/packaged.e2e.ts` — hecho cuando: el caso exige que la app haya escrito en su carpeta temporal, `%APPDATA%/Refaccionaria` queda idéntica (archivos, fechas y esquema) tras correrlo, y se revisó que ningún otro caso del archivo la use
-  - nota: A3. Hasta cerrarla no se corre la suite empaquetada
+- [x] T001 Incorporar los «Cambios a incorporar al sistema» de `design.md`: `--col-stock`, `--col-years` a 11rem, la regla de rangos y los componentes «Renglón de pieza», «Existencia», «Cuenta del movimiento» y «Renglón de movimiento» — `docs/design/system.md`, `docs/design/system.html`, `src/renderer/styles/tokens.css` — hecho cuando: la vista muestra los componentes, `design-tokens.test.ts` pasa y falla al cambiar uno de los valores nuevos (comprobado rompiendo), `pnpm lint` limpio
+  - nota: comprobado rompiendo --col-stock en tokens.css (9rem) → 1 fallo; restaurado
+- [x] T002 [P] Crear la base de referencia de v0.3.0 (esquema 3) con perfiles, productos activos e inactivos, compatibilidades y eventos ficticios, generada con las migraciones 0001 a 0003 — `test/fixtures/schema-3.sqlite` — hecho cuando: se abre, `schema_migrations` tiene las versiones 1, 2 y 3 con sus checksums actuales y no contiene datos reales
+  - nota: generada con node:sqlite desde schema-2 y la 0003 (idéntica a v0.3.0): 2 perfiles, 3 productos (uno inactivo), 1 moto y 5 eventos ficticios
+- [x] T003 [P] Impedir que los e2e empaquetados abran la carpeta real de datos: el caso «ELECTRON_RUN_AS_NODE» usa una temporal y lo comprueba — `e2e/packaged.e2e.ts` — hecho cuando: el caso exige que la app haya escrito en su carpeta temporal, `%APPDATA%/Refaccionaria` queda idéntica (archivos, fechas y esquema) tras correrlo, y se revisó que ningún otro caso del archivo la use
+  - nota: A3 y A15 — la carpeta real se comparó por lista, tamaño, fecha y hash, sin abrir la base: 75 archivos idénticos tras correr el caso dos veces. Es el único caso del archivo sin carpeta propia
 
 ## Tests (antes de implementar)
 - [ ] T010 [P] Test de la migración 0004: sobre base vacía y `schema-1`, `schema-2` y `schema-3`; conserva perfiles, catálogo y bitácora; respaldo `esquema-3`; productos anteriores por pieza, sin mínimo y sin contar; cada trigger de la tabla del plan, con `INSERT OR REPLACE` de movimientos por `id` y por `seq`, y de productos con movimientos por `id` y por código, y `UPDATE OR REPLACE` de su `id` y su código; un `seq` −1 se rechaza y no bloquea el siguiente; `CHECK` de rangos y de suma — `src/main/db/migrations.test.ts` — hecho cuando: falla porque `0004-existencias.sql` no existe — cubre: CA2, CA6, CA7, TM3 — depende: T002

@@ -180,7 +180,7 @@
     --touch-min: 44px;
     --sheet-max: 56rem;
     --field-search: 52px;
-    --col-code: 4rem; --col-size: 9rem; --col-years: 13rem; --col-shelf: 5rem; --col-price: 7rem;
+    --col-code: 4rem; --col-size: 9rem; --col-years: 11rem; --col-shelf: 5rem; --col-stock: 8rem; --col-price: 7rem;
     --filter-vehicle: 20rem; --filter-category: 13rem;
 
     --duration-fast: 150ms; --duration-base: 250ms;
@@ -287,13 +287,28 @@
   .opt .c-find label { display: flex; justify-content: space-between; gap: var(--space-2); }
   .opt .c-find input, .opt .c-find select { min-height: var(--field-search); border-color: var(--color-text); }
   .opt .c-find .c-field:first-child input { border-width: 2px; font-size: var(--text-h2); }
-  .opt .c-piece-cols, .opt .c-piece-line { display: grid; grid-template-columns: var(--col-code) minmax(0, 1fr) var(--col-size) var(--col-years) var(--col-shelf) var(--col-price); gap: var(--space-4); padding: var(--space-2) var(--space-3); align-items: baseline; }
+  .opt .c-piece-cols, .opt .c-piece-line { display: grid; grid-template-columns: var(--col-code) minmax(0, 1fr) var(--col-size) var(--col-years) var(--col-shelf) var(--col-stock) var(--col-price); gap: var(--space-4); padding: var(--space-2) var(--space-3); align-items: baseline; }
   .opt .c-piece-cols { color: var(--color-text-muted); font-size: var(--text-small); font-weight: 700; border-bottom: var(--border-width) solid var(--color-rule); }
-  .opt .c-piece-cols > :last-child, .opt .c-piece-line > :last-child { text-align: right; }
+  .opt .c-piece-cols > :nth-last-child(-n+2), .opt .c-piece-line > :nth-last-child(-n+2) { text-align: right; }
   .opt .c-piece { border-bottom: var(--border-width) solid var(--color-rule); background: var(--color-surface); }
   .opt .c-piece small { display: block; color: var(--color-text-muted); font-size: var(--text-small); }
   .opt .c-piece[aria-current] { box-shadow: inset 3px 0 0 var(--color-primary); }
-  .opt .c-piece-body { display: flex; justify-content: space-between; align-items: end; gap: var(--space-4); padding: 0 var(--space-3) var(--space-3) calc(var(--col-code) + var(--space-4) + var(--space-3)); }
+  .opt .c-nb { white-space: nowrap; }
+  .opt .c-stock strong { font-family: var(--font-mono); font-size: var(--text-h2); line-height: 1; }
+  .opt .c-stock-low { display: block; color: var(--color-warning); font-size: var(--text-small); font-weight: 700; }
+  .opt .c-stock--out { color: var(--color-danger); font-weight: 700; }
+  .opt .c-stock--none { color: var(--color-text-muted); }
+  .opt .c-acts { display: flex; justify-content: space-between; gap: var(--space-5); }
+  .opt .c-btn.c-btn--stock { border-color: var(--color-text); background: var(--color-surface); }
+  .opt .c-count { margin: 0; border-top: var(--border-width) solid var(--color-text); }
+  .opt .c-count div { display: flex; justify-content: space-between; gap: var(--space-4); padding: var(--space-2) var(--space-3); border-bottom: var(--border-width) solid var(--color-rule); }
+  .opt .c-count div:last-child { border-top: 3px double var(--color-text); border-bottom: 0; font-size: var(--text-h2); font-weight: 700; }
+  .opt .c-count dd { margin: 0; }
+  .opt .c-moves { list-style: none; margin: 0; padding: 0; }
+  .opt .c-moves li { display: grid; grid-template-columns: var(--col-shelf) minmax(0, 1fr) var(--col-code) var(--col-stock); gap: var(--space-4); align-items: baseline; padding: var(--space-2) 0; border-bottom: var(--border-width) solid var(--color-rule); }
+  .opt .c-moves li > :nth-child(n+3) { text-align: right; }
+  .opt .c-moves small { display: block; color: var(--color-text-muted); font-size: var(--text-small); }
+  .opt .c-piece-body { display: flex; flex-direction: column; gap: var(--space-3); padding: 0 var(--space-3) var(--space-3) calc(var(--col-code) + var(--space-4) + var(--space-3)); }
   .opt .c-pick { list-style: none; margin: 0; padding: 0; max-width: var(--sheet-max); background: var(--color-surface); border: var(--border-width) solid var(--color-border); }
   .opt .c-pick > li { border-bottom: var(--border-width) solid var(--color-rule); padding: var(--space-3); }
   .opt .c-pick > li[aria-selected="true"] { box-shadow: inset 3px 0 0 var(--color-primary); }
@@ -509,18 +524,29 @@
           <p class="t-small" style="margin-top:var(--space-2)">Los estados se escriben; el color solo apoya.</p>
         </div>
         <div style="grid-column:1/-1;overflow-x:auto">
-          <span class="v-label">Franja de búsqueda y renglón de pieza: normal y elegido (spec 003) · precios de ejemplo</span>
+          <span class="v-label">Franja de búsqueda y renglón de pieza: normal, elegido, por litro o metro, agotado y sin contar (specs 003 y 004) · precios de ejemplo</span>
           <div style="min-width:66rem">
             <div class="c-find" role="search" aria-label="Catálogo (muestra)" style="margin-bottom:var(--space-4)">
               <div class="c-field"><label for="fb1"><span>Buscar por código, nº de parte, medida o nombre</span><kbd>F2</kbd></label><input id="fb1" type="search"></div>
               <div class="c-field"><label for="fb2"><span>Moto o cuatrimoto</span><kbd>F3</kbd></label><input id="fb2" value="Italika FT150 2020"></div>
               <div class="c-field"><label for="fb3"><span>Categoría</span><kbd>F4</kbd></label><select id="fb3"><option>Todas</option></select></div>
             </div>
-            <div class="c-piece-cols"><span>Código</span><span>Pieza</span><span>Medida</span><span>Años que le queda</span><span>Anaquel</span><span>Precio</span></div>
-            <div class="c-piece"><div class="c-piece-line"><span class="mono">0003</span><span><strong>Balatas delanteras</strong><small><span class="mono">BD-FT150</span> · Balatas</small></span><span class="mono">—</span><span class="mono">2019–2024</span><span class="mono">A-2</span><strong class="mono">$185.00</strong></div></div>
-            <div class="c-piece" aria-current="true"><div class="c-piece-line"><span class="mono">0004</span><span><strong>Balatas traseras</strong><small><span class="mono">BT-FT150</span> · Balatas</small></span><span class="mono">110 mm</span><span class="mono">2019–2024</span><span class="mono">A-2</span><strong class="mono">$160.00</strong></div>
-              <div class="c-piece-body"><span class="t-small">También: Italika FT125 2015 en adelante<br>Costo <span class="mono">$90.00</span></span><span class="c-row"><button class="c-btn c-btn--row" type="button">Ver ficha <kbd>Enter</kbd></button><button class="c-btn c-btn--row" type="button">Editar <kbd>Alt+E</kbd></button></span></div></div>
+            <div class="c-piece-cols"><span>Código</span><span>Pieza</span><span>Medida</span><span>Años que le queda</span><span>Anaquel</span><span>Hay</span><span>Precio</span></div>
+            <div class="c-piece"><div class="c-piece-line"><span class="mono">0003</span><span><strong>Balatas delanteras</strong><small><span class="mono">BD-FT150</span> · Balatas</small></span><span class="mono">—</span><span class="mono c-nb">2019–2024</span><span class="mono">A-2</span><span class="c-stock"><strong>12</strong> <span class="t-small">piezas</span></span><strong class="mono">$185.00</strong></div></div>
+            <div class="c-piece" aria-current="true"><div class="c-piece-line"><span class="mono">0004</span><span><strong>Balatas traseras</strong><small><span class="mono">BT-FT150</span> · Balatas</small></span><span class="mono">110 mm</span><span class="mono c-nb">2019–2024</span><span class="mono">A-2</span><span class="c-stock"><strong>2</strong> <span class="t-small">piezas</span><span class="c-stock-low">Por surtir</span></span><strong class="mono">$160.00</strong></div>
+              <div class="c-piece-body"><span class="t-small">También: Italika FT125 2015 en adelante · Mínimo <span class="mono">4</span> piezas · Costo <span class="mono">$90.00</span></span><span class="c-acts"><span class="c-row"><button class="c-btn c-btn--row c-btn--stock" type="button">Entrada <kbd>F7</kbd></button><button class="c-btn c-btn--row c-btn--stock" type="button">Ajuste <kbd>F8</kbd></button></span><span class="c-row"><button class="c-btn c-btn--row" type="button">Ver ficha <kbd>Enter</kbd></button><button class="c-btn c-btn--row" type="button">Editar <kbd>Alt+E</kbd></button></span></span></div></div>
+            <div class="c-piece"><div class="c-piece-line"><span class="mono">0030</span><span><strong>Manguera de gasolina</strong><small>Piezas de motor</small></span><span class="mono">1/4&quot;</span><span class="t-small">Universal</span><span class="mono">D-1</span><span class="c-stock"><strong>7.25</strong> <span class="t-small">metros</span></span><strong class="mono">$38.00<small>por metro</small></strong></div></div>
+            <div class="c-piece"><div class="c-piece-line"><span class="mono">0031</span><span><strong>Balero de rueda</strong><small>Baleros</small></span><span class="mono">20×47×14</span><span class="t-small">Universal</span><span class="mono">B-4</span><span class="c-stock c-stock--out">Agotado</span><strong class="mono">$75.00</strong></div></div>
+            <div class="c-piece"><div class="c-piece-line"><span class="mono">0015</span><span><strong>Cable de acelerador</strong><small>Piezas de motor</small></span><span class="mono">—</span><span class="mono c-nb">2015–2022</span><span class="mono">D-3</span><span class="c-stock c-stock--none">Sin contar</span><strong class="mono">$140.00</strong></div></div>
           </div>
+        </div>
+        <div>
+          <span class="v-label">Cuenta del movimiento (spec 004) · datos de ejemplo</span>
+          <dl class="c-count"><div><dt>Hay</dt><dd><span class="mono">2</span> piezas</dd></div><div><dt>Llegan</dt><dd><span class="mono">+6</span> piezas</dd></div><div><dt>Quedarán</dt><dd><span class="mono">8</span> piezas</dd></div></dl>
+        </div>
+        <div>
+          <span class="v-label">Renglón de movimiento (spec 004) · datos de ejemplo</span>
+          <ul class="c-moves"><li><span class="mono t-small">18 dic<br>17:40</span><span>Uso en el taller<small>Persona de ejemplo · «moto en rampa»</small></span><span class="mono">−1</span><span class="mono">3 → 2</span></li><li><span class="mono t-small">4 dic<br>12:20</span><span>Entrada<small>Persona de ejemplo · costo <span class="mono">$90.00</span></small></span><span class="mono">+3</span><span class="mono">0 → 3</span></li></ul>
         </div>
         <div>
           <span class="v-label">Estados de pantalla: vacío, cargando, error</span>

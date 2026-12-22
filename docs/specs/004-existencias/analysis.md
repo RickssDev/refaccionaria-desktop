@@ -1,47 +1,57 @@
 ---
-result: fail
-round: 1
-mode: full
+result: pass
+round: 2
+mode: delta
 constitution_version: 1.0.0
 date: 2026-12-22
 spec_sha: ecf5a0632121
-plan_sha: bc1ce480070d
-tasks_sha: deffe727b0a9
+plan_sha: dbe5b41332f2
+tasks_sha: e5ae9c47586f
 ---
 
 # Análisis · 004 Existencias
 
 ## Resumen
-Análisis completo de un revisor independiente; cada hallazgo se comprobó después en el código o con
-una base en memoria. Ningún principio se viola en el código previsto, pero la base aún admite una vía
-para perder la existencia, y tres tareas no podrían cerrarse como están escritas. Se corrige antes de
-implementar.
-Conteo: CRÍTICA 0 · ALTA 3 · MEDIA 6 · BAJA 5
+Los 14 hallazgos de la ronda 1 quedaron atendidos, comprobado por un revisor independiente. Hay dos
+hallazgos nuevos de severidad media que no cambian el diseño: se resuelven dentro de sus tareas.
+Conteo: CRÍTICA 0 · ALTA 0 · MEDIA 2 · BAJA 0
 
 ## Cobertura
 | Métrica | Valor |
 |---|---|
-| Criterios con tarea de test e implementación | 13 / 13 (CA7 con una cláusula sin cubrir: A1) |
-| Amenazas con control y test | 9 / 9 (TM3 parcial: A1) |
-| Principios de la constitución evaluados | 22 / 22 |
+| Criterios con tarea de test e implementación | 13 / 13 |
+| Amenazas con control y test | 9 / 9 |
+| Principios de la constitución evaluados | 22 / 22 (ronda 1; el delta no los cambia) |
+
+## Seguimiento de rondas anteriores
+| ID | Severidad | Estado | Evidencia |
+|---|---|---|---|
+| A1 | ALTA | resuelto | triggers de alta que reemplaza y de cambio de `id`; T010 |
+| A2 | ALTA | resuelto | T042, de la que depende T039 |
+| A3 | ALTA | resuelto con efecto nuevo (→ A15) | T003, de la que depende T061 |
+| A4 | MEDIA | resuelto | T042 |
+| A5 | MEDIA | resuelto | T014 crea los datos con SQL; T035 |
+| A6 | MEDIA | resuelto | plan → `lowTotal` y «Por surtir» con otros filtros; T014, T019, T022 |
+| A7 | MEDIA | resuelto | decisión del usuario; plan → entrada de una pieza sin contar; T016, T017, T022 |
+| A8 | MEDIA | resuelto | T043 |
+| A9 | MEDIA | resuelto | T026 con controles positivo y negativo |
+| A10 | BAJA | resuelto | T055 |
+| A11 | BAJA | resuelto | `CHECK (seq > 0)`; T010 |
+| A12 | BAJA | resuelto con efecto nuevo (→ A16) | plan → «Repetido»; T016 |
+| A13 | BAJA | resuelto | T025 |
+| A14 | BAJA | resuelto | plan → Decisiones |
 
 ## Hallazgos nuevos
 | ID | Categoría | Severidad | Ubicación | Hallazgo | Corrección |
 |---|---|---|---|---|---|
-| A1 | Seguridad, P14 | ALTA | plan → triggers; T010, T030 | `INSERT OR REPLACE` sobre un producto con movimientos borra su existencia; también `UPDATE OR REPLACE` de su `id` | `/plan --fix`, `/tasks --fix`: ninguna escritura en `products` deja la existencia distinta de la suma ni cambia la unidad con movimientos; test en `migrations.test.ts` |
-| A2 | Inconsistencia | ALTA | T032, T039, T041, T058 | `audit-text.ts` deja de compilar al ampliar `AuditedField` y no se toca hasta T058; T039 exige tipos limpios | `/tasks --fix`: todo archivo afectado por el contrato, en una tarea anterior a T039 |
-| A3 | Riesgo operativo | ALTA | T061; `e2e/packaged.e2e.ts` | Un e2e empaquetado abre y migraría la carpeta real de datos | `/plan --fix`, `/tasks --fix`: ningún e2e toca la carpeta real; se compara antes y después |
-| A4 | Inconsistencia | MEDIA | T020, T024 | Dos productos de prueba no llevan unidad ni mínimo | `/tasks --fix`: nombrarlos; los casos de la 003 siguen en verde |
-| A5 | Inconsistencia | MEDIA | T014, T035, T036, T038 | Dependencia circular en los datos de prueba | `/tasks --fix`: T014 en verde al cerrar T035 sin tocar el servicio |
-| A6 | Ambigüedad | MEDIA | plan → canales y pantallas | Sin definir: qué cuenta `lowTotal`, el título con moto y «Por surtir», y el filtro en inactivos | `/plan --fix` con tests |
-| A7 | Ambigüedad | MEDIA | plan → migración y observabilidad | El primer movimiento se lee «0» o «sin contar» según dónde; sin definir si se avisa de una entrada sobre algo nunca contado | Decisión del usuario; `/plan --fix`, `/tasks --fix` |
-| A8 | Cobertura (RNF) | MEDIA | T040; `e2e/catalog.e2e.ts` | Filtrar y «Por surtir» no se miden de la tecla al resultado | `/tasks --fix`: las tres operaciones medidas en el e2e |
-| A9 | P14 | MEDIA | plan → P14; T010 | La búsqueda literal de escrituras confunde lecturas y deja pasar otras | `/plan --fix`, `/tasks --fix`: con control positivo y negativo |
-| A10 | Inconsistencia | BAJA | T050 | Los botones del renglón viven en `catalog-screen.tsx`; la vista de diseño abre ficha y alta por posición | `/tasks --fix` |
-| A11 | Seguridad | BAJA | plan → triggers | Un `seq` de −1 bloquearía los movimientos siguientes | `/plan --fix`, `/tasks --fix` |
-| A12 | Ambigüedad | BAJA | plan → «Repetido» | El mismo `id` con otro contenido responde `ok` y pierde la corrección | `/plan --fix`, `/tasks --fix` |
-| A13 | Inconsistencia | BAJA | T025 | `registry.test.ts` no contiene la lista de canales | `/tasks --fix` |
-| A14 | Conflicto con otras specs | BAJA | spec CA9, CA13 | No declaran que amplían 003 CA3 y CA14 | nota en el plan: la spec aprobada no cambia |
+| A15 | Riesgo operativo | MEDIA | T003, T061 | Comparar el esquema de la carpeta real obliga a abrir su base, y abrirla crea archivos junto a ella | Comparar lista, tamaño, fecha y hash, sin abrir ningún archivo como base |
+| A16 | Ambigüedad | MEDIA | plan → «Repetido»; T022, T054 | No dice qué queda en pantalla tras `already-saved` ni si el siguiente «Guardar» puede registrar | No se registra un segundo movimiento sin que la persona vea antes el ya guardado; test de pantalla |
 
 ## Decisiones pendientes del usuario
-- A7: ¿qué pasa al registrar una entrada de una pieza que nunca se ha contado?
+Ninguna.
+
+## Aceptados
+Se resuelven en `/implement`: el usuario aprobó el 2026-12-22 empezar si no aparecía nada importante;
+estos dos se le informan al empezar.
+- **A15** → nota de T003, T061: comparar por lista, tamaño, fecha y hash, sin abrir la base real
+- **A16** → nota de T022, T054: tras `already-saved`, aviso, existencia y movimientos actualizados y captura vacía; registrar otro exige escribirlo de nuevo
