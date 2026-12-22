@@ -173,7 +173,8 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
   - Rollback de ensayo: 0.2.0 reinstalada y el respaldo copiado → entra el mismo administrador.
   - Desinstalación: borra solo `%LOCALAPPDATA%/Programs/Refaccionaria`; repos y datos intactos.
   - Método: la ventana instalada se manejó por UI Automation de Windows. Prueba **con red**; en el taller se prueba sin red (T097).
-- [ ] T096 Aprobación humana para producción
+- [x] T096 Aprobación humana para producción
+  - aprobado por RickssDev el 2026-12-22 14:37 para v0.3.0 («desplegar v0.3.0 a produccion»)
 - [ ] T097 Desplegar a producción y vigilar métricas del plan (Rollout)
 - [ ] T098 Marcar spec como `released`
 
