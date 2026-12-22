@@ -26,7 +26,7 @@ Catálogo: las piezas del taller, con sus precios y las motos y cuatrimotos a la
 
 ### Security
 - Un empleado puede consultar el catálogo, incluido el costo, pero no cambiarlo ni ver las piezas inactivas, ni siquiera saltándose la pantalla; cada intento queda registrado. (spec 003)
-- Se corrigió una vulnerabilidad alta en una herramienta que solo se usa para generar el instalador. (chore 2026-12-21-chore-plist)
+- Se corrigieron dos vulnerabilidades en herramientas que solo se usan para preparar el programa, no van instaladas con él. (chore 2026-12-21-chore-plist, chore 2026-12-22-chore-pnpm)
 
 ## [0.2.0] - 2026-12-16
 

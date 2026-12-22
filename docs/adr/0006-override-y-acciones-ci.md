@@ -25,6 +25,12 @@ acción del workflow no aparece aquí con la misma versión o el mismo SHA.
 | tar | 8.0.2 | 2026-11-28 | BlueOak-1.0.0 | Corrige los 19 avisos altos de tar 7.5.24 (escape de symlinks y DoS al extraer). Cierra EX1; el instalador se genera igual (T008) |
 | plist | 5.1.3 | 2026-12-08 | MIT | Corrige el aviso alto GHSA-rwwr-mcmf-whxp de plist 3.1.0 (recursión sin límite). Repositorio github.com/TooTallNate/plist.js, sin scripts de instalación. Solo se publica como módulo ES: Node 24 lo carga con `require`; el instalador de Windows se genera igual (ficha 2026-12-21-chore-plist) |
 
+**Gestor de paquetes** (`packageManager` de `package.json`; lo usan también las acciones del CI):
+
+| Paquete | Versión | Publicada | Licencia | Motivo |
+|---|---|---|---|---|
+| pnpm | 12.10.0 | 2026-10-06 | MIT | Corrige el aviso crítico GHSA-jg5c-8mvg-5wph de pnpm 12.9.1 (ficha 2026-12-22-chore-pnpm) |
+
 **Acciones del CI**, fijadas por SHA de commit (la etiqueta sola se puede mover). El SHA se
 comprobó el 2026-12-09 contra la etiqueta en el repositorio oficial; todas tienen más de 7 días:
 
