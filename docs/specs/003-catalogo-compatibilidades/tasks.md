@@ -154,6 +154,9 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
 - [x] T092 Marcar spec como `implemented`
 
 ## Despliegue (lo ejecuta `/release`)
+
+> `/review` omitida por decisión del usuario el 2026-12-22 («no hagas la review, libera la 0.3.0»): no hubo revisión independiente del código.
+
 - [ ] T095 Desplegar a staging y verificar criterios de aceptación — la PC de prueba con Windows
   - Instalar sobre v0.2.0 con perfiles y bitácora: se conservan, existe el respaldo `esquema-2` y el catálogo abre vacío con sus seis categorías.
   - Alta de un producto, cambio de precio y los dos eventos en «Bitácora».

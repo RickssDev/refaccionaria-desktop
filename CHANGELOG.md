@@ -5,6 +5,29 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-22
+
+Catálogo: las piezas del taller, con sus precios y las motos y cuatrimotos a las que les quedan.
+
+### Added
+- Catálogo como primera pantalla para todos: se busca por código, número de parte, medida, nombre o marca, sin importar acentos ni mayúsculas, y se filtra por categoría. (spec 003)
+- Filtro por moto y año en un solo campo («ft150 2020»): muestra las piezas que le quedan y, al final, las universales. (spec 003)
+- Ficha de cada pieza con precio, costo, ubicación, notas y todas sus motos compatibles. (spec 003)
+- El administrador agrega, edita y duplica piezas; el programa propone el código, avisa si el número de parte ya existe o si el precio es menor que el costo, y pregunta antes de salir de una captura con cambios. (spec 003)
+- Las piezas que ya no se manejan se desactivan y se pueden reactivar; nunca se pierden. (spec 003)
+- El administrador mantiene la lista de motos, cuatrimotos y categorías; no se elimina una que esté en uso. (spec 003)
+- La Bitácora muestra las altas y los cambios de piezas, motos y categorías, con el precio o costo anterior y el nuevo. (spec 003)
+
+### Changed
+- Al entrar se abre el Catálogo. (spec 003)
+
+### Fixed
+- El título de Usuarios y de Bitácora ya no aparece rodeado por un recuadro grueso al entrar con el teclado. (fix 2026-12-16-fix-foco-titulos)
+
+### Security
+- Un empleado puede consultar el catálogo, incluido el costo, pero no cambiarlo ni ver las piezas inactivas, ni siquiera saltándose la pantalla; cada intento queda registrado. (spec 003)
+- Se corrigió una vulnerabilidad alta en una herramienta que solo se usa para generar el instalador. (chore 2026-12-21-chore-plist)
+
 ## [0.2.0] - 2026-12-16
 
 Usuarios y sesión: cada persona entra con su perfil y su contraseña.
