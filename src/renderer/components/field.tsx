@@ -26,7 +26,8 @@ export function Field({
   shortcut,
   mono,
   warning,
-  numeric
+  numeric,
+  errorId: sharedErrorId
 }: {
   label: string
   value: string
@@ -43,9 +44,11 @@ export function Field({
   /** Aviso que no impide guardar (CA5, CA7). */
   warning?: string
   numeric?: boolean
+  /** El error se escribe en otro elemento, común a varios campos. */
+  errorId?: string
 }) {
   const id = useId()
-  const errorId = `${id}-error`
+  const errorId = sharedErrorId ?? `${id}-error`
   const hintId = `${id}-hint`
   const warningId = `${id}-warning`
   return (
@@ -75,9 +78,11 @@ export function Field({
           {warning}
         </p>
       )}
-      <p id={errorId} className="field__error" role="alert">
-        {error ?? ''}
-      </p>
+      {!sharedErrorId && (
+        <p id={errorId} className="field__error" role="alert">
+          {error ?? ''}
+        </p>
+      )}
     </div>
   )
 }

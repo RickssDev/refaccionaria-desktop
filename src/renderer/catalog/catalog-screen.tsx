@@ -8,6 +8,7 @@ import { call, failureText } from '../app/ipc'
 import { Button } from '../components/button'
 import { AlertRegion, StatusRegion } from '../components/notice'
 import { useShortcuts } from '../components/use-shortcuts'
+import { ProductSheet } from './product-sheet'
 import { PieceColumns, pieceId, PieceRow } from './piece-row'
 import { SearchStrip, type SearchStripFocus } from './search-strip'
 
@@ -29,7 +30,8 @@ interface Found {
   universalTotal: number
 }
 /** A dónde va el foco cuando la lista esté dibujada: el buscador o la pieza en esa posición. */
-type Focus = 'search' | { index: number }
+type Focus = 'search' | { index: number } | { id: string }
+type View = { kind: 'list' } | { kind: 'sheet'; productId: string }
 
 const NO_FILTER: Query = { text: '', vehicle: null, categoryId: '', inactive: false }
 const toInput = ({ text, vehicle, categoryId }: Query) => ({
@@ -66,6 +68,11 @@ export function CatalogScreen({ api, role }: { api: Api; role: Role }) {
   const strip = useRef<SearchStripFocus>(null)
   const focus = useRef<Focus | null>('search')
   const wait = useRef(0)
+  const [view, setView] = useState<View>({ kind: 'list' })
+  /** Algo cambió fuera de la lista: hay que volver a leerla al regresar. */
+  const changed = useRef(false)
+  /** La lista se está volviendo a leer: el foco espera a las piezas nuevas. */
+  const refreshing = useRef(false)
   /** Turno de la última consulta: una respuesta de otro turno es vieja y se descarta. */
   const turn = useRef(0)
 
@@ -79,14 +86,20 @@ export function CatalogScreen({ api, role }: { api: Api; role: Role }) {
   }, [loadOptions])
 
   const search = useCallback(
-    async (asked: Query, previous: CatalogItem[] = []) => {
+    async (asked: Query, previous: CatalogItem[] = [], atLeast = 0) => {
       const mine = ++turn.current
-      const input = { ...toInput(asked), offset: previous.length }
-      const result = await call(asked.inactive ? api.searchInactiveProducts(input) : api.searchProducts(input))
-      if (mine !== turn.current) return
-      if (!result?.ok) return setAlert(failureText(result))
-      setAlert('')
-      setFound({ ...result.data, query: asked, items: [...previous, ...result.data.items] })
+      let items = previous
+      for (;;) {
+        const input = { ...toInput(asked), offset: items.length }
+        const result = await call(asked.inactive ? api.searchInactiveProducts(input) : api.searchProducts(input))
+        if (mine !== turn.current) return
+        refreshing.current = false
+        if (!result?.ok) return setAlert(failureText(result))
+        items = [...items, ...result.data.items]
+        if (items.length < Math.min(atLeast, result.data.total) && result.data.items.length > 0) continue
+        setAlert('')
+        return setFound({ ...result.data, query: asked, items })
+      }
     },
     [api]
   )
@@ -103,18 +116,18 @@ export function CatalogScreen({ api, role }: { api: Api; role: Role }) {
   const chosen = items.find((item) => item.id === selected)
   useEffect(() => {
     const target = focus.current
-    if (target === null) return
+    if (target === null || view.kind !== 'list' || refreshing.current) return
     if (target === 'search') {
       strip.current?.search()
       focus.current = null
     } else if (found) {
-      const item = found.items[target.index]
+      const item = 'id' in target ? found.items.find(({ id }) => id === target.id) : found.items[target.index]
       const row = item && document.getElementById(pieceId(item.id))
       if (row) row.focus()
       else strip.current?.search()
       focus.current = null
     }
-  }, [found])
+  }, [found, view])
 
   const change = (part: Partial<Query>) => {
     setStatus('')
@@ -141,6 +154,23 @@ export function CatalogScreen({ api, role }: { api: Api; role: Role }) {
     setStatus(`${item.name} ya está en el catálogo.`)
   }
 
+  const openSheet = (item: CatalogItem) => {
+    setSelected(item.id)
+    setStatus('')
+    setView({ kind: 'sheet', productId: item.id })
+  }
+  /** Vuelve a la lista como estaba, con el foco en la pieza (o en buscar, si ya no aparece). */
+  function backToList(productId?: string) {
+    focus.current = productId === undefined ? 'search' : { id: productId }
+    if (changed.current) {
+      changed.current = false
+      refreshing.current = true
+      void search(query, [], items.length)
+      void loadOptions()
+    }
+    setView({ kind: 'list' })
+  }
+
   const shown = found?.query ?? query
   const isEmpty = found?.total === 0 && !shown.inactive && !shown.vehicle && !shown.categoryId && !shown.text.trim()
   const clearVehicle = () => {
@@ -160,7 +190,7 @@ export function CatalogScreen({ api, role }: { api: Api; role: Role }) {
     'Alt+Q': query.vehicle ? clearVehicle : undefined,
     'Alt+I': manage ? toggleInactive : undefined,
     'Alt+R': manage && chosen && !chosen.active ? () => void reactivate(chosen) : undefined
-  })
+  }, view.kind === 'list')
 
   const filtered = Boolean(shown.vehicle) && !shown.inactive
   const own = filtered ? items.filter((item) => !item.universal) : items
@@ -172,9 +202,9 @@ export function CatalogScreen({ api, role }: { api: Api; role: Role }) {
       modelId={filtered ? shown.vehicle?.modelId : undefined}
       checked={item.id === selected}
       onSelect={() => setSelected(item.id)}
-      onOpen={() => undefined}
+      onOpen={() => openSheet(item)}
     >
-      <Button variant="row" shortcut="Enter">
+      <Button variant="row" shortcut="Enter" onClick={() => openSheet(item)}>
         Ver ficha
       </Button>
       {manage && item.active && (
@@ -194,6 +224,19 @@ export function CatalogScreen({ api, role }: { api: Api; role: Role }) {
       )}
     </PieceRow>
   )
+
+  if (view.kind === 'sheet')
+    return (
+      <ProductSheet
+        api={api}
+        productId={view.productId}
+        manage={manage}
+        onBack={() => backToList(view.productId)}
+        onEdit={() => undefined}
+        onDuplicate={() => undefined}
+        onChanged={() => (changed.current = true)}
+      />
+    )
 
   return (
     <>

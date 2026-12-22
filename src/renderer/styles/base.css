@@ -805,3 +805,115 @@ p {
 .bar :is(.button, .who__name, a) {
   white-space: nowrap;
 }
+
+/* Ficha y captura de un producto: dos columnas y las acciones al pie */
+.two {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-7);
+  padding-block: var(--space-5);
+}
+
+.two__title {
+  padding-bottom: var(--space-2);
+  border-bottom: var(--border-width) solid var(--color-text);
+  font-size: var(--text-h2);
+  line-height: var(--leading-h2);
+}
+
+.two__title + p {
+  padding-top: var(--space-3);
+}
+
+.ficha__name,
+.data dd,
+.vehicles li {
+  overflow-wrap: anywhere;
+}
+
+.ficha__price {
+  font-size: var(--text-h1);
+  line-height: var(--leading-h1);
+  font-weight: var(--weight-mono-strong);
+}
+
+.data {
+  margin: 0;
+}
+
+.data__row {
+  display: grid;
+  grid-template-columns: var(--col-size) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: baseline;
+  padding-block: var(--space-2);
+  border-bottom: var(--border-width) solid var(--color-rule);
+}
+
+.data dt {
+  color: var(--color-text-muted);
+  font-size: var(--text-small);
+  font-weight: var(--weight-bold);
+}
+
+.data dd {
+  margin: 0;
+}
+
+.vehicles li {
+  padding-block: var(--space-2);
+  border-bottom: var(--border-width) solid var(--color-rule);
+}
+
+.end {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: var(--border-width-rule) solid var(--color-text);
+}
+
+.end > :first-child {
+  margin-right: auto;
+}
+
+.dialog__body {
+  margin-bottom: var(--space-5);
+}
+
+/* Editor de compatibilidades */
+.fit {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+}
+
+.fit__list {
+  margin: 0;
+  padding: 0;
+  border-top: var(--border-width) solid var(--color-text);
+  list-style: none;
+}
+
+.fit__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: var(--space-4);
+  align-items: center;
+  padding-block: var(--space-2);
+  border-bottom: var(--border-width) solid var(--color-rule);
+  overflow-wrap: anywhere;
+}
+
+.fit__add {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--col-shelf) var(--col-shelf) auto;
+  gap: var(--space-3);
+  align-items: start;
+}
+
+/* El botón se alinea con las cajas, no con las etiquetas */
+.fit__add > .button {
+  margin-top: calc(var(--text-small) * var(--leading-body) + var(--space-2));
+}
