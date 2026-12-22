@@ -75,6 +75,7 @@ RS3 ya está mitigado (v0.2.0); `docs/security.md` pide que cada spec con operac
 ## Diseño
 Debe sentirse como la libreta del almacén: se lee de un vistazo cuánto hay y se anota un movimiento
 en segundos, de pie y con la mercancía en la mano. Sistema: [docs/design/system.md](../../design/system.md).
+Diseño: [design.md](design.md).
 
 Pantallas y qué debe lograr cada una:
 - **Catálogo** (los dos roles): en cinco segundos, saber si hay de esa pieza y cuánto, sin perder lo que ya se lee (código, medida, compatibilidad, anaquel y precio). «Por surtir» es un filtro más.
@@ -138,6 +139,7 @@ Ninguna.
 | 2026-12-22 | supuesto | ¿El mínimo es obligatorio? | No; sin mínimo, el producto solo aparece en «Por surtir» al agotarse | /specify |
 | 2026-12-22 | supuesto | ¿El empleado ve el historial? | No; ve la existencia. El historial dice quién hizo cada movimiento, como la bitácora | /specify |
 | 2026-12-22 | brecha | La spec queda con 13 criterios | Se mantiene junta: «Por surtir» y los mínimos usan las mismas pantallas | usuario (al aprobar) |
+| 2026-12-22 | diseño | Pantallas de la 004 | Candidato c2 (85/100), ver [design.md](design.md) | /design-spec 004 |
 
 ## Notas para /plan
 - Cantidades como enteros en milésimas de unidad, igual que el dinero va en centavos; sin decimales flotantes.
