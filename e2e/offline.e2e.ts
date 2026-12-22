@@ -27,6 +27,8 @@ test('crear admin, salir, entrar, consultar el catálogo y abrir Usuarios sin ni
   await expect(pieces(window)).toHaveCount(1)
   await window.keyboard.press('ArrowDown')
   await expect(window.getByRole('radio', { name: 'Llanta trasera' })).toBeFocused()
+  await window.keyboard.press('Enter')
+  await expect(window.getByRole('heading', { level: 1, name: 'Llanta trasera' })).toBeVisible()
   await window.keyboard.press('Alt+u')
   await expect(window.getByRole('heading', { level: 1, name: 'Usuarios' })).toBeVisible()
   await window.keyboard.press('Alt+b')

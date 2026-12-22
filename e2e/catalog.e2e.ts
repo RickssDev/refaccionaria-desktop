@@ -272,7 +272,11 @@ test('motos y categorías: agregar, corregir una marca en todos, pasar un modelo
   await window.keyboard.press('Delete')
   await expect(window.getByRole('alert').filter({ hasText: 'No se puede eliminar Itálika FT150: la usan 3 productos.' })).toBeVisible()
 
-  // Categorías.
+  // Categorías. El renglón enfocado es el elegido, aunque se llegue con Tab desde la otra lista.
+  await categories.getByRole('radio', { name: 'Aceites' }).focus()
+  await expect(categories.getByRole('radio', { name: 'Aceites' })).toBeChecked()
+  await expect(models.getByRole('radio', { checked: true })).toHaveCount(0)
+  await models.getByRole('radio', { name: 'Itálika FT150' }).focus()
   await window.keyboard.press('Control+Shift+N')
   await expect(dialog.getByLabel(/^Nombre/)).toBeFocused()
   await window.keyboard.type('balatas')
@@ -282,7 +286,9 @@ test('motos y categorías: agregar, corregir una marca en todos, pasar un modelo
   await window.keyboard.type('Eléctrico')
   await window.keyboard.press('Enter')
   await expect(categories.getByRole('radio', { name: 'Eléctrico' })).toBeFocused()
+  await expect(categories.getByRole('radio', { name: 'Eléctrico' })).toBeChecked()
   await window.keyboard.press('Alt+e')
+  await expect(dialog.getByLabel(/^Nombre/)).toHaveValue('Eléctrico')
   await window.keyboard.press('Control+a')
   await window.keyboard.type('Sistema eléctrico')
   await window.keyboard.press('Enter')

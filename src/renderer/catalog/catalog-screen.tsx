@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { can, type Role } from '@shared/access/policy'
 import { searchProblem } from '@shared/domain/catalog-rules'
-import type { VehicleOption } from '@shared/domain/fitment'
+import { vehicleLabel, type VehicleOption } from '@shared/domain/fitment'
 import type { Api } from '@shared/ipc/channels'
 import type { CatalogItem, CatalogOptions } from '@shared/schemas/catalog'
 import { call, failureText } from '../app/ipc'
 import { Button } from '../components/button'
 import { AlertRegion, StatusRegion } from '../components/notice'
 import { useShortcuts } from '../components/use-shortcuts'
+import { ListsScreen } from './lists-screen'
 import { ProductForm, type FormSource, type LeaveGuard } from './product-form'
 import { ProductSheet } from './product-sheet'
 import { PieceColumns, pieceId, PieceRow } from './piece-row'
@@ -32,7 +33,7 @@ interface Found {
 }
 /** A dónde va el foco cuando la lista esté dibujada: el buscador o la pieza en esa posición. */
 type Focus = 'search' | { index: number } | { id: string }
-type View = { kind: 'list' } | { kind: 'sheet'; productId: string; notice?: string } | { kind: 'form'; source: FormSource; from: 'list' | 'sheet' }
+type View = { kind: 'list' } | { kind: 'sheet'; productId: string; notice?: string } | { kind: 'form'; source: FormSource; from: 'list' | 'sheet' } | { kind: 'lists' }
 
 const NO_FILTER: Query = { text: '', vehicle: null, categoryId: '', inactive: false }
 const toInput = ({ text, vehicle, categoryId }: Query) => ({
@@ -79,8 +80,18 @@ export function CatalogScreen({ api, role, guard }: { api: Api; role: Role; guar
 
   const loadOptions = useCallback(async () => {
     const result = await call(api.getCatalogOptions())
-    if (result?.ok) setOptions(result.data)
-    else setAlert(failureText(result))
+    if (!result?.ok) return setAlert(failureText(result))
+    const { models } = result.data
+    setOptions(result.data)
+    // La moto del filtro pudo cambiar de nombre o eliminarse en «Motos y categorías».
+    setQuery((current) => {
+      if (!current.vehicle) return current
+      const { modelId, year, label } = current.vehicle
+      const model = models.find((m) => m.id === modelId)
+      if (!model) return { ...current, vehicle: null }
+      const updated = vehicleLabel(model, year)
+      return updated === label ? current : { ...current, vehicle: { modelId, year, label: updated } }
+    })
   }, [api])
   useEffect(() => {
     void Promise.resolve().then(loadOptions)
@@ -193,8 +204,13 @@ export function CatalogScreen({ api, role, guard }: { api: Api; role: Role; guar
 
   const editable = manage && chosen?.active ? chosen : undefined
   const openNew = manage && !query.inactive ? () => openForm({ mode: 'new' }) : undefined
+  const openLists = () => {
+    setStatus('')
+    setView({ kind: 'lists' })
+  }
   useShortcuts({
     'Ctrl+N': openNew,
+    'Alt+M': manage ? openLists : undefined,
     'Alt+E': editable && (() => openForm({ mode: 'edit', productId: editable.id })),
     'Ctrl+D': editable && (() => openForm({ mode: 'duplicate', productId: editable.id })),
     F2: () => strip.current?.search(),
@@ -251,6 +267,7 @@ export function CatalogScreen({ api, role, guard }: { api: Api; role: Role; guar
         onChanged={markChanged}
       />
     )
+  if (view.kind === 'lists') return <ListsScreen api={api} options={options} onReload={loadOptions} onChanged={markChanged} onBack={() => backToList()} />
   if (view.kind === 'form') {
     const { source, from } = view
     const origin = source.mode === 'new' ? undefined : source.productId
@@ -350,7 +367,7 @@ export function CatalogScreen({ api, role, guard }: { api: Api; role: Role; guar
           </span>
           {manage && (
             <span className="p__actions">
-              <Button variant="row" shortcut="Alt+M">
+              <Button variant="row" shortcut="Alt+M" onClick={openLists}>
                 Motos y categorías
               </Button>
               <Button variant="row" shortcut="Alt+I" onClick={toggleInactive}>

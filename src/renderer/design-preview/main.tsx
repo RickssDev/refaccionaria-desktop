@@ -19,9 +19,9 @@ import '../styles/base.css'
  * `out-design/`; T028 comprueba que esta marca nunca llega al app.asar.
  *
  * `?pantalla=crear-admin | entrada | entrada-espera | contrasena-nueva | marco | bitacora |
- * mi-contrasena | empleado | catalogo | catalogo-lista | ficha | alta`
+ * mi-contrasena | empleado | catalogo | catalogo-lista | ficha | alta | motos-categorias`
  */
-type Screen = 'catalogo' | 'catalogo-lista' | 'ficha' | 'alta' | 'crear-admin' | 'entrada' | 'entrada-espera' | 'contrasena-nueva' | 'marco' | 'bitacora' | 'mi-contrasena' | 'empleado'
+type Screen = 'catalogo' | 'catalogo-lista' | 'ficha' | 'alta' | 'motos-categorias' | 'crear-admin' | 'entrada' | 'entrada-espera' | 'contrasena-nueva' | 'marco' | 'bitacora' | 'mi-contrasena' | 'empleado'
 const screen = (new URLSearchParams(location.search).get('pantalla') ?? 'marco') as Screen
 
 const ok = <T,>(data: T): Promise<IpcResult<T>> => Promise.resolve({ ok: true, data })
@@ -186,7 +186,7 @@ if (screen === 'entrada-espera') {
 }
 
 // «catalogo»: como lo haría quien atiende, elige la moto en su campo y abre la llanta.
-if (screen === 'catalogo' || screen === 'ficha' || screen === 'alta') {
+if (screen === 'catalogo' || screen === 'ficha' || screen === 'alta' || screen === 'motos-categorias') {
   const until = async <T,>(get: () => T | null | undefined): Promise<T> => {
     for (;;) {
       const value = get()
@@ -202,6 +202,10 @@ if (screen === 'catalogo' || screen === 'ficha' || screen === 'alta') {
     await until(() => document.querySelector('.p-group'))
     document.getElementById(`pieza-${uuid(407)}`)?.click()
     if (screen === 'ficha') (await until(() => document.querySelector<HTMLElement>('.p__body button'))).click()
+    if (screen === 'motos-categorias') {
+      document.querySelector<HTMLElement>('[aria-keyshortcuts="Alt+M"]')?.click()
+      ;(await until(() => document.getElementById(`moto-${uuid(302)}`))).click()
+    }
     if (screen === 'alta') (await until(() => document.querySelector<HTMLElement>('.p__body button:nth-child(3)'))).click()
   })()
 }

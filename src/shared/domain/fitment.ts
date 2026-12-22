@@ -79,6 +79,8 @@ export function compatibilitySummary(product: { universal: boolean; fitments: re
   return others.length > 0 ? `${first} y ${others.length} más` : first!
 }
 
+export const vehicleLabel = ({ make, name }: Pick<VehicleModelName, 'make' | 'name'>, year: number | null): string => `${make} ${name}${year === null ? '' : ` ${year}`}`
+
 /**
  * Lee «ft150 2020» como modelo y año. La última palabra es el año si es válido y ningún modelo
  * contiene todas las palabras; sin año, la moto sirve para cualquier año.
@@ -100,7 +102,7 @@ export function vehicleOptions(text: string, models: readonly VehicleModelName[]
     found = matching(words.slice(0, -1))
   }
   return found
-    .map((m) => ({ modelId: m.id, year, label: `${m.make} ${m.name}${year === null ? '' : ` ${year}`}` }))
+    .map((m) => ({ modelId: m.id, year, label: vehicleLabel(m, year) }))
     .sort((a, b) => byText(a.label, b.label))
     .slice(0, OPTIONS_MAX)
 }

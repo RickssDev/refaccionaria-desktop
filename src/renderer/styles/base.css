@@ -957,3 +957,27 @@ p {
   border-left: var(--focus-width) solid var(--color-primary);
   overflow-wrap: anywhere;
 }
+
+/* Motos y categorías: cada lista con su acción arriba */
+.lists__column {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+  justify-items: start;
+}
+
+.lists__column > fieldset {
+  width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.lists__column legend {
+  width: 100%;
+  padding-inline: 0;
+  font-weight: var(--weight-bold);
+}
+
+.lists__empty {
+  padding-block: var(--space-3);
+}

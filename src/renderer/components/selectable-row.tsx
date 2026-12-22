@@ -14,6 +14,7 @@ export function SelectableRow({
   checked,
   disabled,
   off,
+  onFocus,
   onSelect,
   children
 }: {
@@ -25,6 +26,7 @@ export function SelectableRow({
   checked: boolean
   disabled?: boolean
   off?: boolean
+  onFocus?: () => void
   onSelect: () => void
   children?: ReactNode
 }) {
@@ -33,7 +35,7 @@ export function SelectableRow({
   return (
     <li className={classes}>
       <div className="r__line">
-        <input type="radio" name={group} id={id} checked={checked} disabled={disabled} aria-describedby={describedBy} onChange={onSelect} />
+        <input type="radio" name={group} id={id} checked={checked} disabled={disabled} aria-describedby={describedBy} onChange={onSelect} onFocus={onFocus} />
         <label htmlFor={id}>
           <span className="r__name">{name}</span>
           <span className="r__sub" id={describedBy}>
