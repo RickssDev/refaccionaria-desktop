@@ -1,12 +1,12 @@
 ---
 status: accepted
-updated: 2026-12-09
+updated: 2026-12-22
 ---
 
 # Observabilidad y auditoría de Refaccionaria Escritorio
 
 Estado de cada capacidad: **presente** · **configurada** · **en uso**. Solo "en uso" cuenta como
-cubierta. Desde la spec 001 el log local y la correlación están en uso; la auditoría llega con el objetivo 2.
+cubierta. Desde la spec 001 el log local y la correlación están en uso; la auditoría, desde la spec 002.
 
 ## Resumen
 | Capacidad | Herramienta | Estado | Evidencia |
@@ -14,7 +14,7 @@ cubierta. Desde la spec 001 el log local y la correlación están en uso; la aud
 | Logs de aplicación | archivo rotativo en `%APPDATA%/Refaccionaria/logs` | en uso | `src/main/logging/logger.ts`, `logger.test.ts` |
 | Agregación de logs | No aplica: sin red (P12) | — | — |
 | Correlación por petición | `operation_id` por operación IPC | en uso | `src/main/ipc/registry.ts`, `registry.test.ts` |
-| Registro de auditoría | tabla `audit_events` solo anexada en SQLite | propuesta | — |
+| Registro de auditoría | tabla `audit_events` solo anexada en SQLite | en uso | `src/main/audit/audit-log.ts`, `audit-log.test.ts` |
 | Métricas | No aplica: sin servidor | — | — |
 | Trazas distribuidas | No aplica | — | — |
 | Alertas | No aplica; avisos en la propia app (existencias bajas, respaldo antiguo) | propuesta | — |
@@ -39,6 +39,11 @@ cubierta. Desde la spec 001 el log local y la correlación están en uso; la aud
   `limit-profiles`, `limit-admins`, `last-admin`, `self`), `access.denied` (canal y motivo), `access.denied.audit-failed`,
   `ipc.untrusted-sender`, `support.reset.applied`, `support.reset.rejected` (motivo),
   `support.reset.failed`.
+- Eventos de la spec 003 (con `actor_id`, `targetId` y, en ediciones, los nombres de los campos;
+  nunca su contenido): `product.created`, `product.updated`, `product.price-changed`,
+  `product.deactivated`, `product.reactivated`, `model.created`, `model.updated`, `model.deleted`,
+  `category.created`, `category.updated`, `category.deleted`, y sus rechazos `<acción>.rejected`
+  (warn, con `reason`: `duplicate`, `in-use`).
 
 ## Correlación
 - No hay peticiones HTTP. Cada llamada IPC genera un `operation_id` que acompaña sus logs y su evento de auditoría.
@@ -59,6 +64,7 @@ del usuario, 2026-12-03).
 | Primer administrador, entrada (correcta o rechazada), espera tras 5 fallos y salida | sí (spec 002, OB1.b) | actor o «sin sesión», perfil, resultado y motivo, fecha |
 | Cambio de contraseña propia (también el rechazado) | sí (spec 002) | actor, resultado, fecha |
 | Alta, rol, desactivación, reactivación y restablecimiento de un perfil | sí (spec 002) | actor, perfil, antes → después (rol), resultado (rechazo por límite), fecha |
+| Alta, cambio o eliminación de una moto o categoría (`catalog_list_write`; también el rechazo por repetida o en uso) | sí (spec 003) | actor, moto o categoría, antes → después y cuántos modelos cambiaron, resultado, fecha |
 | Acceso denegado a un canal | sí (spec 002) | actor o «sin sesión», canal, motivo, fecha |
 | Restablecimiento de soporte (aplicado o rechazado) | sí (spec 002) | «soporte», administrador, motivo del rechazo, fecha |
 

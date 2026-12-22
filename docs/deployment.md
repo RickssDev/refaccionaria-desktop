@@ -1,6 +1,6 @@
 ---
 status: accepted
-updated: 2026-12-13
+updated: 2026-12-22
 ---
 
 # Despliegue de Refaccionaria Escritorio
@@ -83,6 +83,10 @@ a la PC del taller ni se envía por chat o correo.
 - **De 0.2.0 a 0.1.0:** 0.1.0 no conoce la migración 2; hay que restaurar
   `backups/refaccionaria-…-esquema-1.sqlite` (el respaldo que hizo 0.2.0 al migrar). Se pierden los
   perfiles y la bitácora creados con 0.2.0.
+- **De 0.3.0 a 0.2.0:** 0.2.0 no conoce la migración 3; hay que restaurar
+  `backups/refaccionaria-…-esquema-2.sqlite` (el respaldo que hizo 0.3.0 al migrar). Se conservan los
+  perfiles y la bitácora hasta ese momento y se pierde lo hecho después con 0.3.0: productos, motos,
+  categorías, cambios de perfiles o contraseñas y sus eventos.
 
 ## Hotfix
 - Rama: `hotfix/<slug>` desde el tag entregado `vX.Y.Z`.

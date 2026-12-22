@@ -1,5 +1,5 @@
 ---
-updated: 2026-12-03
+updated: 2026-12-22
 ---
 
 # Roadmap
@@ -10,7 +10,7 @@ updated: 2026-12-03
 | # | Objetivo | Criterio de éxito | Spec | Estado |
 |---|---|---|---|---|
 | 1 | Proyecto base | `pnpm install`, `dev`, `test`, `lint`, `typecheck` y `build:win` funcionan; ventana Electron endurecida con SQLite y migraciones; dependencias verificadas en un ADR; gitleaks, semgrep y SCA instalados; CI de GitHub en verde; auditoría de la plantilla hecha. Riesgos: RS4.a, RS4.b, RS4.c | [001](specs/001-proyecto-base/spec.md) | cumplido (v0.1.0, 2026-12-13) |
-| 2 | Usuarios, respaldo e inventario | Login local con roles; productos, compatibilidades, entradas y ajustes por movimientos; respaldo y restauración. Riesgos: RS2.a, RS2.b; RS3.a, RS3.b; RS1.a; fuera RS1.b → pendientes; RD1.a, RD1.b, RD1.c; RD2.a, RD2.b; OB1.a, OB1.b | [002](specs/002-usuarios-sesion/spec.md) (usuarios, liberada en v0.2.0); [003](specs/003-catalogo-compatibilidades/spec.md) (catálogo, aprobada); 004 existencias, 005 respaldo por crear | en curso |
+| 2 | Usuarios, respaldo e inventario | Login local con roles; productos, compatibilidades, entradas y ajustes por movimientos; respaldo y restauración. Riesgos: RS2.a, RS2.b; RS3.a, RS3.b; RS1.a; fuera RS1.b → pendientes; RD1.a, RD1.b, RD1.c; RD2.a, RD2.b; OB1.a, OB1.b | [002](specs/002-usuarios-sesion/spec.md) (usuarios, liberada en v0.2.0); [003](specs/003-catalogo-compatibilidades/spec.md) (catálogo, implementada); 004 existencias, 005 respaldo por crear | en curso |
 | 3 | Mostrador y notas | Venta con teclado; efectivo con nota térmica; tarjeta con Point manual y nº de operación; cancelaciones y devoluciones. Riesgos: RD3.a, RD3.b | — | pendiente |
 | 4 | Gastos, ganancias y nómina semanal | Registro de gastos, reporte de ingresos/costos/ganancia por periodo, pagos semanales a empleados | — | pendiente |
 | 5 | Instalador y entrega | Instalador probado con actualización desde la versión anterior y manual del cliente. Riesgos: RD4.a | — | pendiente |
@@ -31,8 +31,8 @@ registros acordada.
 - Deuda de la spec 002 (aceptada en `/review`, 2026-12-15 y 2026-12-16):
   - Soporte y seguridad — 002/R8 el restablecimiento de soporte acepta un administrador desactivado · 002/R12 sin límite de fallos de la contraseña actual en «Mi contraseña» · 002/R13 el CLI de soporte muestra la contraseña; clave privada sin passphrase · 002/R15 tope de memoria de scrypt con una huella manipulada · 002/R23 paridad de `sign-reset.mjs` con el main · 002/R24 un login con sesión abierta no registra la salida anterior.
   - Tests — 002/R9 e2e de CA8 con errores buscados en toda la página · 002/R10 e2e de CA6 sin entrar con la contraseña restablecida · 002/R11 e2e de CA9 sin comprobar que no hubo cambios · 002/R14 sin test del fallo de respaldo en el restablecimiento de soporte · 002/R22 aserciones y nombres de tests mejorables · 002/R35 tests del main al límite de 5 s con la máquina cargada.
-  - Pantalla y accesibilidad — 002/R17 «Escribe tu nombre.» al crear el perfil de otra persona · 002/R18 «Cargar más» sin guarda · 002/R26 `role="alert"` por campo además del del formulario · 002/R27 pantalla de fallo con la alerta ya rellena · 002/R28 título de «Contraseña nueva» frente a `design.md` · 002/R29 estilo de botón deshabilitado · 002/R30 radios de Rol bajo `--touch-min` · 002/R31 `comboOf` sin Shift, Meta, `repeat` ni `isComposing` · 002/R33 cuenta atrás inflada un instante tras mucho rato con la Entrada abierta · 002/R36 rótulos de la Bitácora para los rechazos de Usuarios.
-  - Código — 002/R16 longitud en zod (UTF-16) frente a las reglas (puntos de código) · 002/R19 límites, tamaños y etiquetas de rol repetidos · 002/R20 `inTransaction` a `src/main/db/` · 002/R21 código muerto (parámetro `enabled`, CSS de `option`, `void electronApp`) · 002/R34 guarda de doble envío copiada cuatro veces.
+  - Pantalla y accesibilidad — 002/R17 «Escribe tu nombre.» al crear el perfil de otra persona · 002/R18 «Cargar más» sin guarda · 002/R26 `role="alert"` por campo además del del formulario · 002/R27 pantalla de fallo con la alerta ya rellena · 002/R28 título de «Contraseña nueva» frente a `design.md` · 002/R29 estilo de botón deshabilitado · 002/R30 radios de Rol bajo `--touch-min` · ~~002/R31 `comboOf` sin Shift, Meta, `repeat` ni `isComposing`~~ (atendida en 003: `use-shortcuts.ts`) · 002/R33 cuenta atrás inflada un instante tras mucho rato con la Entrada abierta · 002/R36 rótulos de la Bitácora para los rechazos de Usuarios.
+  - Código — 002/R16 longitud en zod (UTF-16) frente a las reglas (puntos de código) · 002/R19 límites, tamaños y etiquetas de rol repetidos · ~~002/R20 `inTransaction` a `src/main/db/`~~ (atendida en 003: `src/main/db/transaction.ts`) · 002/R21 código muerto (parámetro `enabled`, CSS de `option`, `void electronApp`) · 002/R34 guarda de doble envío copiada cuatro veces.
 - ~~Indicador de foco de los títulos de sección más discreto: el recuadro grueso al entrar a Usuarios o Bitácora (R5 de 002) se ve pesado~~ (corregido en la ficha [2026-12-16-fix-foco-titulos](changes/2026-12-16-fix-foco-titulos.md); sale en la próxima versión).
 - Primera entrega al taller: probar el instalador **sin red** (en v0.1.0 la prueba manual fue con red; el modo sin red lo cubre `e2e/offline.e2e.ts`).
 - RS1.b: cifrado de la base y de los respaldos (spec propia, si el cliente lo pide).
