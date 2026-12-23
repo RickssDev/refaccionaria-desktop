@@ -1,7 +1,7 @@
 ---
 spec: 005-respaldo-restauracion
 plan: plan.md
-status: draft
+status: approved
 ---
 
 # Tareas · 005 Respaldo y restauración
