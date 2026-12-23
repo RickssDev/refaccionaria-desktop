@@ -176,7 +176,7 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
 - [x] T090 Actualizar `docs/architecture.md` según «Impacto en arquitectura» del plan — depende: T043
 - [x] T091 Actualizar `docs/deployment.md` (rollback de 0.3.0 a 0.2.0), `docs/observability.md` (eventos nuevos) y `.ai/project.yaml` (`catalog_list_write`) — depende: T059
   - nota: de paso, el resumen de observability.md decía que la auditoría era «propuesta»: está en uso desde la 002
-- [ ] T092 Marcar spec como `implemented`
+- [x] T092 Marcar spec como `implemented`
 
 ## Despliegue (lo ejecuta `/release`)
 

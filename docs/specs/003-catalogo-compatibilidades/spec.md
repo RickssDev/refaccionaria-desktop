@@ -1,7 +1,7 @@
 ---
 id: 003
 slug: catalogo-compatibilidades
-status: approved
+status: implemented
 released: v0.3.0 (2026-12-22)
 created: 2026-12-21
 extends: [002]
