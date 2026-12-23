@@ -1,7 +1,7 @@
 ---
 id: 003
 slug: catalogo-compatibilidades
-status: released
+status: approved
 released: v0.3.0 (2026-12-22)
 created: 2026-12-21
 extends: [002]
@@ -165,3 +165,4 @@ Ninguna.
 | 2026-12-21 | Aprobada (status: approved) | usuario |
 | 2026-12-22 | Implementada y liberada en v0.3.0. **Sin `/review`** por decisión del usuario; el validador lo señala como error y no se creó una revisión que no existió | usuario |
 | 2026-12-23 | Comportamiento modificado por 004 en v0.4.0: existencia, unidad y «Por surtir» en el catálogo y la ficha (CA1, CA3, CA4), unidad y mínimo en la captura (CA5, CA6), cuánto queda al desactivar (CA11), eventos nuevos en la bitácora (CA14) e importes como «0,500» rechazados | /release |
+| 2026-12-23 | Vuelve a `approved` por la review posterior a v0.3.0: T066–T076 | /review |

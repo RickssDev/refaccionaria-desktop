@@ -154,10 +154,23 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
   - nota: 28/28 con repetición y dos grupos a la vez. El foco inicial llegaba después del dibujo y un tecleo inmediato podía caer en Nombre
 - [x] T065 Dejar en verde el CI del PR #4: huellas exactas de los dos falsos positivos de gitleaks y prueba de la matriz de acceso sin esperar al disco — `.gitleaksignore`, `src/main/ipc/access.test.ts` — hecho cuando: gitleaks 8.30.1 no encuentra fugas y la prueba termina muy por debajo de 5 s — cubre: CA12
   - nota: añadida durante /release (2026-12-22). Los dos hallazgos son `Temporal-2026`, contraseña inventada de los e2e. La matriz pasó de 13 a 25 canales; no se quitó ninguna comprobación ni se amplió el tope
+## Correcciones de `/review` (ronda 1, 2026-12-23)
+- [ ] T066 Test de la edición con antes → después: un caso por cada campo (código, nombre, categoría, nº de parte, marca, medida, anaquel, notas, unidad y mínimo) que edita solo ese y comprueba que se guardó y su evento, y sus textos en la Bitácora; un evento anterior, sin valores, se lee como hoy — `src/main/catalog/products-service.test.ts`, `src/renderer/audit/audit-text.test.ts` — hecho cuando: fallan porque el evento solo nombra los campos — cubre: CA14 — añadida por /review: R1, R10
+- [ ] T067 Guardar el valor anterior y el nuevo de cada campo editado y mostrarlos en la Bitácora — `src/main/catalog/products-service.ts`, `src/shared/schemas/catalog.ts`, `src/renderer/audit/audit-text.ts` — hecho cuando: T066 pasa y `privacy.test.ts` sigue en verde — cubre: CA14 — depende: T066 — añadida por /review: R1
+- [ ] T068 Probar los años extremos en la consulta y la búsqueda por el valor nuevo, y no por el viejo, tras editar — `src/main/catalog/catalog-queries.test.ts`, `src/main/catalog/products-service.test.ts` — hecho cuando: pasan, y fallan al cambiar `<=` por `<`, `>=` por `>` o al no reescribir `search_key` — cubre: CA2, CA3 — añadida por /review: R8, R9
+- [ ] T069 Test de los textos del catálogo por combinación de filtros — `src/renderer/catalog/catalog-text.test.ts` — hecho cuando: falla porque con moto y categoría solo se nombra la moto — cubre: CA3, CA11 — añadida por /review: R4
+- [ ] T070 Nombrar todos los filtros puestos cuando no hay piezas — `src/renderer/catalog/catalog-text.ts`, `src/renderer/catalog/catalog-screen.tsx` — hecho cuando: T069 pasa — cubre: CA3, CA11 — depende: T069 — añadida por /review: R4
+- [ ] T071 Tests e2e del clic en la última moto de una lista larga, la región de avisos montada, el regreso con más de 100 caracteres, `Enter` a la primera pieza tras otra búsqueda, el aviso de motos y categorías que no se borra, la opción activa a la vista y anunciada, y la ficha del empleado con sus datos — `e2e/catalog.e2e.ts`, `e2e/access.e2e.ts` — hecho cuando: cada comprobación falla por su hallazgo, salvo la del empleado, que pasa hoy — cubre: CA2, CA3, CA4, CA13 — añadida por /review: R2, R5, R6, R7, R11, R13, R17, R18
+- [ ] T072 Test e2e de la moto escrita sin confirmar: `Ctrl+G` la señala y no guarda, salir pregunta, borrarla basta para guardar; agregar y quitar se anuncian — `e2e/product-form.e2e.ts` — hecho cuando: falla porque hoy se guarda sin la moto — cubre: CA5, CA8 — añadida por /review: R3, R12, R19
+- [ ] T073 Aislar la capa de cada renglón y mantener montada la región de lista vacía — `src/renderer/styles/base.css` — hecho cuando: sus casos de T071 pasan y `evaluate.mjs` pasa con `design/criterios.json` — cubre: CA1, CA3 — depende: T071 — añadida por /review: R2, R6
+- [ ] T074 Releer con la última consulta válida, ir a la primera pieza tras otra búsqueda y dar aviso propio al fallo de motos y categorías — `src/renderer/catalog/catalog-screen.tsx`, `src/renderer/catalog/lists-screen.tsx` — hecho cuando: sus casos de T071 pasan — cubre: CA2, CA9, CA13 — depende: T071 — añadida por /review: R5, R11, R13
+- [ ] T075 Contar como pendiente la moto sin confirmar, limpiar su error al borrarla, y anunciar coincidencias y cambios — `src/renderer/catalog/vehicle-field.tsx`, `src/renderer/catalog/fitments-editor.tsx`, `src/shared/domain/fitment.ts` — hecho cuando: T072 y sus casos de T071 pasan — cubre: CA3, CA8 — depende: T071, T072 — añadida por /review: R3, R12, R17, R18, R19
+- [ ] T076 Aclarar en la spec la escritura del código (CA5) y el antes → después de las ediciones (CA14), y actualizar observabilidad y la deuda 004/R12 — `docs/specs/003-catalogo-compatibilidades/spec.md`, `docs/observability.md`, `docs/roadmap.md` — hecho cuando: `python .ai/bin/aidd.py validate` no da errores en la 003 fuera de la review pendiente — cubre: CA5, CA14 — depende: T067 — añadida por /review: R1, R25
+
 - [x] T090 Actualizar `docs/architecture.md` según «Impacto en arquitectura» del plan — depende: T043
 - [x] T091 Actualizar `docs/deployment.md` (rollback de 0.3.0 a 0.2.0), `docs/observability.md` (eventos nuevos) y `.ai/project.yaml` (`catalog_list_write`) — depende: T059
   - nota: de paso, el resumen de observability.md decía que la auditoría era «propuesta»: está en uso desde la 002
-- [x] T092 Marcar spec como `implemented`
+- [ ] T092 Marcar spec como `implemented`
 
 ## Despliegue (lo ejecuta `/release`)
 
@@ -182,20 +195,20 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
 ## Cobertura
 | Criterio | Tarea(s) de test | Tarea(s) de implementación |
 |---|---|---|
-| CA1 | T014, T016, T025, T027 | T032, T034, T052, T053, T054 |
-| CA2 | T013, T016, T025, T039 | T032, T034, T052, T053, T054 |
-| CA3 | T014, T016, T025, T039 | T032, T034, T052, T053, T054 |
-| CA4 | T016, T025 | T034, T043, T055 |
-| CA5 | T013, T016, T017, T022, T026, T063 | T032, T034, T036, T041, T042, T050, T057, T064 |
+| CA1 | T014, T016, T025, T027 | T032, T034, T052, T053, T054, T073 |
+| CA2 | T013, T016, T025, T039, T068, T071 | T032, T034, T052, T053, T054, T074 |
+| CA3 | T014, T016, T025, T039, T068, T069, T071 | T032, T034, T052, T053, T054, T070, T073, T075 |
+| CA4 | T016, T025, T071 | T034, T043, T055 |
+| CA5 | T013, T016, T017, T022, T026, T063, T072 | T032, T034, T036, T041, T042, T050, T057, T064, T076 |
 | CA6 | T026 | T057 |
 | CA7 | T012, T017, T018, T026 | T031, T036, T037, T042, T051, T057 |
-| CA8 | T014, T017, T026 | T032, T036, T042, T056, T057 |
-| CA9 | T018, T025, T026 | T037, T043, T056, T057, T058 |
+| CA8 | T014, T017, T026, T072 | T032, T036, T042, T056, T057, T075 |
+| CA9 | T018, T025, T026 | T037, T043, T056, T057, T058, T074 |
 | CA10 | T011, T018, T025 | T030, T037, T043, T058 |
-| CA11 | T011, T017, T025 | T030, T036, T053, T055 |
+| CA11 | T011, T017, T025, T069 | T030, T036, T053, T055, T070 |
 | CA12 | T019, T020, T024, T028, T061 | T033, T038, T040, T058 |
-| CA13 | T016, T018, T019, T025, T026 | T033, T034, T036, T037, T038, T053, T057 |
-| CA14 | T015, T017, T018, T021, T023, T025, T026 | T033, T035, T036, T037, T059 |
+| CA13 | T016, T018, T019, T025, T026, T071 | T033, T034, T036, T037, T038, T053, T057, T074 |
+| CA14 | T015, T017, T018, T021, T023, T025, T026, T066 | T033, T035, T036, T037, T059, T067, T076 |
 
 | Amenaza (TM#) | Tarea(s) de control | Tarea(s) de test |
 |---|---|---|
