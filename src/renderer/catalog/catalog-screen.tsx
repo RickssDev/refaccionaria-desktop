@@ -9,6 +9,7 @@ import { Button } from '../components/button'
 import { AlertRegion, StatusRegion } from '../components/notice'
 import { useShortcuts } from '../components/use-shortcuts'
 import { MovementScreen } from '../stock/movement-screen'
+import { count, emptyText, summaryText } from './catalog-text'
 import { ListsScreen } from './lists-screen'
 import { ProductForm, type FormSource, type LeaveGuard } from './product-form'
 import { ProductSheet } from './product-sheet'
@@ -17,7 +18,6 @@ import { SearchStrip, type SearchStripFocus } from './search-strip'
 
 /** Espera sin teclear antes de buscar. */
 const TYPING_MS = 120
-const count = new Intl.NumberFormat('es-MX')
 
 interface Query {
   text: string
@@ -47,26 +47,6 @@ const toInput = ({ text, vehicle, categoryId, low }: Query) => ({
   ...(categoryId ? { categoryId } : {})
 })
 
-function emptyText({ query, total }: Found): string {
-  if (total > 0) return ''
-  if (query.text.trim()) return `No encontramos «${query.text.trim()}»`
-  if (query.inactive) return 'No hay productos inactivos'
-  if (query.low) return `No hay nada por surtir${query.vehicle ? ` para ${query.vehicle.label}` : ''}`
-  if (query.vehicle) return `No hay piezas registradas para ${query.vehicle.label}`
-  return query.categoryId ? 'No hay piezas en esta categoría' : 'Aún no hay productos'
-}
-
-function summaryText({ query, total, universalTotal, lowTotal }: Found, category: string | undefined): string {
-  if (total === 0) return ''
-  const filters = `${query.text.trim() ? ` con «${query.text.trim()}»` : ''}${category ? ` en ${category}` : ''}`
-  const products = `${count.format(total)} ${total === 1 ? 'producto' : 'productos'}`
-  if (query.low) return `${products} por surtir${query.vehicle ? ` para ${query.vehicle.label}` : ''}${filters}`
-  const low = lowTotal > 0 && !query.inactive ? ` · ${count.format(lowTotal)} por surtir` : ''
-  if (!query.vehicle) return `${products}${filters}${low}`
-  const pieces = total === 1 ? 'Le queda 1 pieza' : `Le quedan ${count.format(total)} piezas`
-  return `${pieces}${filters}: ${count.format(total - universalTotal)} de su modelo y ${count.format(universalTotal)} para cualquier moto${low}`
-}
-
 /** Catálogo (003, candidato c2): buscar, filtrar por moto y elegir una pieza, todo con teclado. */
 export function CatalogScreen({ api, role, guard }: { api: Api; role: Role; guard: LeaveGuard }) {
   const manage = can(role, 'catalog.manage')
@@ -76,6 +56,8 @@ export function CatalogScreen({ api, role, guard }: { api: Api; role: Role; guar
   const [selected, setSelected] = useState<string>()
   const [status, setStatus] = useState('')
   const [alert, setAlert] = useState('')
+  /** Fallo al leer motos y categorías: aparte, para que una búsqueda que sí responde no lo borre. */
+  const [optionsAlert, setOptionsAlert] = useState('')
   const strip = useRef<SearchStripFocus>(null)
   const focus = useRef<Focus | null>('search')
   const wait = useRef(0)
@@ -87,9 +69,15 @@ export function CatalogScreen({ api, role, guard }: { api: Api; role: Role; guar
   /** Turno de la última consulta: una respuesta de otro turno es vieja y se descarta. */
   const turn = useRef(0)
 
-  const loadOptions = useCallback(async () => {
+  /** Vuelve a leer motos y categorías; si no se puede, devuelve el aviso. */
+  const loadOptions = useCallback(async (): Promise<string | undefined> => {
     const result = await call(api.getCatalogOptions())
-    if (!result?.ok) return setAlert(failureText(result))
+    if (!result?.ok) {
+      const failure = failureText(result)
+      setOptionsAlert(failure)
+      return failure
+    }
+    setOptionsAlert('')
     const { models } = result.data
     setOptions(result.data)
     // La moto del filtro pudo cambiar de nombre o eliminarse en «Motos y categorías».
@@ -101,6 +89,7 @@ export function CatalogScreen({ api, role, guard }: { api: Api; role: Role; guar
       const updated = vehicleLabel(model, year)
       return updated === label ? current : { ...current, vehicle: { modelId, year, label: updated } }
     })
+    return undefined
   }, [api])
   useEffect(() => {
     void Promise.resolve().then(loadOptions)
@@ -129,6 +118,8 @@ export function CatalogScreen({ api, role, guard }: { api: Api; role: Role; guar
     [api]
   )
   const problem = searchProblem(query.text)
+  /** Consulta para releer la lista: con un texto que no se puede buscar, la que se está viendo. */
+  const readable = problem && found ? found.query : query
   useEffect(() => {
     turn.current++
     if (searchProblem(query.text)) return
@@ -176,7 +167,7 @@ export function CatalogScreen({ api, role, guard }: { api: Api; role: Role; guar
     const result = await call(api.setProductActive({ productId: item.id, active: true }))
     if (!result?.ok) return setAlert(failureText(result))
     focus.current = { index: 0 }
-    await search(query)
+    await search(readable)
     setStatus(`${item.name} ya está en el catálogo.`)
   }
 
@@ -200,10 +191,11 @@ export function CatalogScreen({ api, role, guard }: { api: Api; role: Role; guar
     changed.current = false
     stale.current = found
     void loadOptions()
-    await search(query, [], items.length)
+    await search(readable, [], items.length)
   }
 
   const shown = found?.query ?? query
+  const category = options.categories.find((c) => c.id === shown.categoryId)?.name
   const isEmpty = found?.total === 0 && !shown.inactive && !shown.low && !shown.vehicle && !shown.categoryId && !shown.text.trim()
   const clearVehicle = () => {
     focus.current = null
@@ -336,7 +328,7 @@ export function CatalogScreen({ api, role, guard }: { api: Api; role: Role; guar
         source={source}
         options={options}
         guard={guard}
-        onModelAdded={loadOptions}
+        onModelAdded={async () => void (await loadOptions())}
         onCancel={() => (from === 'sheet' && origin !== undefined ? setView({ kind: 'sheet', productId: origin }) : void backToList(origin))}
         onChanged={markChanged}
         onSaved={(productId) => {
@@ -358,6 +350,8 @@ export function CatalogScreen({ api, role, guard }: { api: Api; role: Role; guar
         focusRef={strip}
         onText={(text) => {
           wait.current = TYPING_MS
+          // Otra búsqueda: `Enter` va a su primera pieza, no a la elegida en la anterior.
+          setSelected(undefined)
           change({ text })
         }}
         onVehicle={(vehicle) => change({ vehicle })}
@@ -369,7 +363,7 @@ export function CatalogScreen({ api, role, guard }: { api: Api; role: Role; guar
           <div>
             <h1 id="catalogo-titulo">{shown.inactive ? 'Productos inactivos' : shown.low ? 'Por surtir' : (shown.vehicle?.label ?? 'Catálogo')}</h1>
             <p role="status" className="muted p-summary">
-              {found && summaryText(found, options.categories.find((c) => c.id === shown.categoryId)?.name)}
+              {found && summaryText(found, category)}
             </p>
           </div>
           <div className="p__actions">
@@ -391,9 +385,9 @@ export function CatalogScreen({ api, role, guard }: { api: Api; role: Role; guar
           </div>
         </div>
         <StatusRegion tone="success">{status || undefined}</StatusRegion>
-        <AlertRegion>{alert || undefined}</AlertRegion>
+        <AlertRegion>{alert || optionsAlert || undefined}</AlertRegion>
         <p role="status" className="p-empty">
-          {found && emptyText(found)}
+          {found && emptyText(found, category)}
         </p>
         {items.length > 0 && (
           <fieldset className="choices-group">

@@ -124,6 +124,16 @@ test('un empleado consulta el catálogo pero no puede cambiarlo: ni acciones, ni
   await expect(main(window)).toContainText('12 piezas')
   await expect(window.getByRole('heading', { name: 'Movimientos' })).toHaveCount(0)
 
+  // La ficha dice lo mismo que al administrador, costo incluido (003 CA4).
+  await window.keyboard.press('Escape')
+  await expect(heading(window)).toHaveText('Catálogo')
+  await window.getByRole('radio', { name: 'Llanta trasera', exact: true }).focus()
+  await window.keyboard.press('Enter')
+  await expect(heading(window)).toHaveText('Llanta trasera')
+  for (const text of ['0007', 'LT-9018', 'Llantas', '90/90-18', 'C-1', 'Lleva cámara.', '$1,890.50', '$610.00', 'Italika DT150', '2018–2023', 'Italika FT150', '2019–2024', 'Vento Workman 150', 'todos los años'])
+    await expect(main(window)).toContainText(text)
+  await noActions()
+
   const attempts = await window.evaluate(async ({ product, model }) => {
     const { api } = globalThis as unknown as { api: Api }
     const input = { code: '9999', name: 'Intruso', categoryId: '' as const, partNumber: '', brand: '', size: '', location: '', notes: '', price: '1', cost: '', unit: 'pieza' as const, minimum: '', universal: false, fitments: [] }

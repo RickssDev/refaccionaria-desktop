@@ -31,8 +31,8 @@ export function ListsScreen({
 }: {
   api: Api
   options: CatalogOptions
-  /** Vuelve a leer las listas; al terminar, `options` ya trae lo guardado. */
-  onReload: () => Promise<void>
+  /** Vuelve a leer las listas; al terminar, `options` ya trae lo guardado. Si no se pudo, devuelve el aviso. */
+  onReload: () => Promise<string | undefined>
   /** Cambió algo que el catálogo muestra. */
   onChanged: () => void
   onBack: () => void
@@ -65,8 +65,9 @@ export function ListsScreen({
   }
   async function saved(chosen: Chosen, text: string) {
     onChanged()
-    await onReload()
+    const failure = await onReload()
     setDialog(null)
+    setAlert(failure ?? '')
     setSelected(chosen)
     setStatus(`Guardado: ${text}`)
     focus.current = chosen
@@ -85,10 +86,12 @@ export function ListsScreen({
     if (!result?.ok) return setAlert(failureText(result))
     if (result.data.status === 'in-use') {
       setAlert(inUse(name, result.data.products))
-      return onReload()
+      const failure = await onReload()
+      if (failure) setAlert(failure)
+      return
     }
     onChanged()
-    await onReload()
+    setAlert((await onReload()) ?? '')
     const next: Chosen | undefined = neighbor && { kind, id: neighbor.id }
     setSelected(next)
     setStatus(`Se eliminó ${name}.`)
