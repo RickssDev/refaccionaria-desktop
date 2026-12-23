@@ -1,6 +1,6 @@
 ---
 spec: 005-respaldo-restauracion
-status: draft
+status: approved   # aprobado por el usuario 2026-12-23
 constitution_version: 1.0.0
 created: 2026-12-23
 ---
