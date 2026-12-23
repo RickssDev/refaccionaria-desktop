@@ -32,6 +32,6 @@ USB, y ni Node ni Electron dicen en qué disco está una carpeta (`D:` puede ser
 ## Consecuencias
 - Positivas: sin dependencias; probado el 2026-12-23 con Electron 45.5.0: 200,000 eventos (52 MB) en
   0.4 s, y con el proceso cortado en cinco momentos la base quedó siempre íntegra, la anterior o la nueva.
-- Negativas: hace falta espacio para unas dos veces el archivo más la base actual; la app lanza un proceso de Windows
+- Negativas: hace falta espacio para unas dos veces el archivo más tres veces la base actual; la app lanza un proceso de Windows
   (cerca de 1 s) al copiar; un respaldo editado a mano se rechaza aunque sus datos sean buenos.
 - Actualizar `docs/architecture.md` (Main · datos, dispositivos locales) al implementar.

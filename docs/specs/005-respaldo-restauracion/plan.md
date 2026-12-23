@@ -93,12 +93,13 @@ En una PC nueva, si el archivo es una copia en USB (`backup_kind`), esa pasa a s
 - **Diario:** con la base lista y al menos un perfil, después de abrir la ventana; un reloj de un minuto detecta el cambio de día. «Hoy» es la fecha local. Tras una falla no se reintenta hasta abrir otra vez o cambiar de día.
 - **A USB:** el main abre el selector de **carpetas** y pone el nombre, así nunca reemplaza nada. Copia provisional → `backup_created_at` → sin WAL → `integrity_check` tras vaciar a disco → nombre final → `usb_copy_last` y evento en una transacción.
 - **¿Cuenta como USB?** Solo si el disco físico es distinto al de los datos. Si es el mismo, o Windows no lo dice, la copia se hace, se avisa cuál de los dos casos es y la fecha no cambia. Las carpetas y unidades de red se rechazan por su ruta real, sin depender de esa consulta.
-- **Espacio:** se comprueba antes. Para copiar, 1.1 veces la base actual en el destino. Para restaurar, en el disco de los datos, 2.2 veces el archivo elegido más 1.1 veces la base actual.
-- **Validar un archivo,** en este orden: tamaño ≤ 2 GB → copia a `data/` → abre como base → `schema_migrations` es la tabla del programa (si no, `altered`) → versión (más nueva: `newer`) → estructura idéntica → huellas de las migraciones → `integrity_check` y `foreign_key_check` → migrar la copia → al menos un administrador activo (`no-admin`; siempre en el esquema 1) → contar productos y perfiles. Antes de aceptar la estructura solo se leen el catálogo de SQLite y esa tabla: ninguna expresión del archivo se evalúa.
-- **Restaurar:** contraseña → **modo exclusivo** → en PC nueva, volver a comprobar que no hay perfiles → respaldo «antes de restaurar» comprobado (no en PC nueva: no hay información) → en la copia preparada, en una transacción: ajustar `app_meta`, añadir los eventos actuales que no tenga y anexar el de la restauración → publicar → cerrar la sesión → salir del modo exclusivo. Cualquier falla antes de publicar deja todo igual.
+- **Espacio:** se comprueba antes. Para copiar, 1.1 veces la base actual en el destino. Para restaurar, en el disco de los datos, 2.2 veces el archivo elegido más 3.3 veces la base actual: su respaldo previo y lo que crecen la copia preparada y la publicada al unir la bitácora.
+- **Validar un archivo,** en este orden: tamaño ≤ 2 GB → copia a `data/` → abre como base → `schema_migrations` es la tabla del programa (si no, `altered`) → versión (más nueva: `newer`) → estructura idéntica → huellas de las migraciones → `integrity_check` y `foreign_key_check` → migrar la copia → al menos un administrador activo (`no-admin`; siempre en el esquema 1) → ningún evento con el identificador de uno actual y otro contenido (si no, `altered`) → contar productos y perfiles. Antes de aceptar la estructura solo se leen el catálogo de SQLite y esa tabla: ninguna expresión del archivo se evalúa.
+- **Restaurar:** contraseña → **modo exclusivo** → en PC nueva, volver a comprobar que no hay perfiles → respaldo «antes de restaurar» comprobado (no en PC nueva: no hay información) → en la copia preparada, en una transacción: ajustar `app_meta`, añadir los eventos actuales que no tenga y anexar el de la restauración → publicar → cerrar la sesión → salir del modo exclusivo. Cualquier falla antes de publicar deja todo igual. Si falla desde el respaldo previo en adelante, el `token` deja de valer y la copia preparada se borra (una contraseña incorrecta, la espera o `busy` no lo gastan): reintentar empieza por elegir otra vez el respaldo, así nunca se publica el evento de un intento fallido.
 - **Modo exclusivo:** el registro deja de aceptar llamadas (`BUSY`, salvo `app:*`) y espera a que terminen las demás que estaban en curso, también las que calculan contraseñas; hasta entonces no se respalda ni se publica nada. Así ninguna escritura cae entre el respaldo previo y la publicación, ni sobre lo restaurado.
+- **Turno único:** copiar, abrir y restaurar toman el mismo turno al empezar, también mientras el selector de Windows está abierto o se comprueba la contraseña; quien llega después recibe `busy` y no espera. La restauración espera como mucho 30 s a las demás llamadas; si no terminan, sale del modo exclusivo sin cambiar nada y responde `busy`. Solo el diario espera su turno.
 - **Marco mientras se restaura:** la Barra y los atajos no responden, tampoco `Ctrl+Q`. Cerrar la ventana es seguro: queda lo anterior o lo restaurado.
-- **`token`:** vale hasta que se restaura, se descarta, se abre otro archivo, termina la sesión que lo pidió o se cierra el programa. Después, `expired`: «Vuelve a elegir el respaldo.»
+- **`token`:** vale hasta que se restaura, falla la restauración, se descarta, se abre otro archivo, termina la sesión que lo pidió o se cierra el programa. Después, `expired`: «Vuelve a elegir el respaldo.»
 - **Contraseña:** 5 fallos seguidos → 5 minutos de espera, guardada en la base, en los dos casos (con sesión y en PC nueva).
 - **Aviso del catálogo:** última copia hace más de 7 días, o ninguna y el administrador más antiguo tiene más de 7 días. También muestra la falla del diario.
 
@@ -113,7 +114,7 @@ En una PC nueva, si el archivo es una copia en USB (`backup_kind`), esa pasa a s
 | `setup:open-backup` | público, solo sin perfiles | — | como `backup:open`, sin `now`; + `not-allowed` |
 | `setup:restore` | público, solo sin perfiles | `{token, name, password}` | como `backup:restore`; + `not-allowed` |
 
-- `IpcErrorCode` gana `BUSY`: «Se está restaurando un respaldo. Espera un momento.» `busy` (otra copia o restauración en curso): «Hay una copia en curso. Espera a que termine.»
+- `IpcErrorCode` gana `BUSY`: «Se está restaurando un respaldo. Espera un momento.» `busy` (otra copia o restauración en curso): «Hay una copia en curso. Espera a que termine e inténtalo de nuevo.»
 - `setup:*` con perfiles creados responde `not-allowed` y deja `access.denied` en la bitácora con `{channel, reason: 'profiles-exist'}`, como los demás rechazos.
 - `counts` es `yes`, `same-disk` o `unknown-disk`.
 - `file` debe estar en la lista que ve el main; no se aceptan rutas. `token` es de un solo uso y vale para el archivo preparado.
@@ -139,10 +140,10 @@ Al terminar la copia: «Copia guardada: … en E:\. Expulsa la USB desde Windows
 seguro que el texto del acta, «Ya puedes retirar la USB»).
 
 ## Estrategia de pruebas
-- **Integración con `node:sqlite` y archivos temporales:** `backup.test.ts`, `backup-service.test.ts` (reloj inyectado: cambio de día, 30, fallas), `backup-file.test.ts` (truncado, basura, trigger quitado, trigger añadido, tabla de más, más nuevo, 2 GB con archivo disperso), `restore-service.test.ts` (esquemas 1 a 4, orden, respaldo previo fallido, unión de usados, evento), `disk.test.ts` (lanzador inyectado), `backups-channels.test.ts`, `access.test.ts`, `privacy.test.ts`.
+- **Integración con `node:sqlite` y archivos temporales:** `backup.test.ts`, `backup-service.test.ts` (reloj inyectado: cambio de día, 30, fallas), `backup-file.test.ts` (truncado, basura, trigger quitado, trigger añadido, tabla de más, más nuevo, 2 GB con archivo disperso), `restore-service.test.ts` (esquemas 2 a 4, orden, respaldo previo fallido, unión de usados, evento), `disk.test.ts` (lanzador inyectado), `backups-channels.test.ts`, `access.test.ts`, `privacy.test.ts`.
 - **Corte a la mitad:** `restore-crash.test.ts` mata un proceso hijo en varios momentos; la base queda íntegra y completa, la anterior o la nueva.
 - **Rendimiento:** `backup-performance.test.ts` con 5,000 productos y 100,000 movimientos: diario < 10 s, búsqueda p95 < 300 ms mientras corre, restaurar < 30 s. En CI, el triple.
-- **Disco en los e2e:** origen y destino son carpetas del mismo disco. Sin empaquetar, `REFACCIONARIA_TEST_DISK=other` hace que el destino cuente como otro disco, igual que `REFACCIONARIA_USER_DATA`; la app empaquetada la ignora y un e2e lo comprueba.
+- **Disco en los e2e:** origen y destino son carpetas del mismo disco. Sin empaquetar, `REFACCIONARIA_TEST_DISK=other` hace que el destino cuente como otro disco, igual que `REFACCIONARIA_USER_DATA`; la app empaquetada la ignora. Lo decide una función de `disk` que recibe el entorno y si la app está empaquetada, con su test en `disk.test.ts`: el ejecutable entregado no se puede manejar desde Playwright.
 - **e2e (Electron):** `backups.e2e.ts` sin ratón y con axe, dos pasadas, con carpetas temporales y el selector de Windows sustituido desde el test; `access`, `offline`, `security`.
 - **Diseño:** `evaluate.mjs` sobre la vista de diseño: Respaldos con `criterios.json` y Restaurar con `criterios-restaurar.json`; Catálogo y Usuarios con los suyos, por el cambio de la Barra.
 
@@ -232,7 +233,7 @@ modifica la carpeta de datos con acceso a la cuenta de Windows (RS1).
 - **Modo exclusivo desde antes del respaldo previo** (A2, A3): pausar solo al publicar dejaría escrituras fuera de las dos copias.
 - **Unir la bitácora** en vez de volver a la de esa fecha (decisión del usuario, 2026-12-23; A6): cumple P15 sin excepción.
 - **Si Windows no dice el disco, la copia no cuenta** (A10), frente a comparar letras: un recordatorio de más es mejor que uno de menos.
-- **Tipo propio para los respaldos de soporte:** la spec nombra tres; llamarlos «antes de actualizar» sería falso.
+- **Tipo propio para los respaldos de soporte:** los distingue CA3; llamarlos «antes de actualizar» sería falso.
 - **Una sola spec**, aunque pase de 10 criterios (aprobada así por el usuario, 2026-12-23): respaldar sin poder restaurar no se entrega.
 
 ## Impacto en arquitectura
