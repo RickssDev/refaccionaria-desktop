@@ -112,8 +112,9 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
   - nota: el aviso de la Entrada se monta vacío y se llena después, para que el lector de pantalla lo anuncie
 - [x] T056 Ofrecer «Restaurar un respaldo» en el primer arranque — `src/renderer/auth/setup-admin-screen.tsx`, `src/renderer/app/app-shell.tsx` — hecho cuando: T024 pasa y los casos de `auth.e2e.ts` siguen pasando — cubre: CA10 — depende: T024, T055
 - [x] T057 Añadir a la vista de diseño: Restaurar, PC nueva, primer arranque y Catálogo con aviso — `src/renderer/design-preview/main.tsx` — hecho cuando: cada `?pantalla=` se dibuja sin errores en consola — cubre: CA6, CA7, CA10 — depende: T054, T056
-- [ ] T058 Medir las pantallas a 1366 y 1920 px y corregir lo que falle — `src/renderer/styles/base.css` — hecho cuando: `evaluate.mjs` pasa en Respaldos (`criterios.json`), Restaurar (`criterios-restaurar.json`), Catálogo (004) y Usuarios (002) · verificación manual: Respaldos contra `candidatos/c2-respaldos.html` más las tres correcciones del acta, y Restaurar contra `candidatos/c2-restaurar.html` — cubre: CA3, CA7, CA13 — depende: T057
-  - nota: las cuatro pantallas pasan `evaluate.mjs` a 1366 y 1920 px y coinciden con c2 más las correcciones del acta (revisado por el agente, 2026-12-23). Falta la confirmación visual del usuario
+- [x] T058 Medir las pantallas a 1366 y 1920 px y corregir lo que falle — `src/renderer/styles/base.css` — hecho cuando: `evaluate.mjs` pasa en Respaldos (`criterios.json`), Restaurar (`criterios-restaurar.json`), Catálogo (004) y Usuarios (002) · verificación manual: Respaldos contra `candidatos/c2-respaldos.html` más las tres correcciones del acta, y Restaurar contra `candidatos/c2-restaurar.html` — cubre: CA3, CA7, CA13 — depende: T057
+  - nota: las cuatro pantallas pasan `evaluate.mjs` a 1366 y 1920 px y coinciden con c2 más las correcciones del acta (revisado por el agente, 2026-12-23)
+  - nota: verificación manual OK 2026-12-23 (usuario)
 
 ## Integración y documentación
 - [x] T060 Actualizar `docs/security.md` (respaldos como superficie validada; RS1.a en pantalla y pendiente su texto en el manual, objetivo 5; RS1.b sigue pendiente), `docs/roadmap.md` (la Barra no admite una quinta sección a 1366 px) y los eventos `backup_copy` y `backup_restore` — `docs/security.md`, `docs/roadmap.md`, `.ai/project.yaml` — hecho cuando: los estados cambian por corrección y `python .ai/bin/aidd.py validate` no añade errores — depende: T058
@@ -123,7 +124,7 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
   - nota: gitleaks, semgrep y osv-scanner no están en esta PC: quedan para el CI
 - [x] T090 Actualizar `docs/architecture.md` según «Impacto en arquitectura» del plan — `docs/architecture.md` — hecho cuando: cada punto de esa sección está reflejado y los canales suman 34 — depende: T058
 - [x] T091 Actualizar `docs/deployment.md` (RD1.b y RD2.a por corrección, rollback de 0.5.0 a 0.4.1, restaurar desde la pantalla) y `docs/observability.md` (eventos, logs y aviso de copia externa en uso) — `docs/deployment.md`, `docs/observability.md` — hecho cuando: los estados cambian por corrección y RD1.c y RD2.b siguen pendientes — depende: T058
-- [ ] T092 Marcar spec como `implemented` — `docs/specs/005-respaldo-restauracion/spec.md`, `docs/specs/README.md` — hecho cuando: todas las tareas anteriores están hechas y el validador no marca errores — depende: T060, T061, T062, T090, T091
+- [x] T092 Marcar spec como `implemented` — `docs/specs/005-respaldo-restauracion/spec.md`, `docs/specs/README.md` — hecho cuando: todas las tareas anteriores están hechas y el validador no marca errores — depende: T060, T061, T062, T090, T091
 
 ## Despliegue (lo ejecuta `/release`)
 - [ ] T095 Desplegar a staging y verificar criterios de aceptación — la PC de prueba con Windows
