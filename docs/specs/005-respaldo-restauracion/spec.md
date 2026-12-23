@@ -1,7 +1,7 @@
 ---
 id: 005
 slug: respaldo-restauracion
-status: draft
+status: approved
 created: 2026-12-23
 extends: [001, 002]
 ---
@@ -147,3 +147,4 @@ Ninguna.
 | Fecha | Cambio | Motivo |
 |---|---|---|
 | 2026-12-23 | Creación | /specify |
+| 2026-12-23 | Aprobada por RickssDev | usuario |
