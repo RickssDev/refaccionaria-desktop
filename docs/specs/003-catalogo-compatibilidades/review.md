@@ -5,7 +5,7 @@ round: 3
 date: 2026-12-23
 base: 7ad1d62
 head: 55c0a3a
-human_signoff: pending
+human_signoff: RickssDev 2026-12-23
 ---
 
 # Review · 003 Catálogo y compatibilidades
