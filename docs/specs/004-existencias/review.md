@@ -5,7 +5,7 @@ round: 2
 date: 2026-12-23
 base: 67dc74b
 head: b0c6fd5
-human_signoff: pending
+human_signoff: RickssDev 2026-12-23
 ---
 
 # Review · 004 Existencias
