@@ -4,6 +4,8 @@ import type { Api } from '@shared/ipc/channels'
 import type { AuthState } from '@shared/schemas/auth'
 import { MyPasswordScreen } from '../account/my-password-screen'
 import { AuditScreen } from '../audit/audit-screen'
+import { restoredText } from '../backups/backup-text'
+import { BackupsScreen } from '../backups/backups-screen'
 import { CatalogScreen } from '../catalog/catalog-screen'
 import type { CaptureState, LeaveGuard } from '../catalog/product-form'
 import { LoginScreen } from '../auth/login-screen'
@@ -42,6 +44,19 @@ function Session({ api, initialSection }: { api: Api; initialSection?: Section }
   useEffect(() => {
     void Promise.resolve().then(refresh)
   }, [refresh])
+  /** Mensaje de la Entrada tras restaurar (005 CA8); se quita al entrar. */
+  const [notice, setNotice] = useState('')
+  const enter = useCallback(async () => {
+    await refresh()
+    setNotice('')
+  }, [refresh])
+  const restored = useCallback(
+    async (at: number) => {
+      setNotice(restoredText(at, Date.now()))
+      await refresh()
+    },
+    [refresh]
+  )
   const logout = useCallback(async () => {
     await call(api.logout())
     await refresh()
@@ -57,22 +72,24 @@ function Session({ api, initialSection }: { api: Api; initialSection?: Section }
       </main>
     )
   if (!state) return <main className="screen" aria-busy="true" />
-  if (state.setupRequired) return <SetupAdminScreen api={api} onDone={refresh} />
-  if (!state.session) return <LoginScreen api={api} profiles={state.profiles} receivedAt={receivedAt} onDone={refresh} />
+  if (state.setupRequired) return <SetupAdminScreen api={api} onDone={refresh} onRestored={restored} />
+  if (!state.session) return <LoginScreen api={api} profiles={state.profiles} receivedAt={receivedAt} notice={notice} onDone={notice ? enter : refresh} />
   if (state.session.mustChangePassword) return <NewPasswordScreen api={api} session={state.session} onDone={refresh} onLogout={logout} />
-  return <Frame api={api} session={state.session} initialSection={initialSection} onLogout={logout} />
+  return <Frame api={api} session={state.session} initialSection={initialSection} onLogout={logout} onRestored={restored} />
 }
 
 function Frame({
   api,
   session,
   initialSection,
-  onLogout
+  onLogout,
+  onRestored
 }: {
   api: Api
   session: NonNullable<AuthState['session']>
   initialSection?: Section
   onLogout: () => void
+  onRestored: (at: number) => void
 }) {
   const [section, setSection] = useState<Section>(initialSection ?? 'catalog')
   // Cada visita al Catálogo empieza de nuevo, también si ya se estaba en él: lista completa y foco en buscar.
@@ -93,6 +110,8 @@ function Frame({
     }),
     []
   )
+  /** Mientras se restaura, ni la Barra ni los atajos responden (005 CA8). */
+  const [restoring, setRestoring] = useState(false)
   const go = (next: Section) =>
     guard.leave(() => {
       setSection(next)
@@ -104,14 +123,16 @@ function Frame({
     'Alt+T': () => go('catalog'),
     'Alt+C': () => go('account'),
     'Alt+U': can(session.role, 'users.manage') ? () => go('users') : undefined,
+    'Alt+P': can(session.role, 'backups.manage') ? () => go('backups') : undefined,
     'Alt+B': can(session.role, 'audit.read') ? () => go('audit') : undefined
-  })
+  }, !restoring)
   return (
     <div className="app">
-      <AppBar name={session.name} role={session.role} current={section} onNavigate={go} onLogout={logout} />
+      <AppBar name={session.name} role={session.role} current={section} paused={restoring} onNavigate={go} onLogout={logout} />
       <main className="page">
-        {section === 'catalog' && <CatalogScreen key={visit} api={api} role={session.role} guard={guard} />}
+        {section === 'catalog' && <CatalogScreen key={visit} api={api} role={session.role} guard={guard} onBackups={() => go('backups')} />}
         {section === 'users' && can(session.role, 'users.manage') && <UsersScreen api={api} />}
+        {section === 'backups' && can(session.role, 'backups.manage') && <BackupsScreen key={visit} api={api} onRestoring={setRestoring} onRestored={onRestored} />}
         {section === 'audit' && can(session.role, 'audit.read') && <AuditScreen api={api} />}
         {section === 'account' && <MyPasswordScreen api={api} />}
       </main>

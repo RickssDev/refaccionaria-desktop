@@ -35,7 +35,14 @@ const api: Api = {
   saveCategory: (input) => invoke('catalog:save-category', input),
   deleteCategory: (input) => invoke('catalog:delete-category', input),
   saveMovement: (input) => invoke('stock:save-movement', input),
-  getStockHistory: (input) => invoke('stock:history', input)
+  getStockHistory: (input) => invoke('stock:history', input),
+  getBackups: () => invoke('backup:overview'),
+  copyToUsb: () => invoke('backup:copy'),
+  openBackup: (input) => invoke('backup:open', input),
+  restoreBackup: (input) => invoke('backup:restore', input),
+  discardBackup: (input) => invoke('backup:discard', input),
+  openBackupOnSetup: () => invoke('setup:open-backup'),
+  restoreOnSetup: (input) => invoke('setup:restore', input)
 }
 
 contextBridge.exposeInMainWorld('api', api)

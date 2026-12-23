@@ -6,6 +6,7 @@ import { isLowStock } from '@shared/domain/stock-rules'
 import type { Api, IpcResult } from '@shared/ipc/channels'
 import type { AuthState } from '@shared/schemas/auth'
 import type { AuditEvent } from '@shared/schemas/audit'
+import type { BackupKind, BackupOverview, CopyResult } from '@shared/schemas/backups'
 import type { CatalogOptions, Product, SearchInput } from '@shared/schemas/catalog'
 import type { StockMovement } from '@shared/schemas/stock'
 import type { UserListItem } from '@shared/schemas/users'
@@ -22,9 +23,11 @@ import '../styles/base.css'
  *
  * `?pantalla=crear-admin | entrada | entrada-espera | contrasena-nueva | marco | bitacora |
  * mi-contrasena | empleado | catalogo | catalogo-moto | catalogo-lista | ficha | alta | movimiento |
- * ajuste | motos-categorias`
+ * ajuste | motos-categorias | catalogo-aviso | restaurar | restaurar-espera | restaurar-pc-nueva | respaldos |
+ * respaldos-(al-dia | nunca | copiando | terminada | mismo-disco | sin-disco | fallida | diario-fallido | vacio)`
  */
-type Screen = 'catalogo' | 'catalogo-moto' | 'catalogo-lista' | 'ficha' | 'alta' | 'movimiento' | 'ajuste' | 'motos-categorias' | 'crear-admin' | 'entrada' | 'entrada-espera' | 'contrasena-nueva' | 'marco' | 'bitacora' | 'mi-contrasena' | 'empleado'
+type BackupState = 'al-dia' | 'nunca' | 'copiando' | 'terminada' | 'mismo-disco' | 'sin-disco' | 'fallida' | 'diario-fallido' | 'vacio'
+type Screen = 'respaldos' | `respaldos-${BackupState}` | 'catalogo-aviso' | 'restaurar' | 'restaurar-espera' | 'restaurar-pc-nueva' | 'catalogo' | 'catalogo-moto' | 'catalogo-lista' | 'ficha' | 'alta' | 'movimiento' | 'ajuste' | 'motos-categorias' | 'crear-admin' | 'entrada' | 'entrada-espera' | 'contrasena-nueva' | 'marco' | 'bitacora' | 'mi-contrasena' | 'empleado'
 const screen = (new URLSearchParams(location.search).get('pantalla') ?? 'marco') as Screen
 
 const ok = <T,>(data: T): Promise<IpcResult<T>> => Promise.resolve({ ok: true, data })
@@ -37,7 +40,7 @@ let users: UserListItem[] = [
 ]
 const employee = screen === 'empleado'
 let session: AuthState['session'] =
-  screen === 'crear-admin' || screen.startsWith('entrada')
+  screen === 'crear-admin' || screen === 'restaurar-pc-nueva' || screen.startsWith('entrada')
     ? null
     : { name: employee ? 'Luis Ortega' : 'Rosa Méndez', role: employee ? 'empleado' : 'admin', mustChangePassword: screen === 'contrasena-nueva' }
 const now = Date.now()
@@ -144,12 +147,47 @@ const find = ({ text = '', modelId, year, categoryId, low }: SearchInput) => {
   return { items, total: items.length, universalTotal: items.filter((p) => p.universal).length, lowTotal: matching.filter(isLowStock).length }
 }
 
+// Datos de ejemplo de docs/specs/005-…/design/candidatos/c2-respaldos.html.
+const state = (screen.startsWith('respaldos-') ? screen.slice('respaldos-'.length) : '') as BackupState | ''
+const MB = 1024 * 1024
+const saved: [BackupKind, number, number][] = [
+  ['daily', new Date().setHours(8, 52, 0, 0), 4.1],
+  ['daily', month(21, 8, 47), 4.1],
+  ['daily', month(20, 9, 3), 4],
+  ['daily', month(19, 8, 55), 4],
+  ['update', month(18, 13, 20), 3.9],
+  ['daily', month(18, 8, 50), 3.9]
+]
+const overview: BackupOverview = {
+  usb: state === 'nunca' || state === 'vacio' ? null : { at: state === 'al-dia' || state === 'terminada' ? now : month(14, 18, 5), by: 'Rosa Méndez' },
+  due: !['al-dia', 'terminada'].includes(state) && (state !== '' || screen.startsWith('respaldos') || screen === 'catalogo-aviso'),
+  today: state === 'diario-fallido' || state === 'vacio' ? null : { at: saved[0]![1] },
+  dailyFailure: state === 'diario-fallido' ? 'no-space' : null,
+  items: state === 'vacio' ? [] : saved.slice(state === 'diario-fallido' ? 1 : 0).map(([kind, at, size]) => ({ file: `ejemplo-${at}.sqlite`, at, kind, bytes: size * MB }))
+}
+const copied = (folder: string, counts: 'yes' | 'same-disk' | 'unknown-disk'): Promise<IpcResult<CopyResult>> => ok({ status: 'ok', name: 'Refaccionaria 2026-12-23 095200.sqlite', folder, counts })
+const restorable = { status: 'ready', token: uuid(500), at: month(20, 9, 3), brings: { products: 398, users: 3 } } as const
+
 const api: Api = {
+  getBackups: () => ok(overview),
+  copyToUsb: () =>
+    state === 'copiando'
+      ? new Promise(() => undefined)
+      : state === 'fallida'
+        ? ok({ status: 'failed', reason: 'disconnected' })
+        : state === 'mismo-disco'
+          ? copied('C:\\Copias', 'same-disk')
+          : copied('E:\\', state === 'sin-disco' ? 'unknown-disk' : 'yes'),
+  openBackup: () => ok({ ...restorable, kind: 'daily', now: { products: 412, users: 3 } }),
+  restoreBackup: () => ok(screen === 'restaurar-espera' ? { status: 'locked', waitSeconds: 252 } : { status: 'wrong-password' }),
+  discardBackup: () => ok(null),
+  openBackupOnSetup: () => ok({ ...restorable, kind: 'usb' }),
+  restoreOnSetup: () => ok({ status: 'wrong-password' }),
   getStatus: () => ok({ version: '0.4.0', schemaVersion: 4, state: 'ready' }),
   quit: () => ok(null),
   getAuthState: () =>
     ok({
-      setupRequired: screen === 'crear-admin',
+      setupRequired: screen === 'crear-admin' || screen === 'restaurar-pc-nueva',
       profiles: users
         .filter((u) => u.active)
         .map((u) => ({ id: u.id, name: u.name, role: u.role, waitSeconds: screen === 'entrada-espera' && u.name === 'Luis Ortega' ? 252 : null })),
@@ -195,7 +233,7 @@ const api: Api = {
   getStockHistory: () => ok({ movements, next: null })
 }
 
-const sections: Partial<Record<Screen, Section>> = { marco: 'users', bitacora: 'audit', 'mi-contrasena': 'account', empleado: 'account' }
+const sections: Partial<Record<Screen, Section>> = { marco: 'users', bitacora: 'audit', 'mi-contrasena': 'account', empleado: 'account', ...(screen.startsWith('respaldos') || screen === 'restaurar' || screen === 'restaurar-espera' ? { [screen]: 'backups' as const } : {}) }
 
 // En «entrada-espera» se ven a la vez los dos estados de c6: un intento fallido y un perfil en espera.
 if (screen === 'entrada-espera') {
@@ -264,6 +302,28 @@ if (steps)
     target.focus()
     await until(() => document.querySelector('.p__body'))
     if (screen !== 'catalogo-moto') await steps()
+  })()
+
+// Respaldos (005): cada estado se alcanza con sus atajos.
+const wait = <T extends Element>(selector: string) => until(() => document.querySelector<T>(selector))
+if (screen.startsWith('respaldos') || screen === 'restaurar' || screen === 'restaurar-espera')
+  void (async () => {
+    await wait('.usb')
+    if (['copiando', 'terminada', 'mismo-disco', 'sin-disco', 'fallida'].includes(state)) return press('u', document.body, { ctrlKey: true })
+    if (screen !== 'respaldos' && !screen.startsWith('restaurar')) return
+    document.querySelector<HTMLElement>(`[id="respaldo-ejemplo-${month(20, 9, 3)}.sqlite"]`)!.click()
+    await wait('.b__body')
+    if (screen === 'respaldos') return
+    press('r', document.body, { altKey: true })
+    const password = await wait<HTMLInputElement>('.rs input')
+    if (screen === 'restaurar') return
+    type(password, 'ejemplo')
+    document.querySelector('form')!.requestSubmit()
+  })()
+if (screen === 'restaurar-pc-nueva')
+  void (async () => {
+    await wait('.other-pc')
+    press('r', document.body, { altKey: true })
   })()
 
 const root = document.getElementById('root')

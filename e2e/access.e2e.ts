@@ -3,6 +3,7 @@
 import { join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 import type { Api } from '../src/shared/ipc/channels'
+import { DAY, setMeta } from './helpers/backup-data'
 import { counted, main, pieces, seedCatalog, seedMovement } from './helpers/catalog-data'
 import { createAdmin, launchApp, loginAs, readLog, type LaunchedApp } from './helpers/launch'
 
@@ -162,6 +163,45 @@ test('un empleado consulta el catálogo pero no puede cambiarlo: ni acciones, ni
   const denied = main(window).getByRole('listitem').filter({ hasText: 'Acceso denegado' }).filter({ hasText: EMPLOYEE })
   await expect(denied).toHaveCount(12)
   for (const channel of ['catalog:create-product', 'catalog:update-product', 'catalog:search-inactive', 'catalog:get', 'stock:save-movement', 'stock:history']) await expect(denied.filter({ hasText: channel })).toHaveCount(1)
+})
+
+test('un empleado no ve Respaldos ni sus avisos, y la consola recibe FORBIDDEN (005 CA6, CA11, TM1)', async () => {
+  launched = await launchApp({ keepData: true })
+  const { userDataDir } = launched
+  await createAdmin(launched.window, ADMIN, ADMIN_PW)
+  await launched.window.evaluate((pw) => (globalThis as unknown as { api: Api }).api.createUser({ name: 'Luis Ortega', role: 'empleado', temporaryPassword: pw }), 'Temporal-2026')
+  await launched.close()
+  // Copia vencida: el administrador vería el aviso.
+  setMeta(userDataDir, 'usb_copy_last', JSON.stringify({ at: Date.now() - 9 * DAY, by: ADMIN }))
+  launched = await launchApp({ userDataDir })
+  const { window } = launched
+  await loginAs(window, EMPLOYEE, 'Temporal-2026')
+  await window.keyboard.type(EMPLOYEE_PW)
+  await window.keyboard.press('Tab')
+  await window.keyboard.type(EMPLOYEE_PW)
+  await window.keyboard.press('Enter')
+  await expect(heading(window)).toHaveText('Catálogo')
+  await expect(window.locator('text=Alt+P')).toHaveCount(0)
+  await expect(window.locator('body')).not.toContainText(/respaldo|copia en USB/i)
+  await window.keyboard.press('Alt+p')
+  await expect(heading(window)).toHaveText('Catálogo')
+  const codes = await window.evaluate(async () => {
+    const { api } = globalThis as unknown as { api: Api }
+    const token = crypto.randomUUID()
+    const results = [await api.getBackups(), await api.copyToUsb(), await api.openBackup({ from: 'file' }), await api.restoreBackup({ token, password: 'x' }), await api.discardBackup({ token })]
+    const setup = [await api.openBackupOnSetup(), await api.restoreOnSetup({ token, name: 'x', password: 'x' })]
+    return { results: results.map((r) => (r.ok ? 'ok' : r.error.code)), setup: setup.map((r) => (r.ok ? r.data.status : r.error.code)) }
+  })
+  expect(codes).toEqual({ results: Array(5).fill('FORBIDDEN'), setup: ['not-allowed', 'not-allowed'] })
+
+  await window.keyboard.press('Control+q')
+  await loginAs(window, ADMIN, ADMIN_PW)
+  await expect(main(window).getByRole('status').filter({ hasText: 'hace 9 días' })).toBeVisible()
+  await window.keyboard.press('Alt+b')
+  await expect(heading(window)).toHaveText('Bitácora')
+  const denied = main(window).getByRole('listitem').filter({ hasText: 'Acceso denegado' }).filter({ hasText: EMPLOYEE })
+  await expect(denied).toHaveCount(7)
+  await expect(denied.filter({ hasText: 'ya hay perfiles' })).toHaveCount(2)
 })
 
 test('una llamada IPC desde otra webContents de la app se rechaza y queda en el log (TM4, A13)', async () => {

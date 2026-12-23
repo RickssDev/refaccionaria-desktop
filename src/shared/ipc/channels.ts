@@ -1,6 +1,18 @@
 import type { z } from 'zod'
 import type { AppStatus } from '../schemas/app-status'
 import type { AuditListInput, AuditPage } from '../schemas/audit'
+import type {
+  BackupOverview,
+  CopyResult,
+  DiscardInput,
+  OpenBackupInput,
+  OpenBackupResult,
+  RestoreInput,
+  RestoreResult,
+  SetupOpenResult,
+  SetupRestoreInput,
+  SetupRestoreResult
+} from '../schemas/backups'
 import type { AuthState, ChangePasswordInput, ChangePasswordResult, LoginInput, LoginResult, SetupAdminInput, SetupAdminResult } from '../schemas/auth'
 import type {
   CatalogOptions,
@@ -64,11 +76,19 @@ export const CHANNELS = [
   'catalog:save-category',
   'catalog:delete-category',
   'stock:save-movement',
-  'stock:history'
+  'stock:history',
+  'backup:overview',
+  'backup:copy',
+  'backup:open',
+  'backup:restore',
+  'backup:discard',
+  'setup:open-backup',
+  'setup:restore'
 ] as const
 export type ChannelName = (typeof CHANNELS)[number]
 
-export type IpcErrorCode = 'INVALID_INPUT' | 'FORBIDDEN' | 'INTERNAL'
+/** `BUSY`: se está restaurando un respaldo y nada más responde hasta terminar (005). */
+export type IpcErrorCode = 'INVALID_INPUT' | 'FORBIDDEN' | 'INTERNAL' | 'BUSY'
 export type IpcResult<T> = { ok: true; data: T } | { ok: false; error: { code: IpcErrorCode; operationId: string } }
 
 /** API que el preload expone al renderer como `window.api`. */
@@ -100,4 +120,11 @@ export interface Api {
   deleteCategory(input: z.input<typeof DeleteCategoryInput>): Promise<IpcResult<DeleteListResult>>
   saveMovement(input: z.input<typeof SaveMovementInput>): Promise<IpcResult<SaveMovementResult>>
   getStockHistory(input: z.input<typeof StockHistoryInput>): Promise<IpcResult<StockHistory>>
+  getBackups(): Promise<IpcResult<BackupOverview>>
+  copyToUsb(): Promise<IpcResult<CopyResult>>
+  openBackup(input: z.input<typeof OpenBackupInput>): Promise<IpcResult<OpenBackupResult>>
+  restoreBackup(input: z.input<typeof RestoreInput>): Promise<IpcResult<RestoreResult>>
+  discardBackup(input: z.input<typeof DiscardInput>): Promise<IpcResult<null>>
+  openBackupOnSetup(): Promise<IpcResult<SetupOpenResult>>
+  restoreOnSetup(input: z.input<typeof SetupRestoreInput>): Promise<IpcResult<SetupRestoreResult>>
 }

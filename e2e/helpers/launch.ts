@@ -23,13 +23,13 @@ export function makeUserDataDir(): string {
  * Sin empaquetar, la carpeta llega por REFACCIONARIA_USER_DATA (plan → Estrategia de pruebas);
  * empaquetada, por el argumento --user-data-dir de Electron.
  */
-export async function launchApp(options: { userDataDir?: string; packaged?: boolean; keepData?: boolean } = {}): Promise<LaunchedApp> {
+export async function launchApp(options: { userDataDir?: string; packaged?: boolean; keepData?: boolean; env?: Record<string, string> } = {}): Promise<LaunchedApp> {
   const userDataDir = options.userDataDir ?? makeUserDataDir()
   const app = options.packaged
     ? await electron.launch({ executablePath: packagedExe, args: [`--user-data-dir=${userDataDir}`] })
     : await electron.launch({
         args: [projectRoot],
-        env: { ...process.env, REFACCIONARIA_USER_DATA: userDataDir, NODE_ENV: 'test' }
+        env: { ...process.env, REFACCIONARIA_USER_DATA: userDataDir, NODE_ENV: 'test', ...options.env }
       })
   const window = await app.firstWindow()
   // Solo en los tests: con varias ventanas de prueba, la que queda detrás frena temporizadores y

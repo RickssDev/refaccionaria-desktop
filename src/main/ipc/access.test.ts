@@ -49,7 +49,15 @@ const EXPECTED: Record<string, Who[]> = {
   'catalog:save-category': ADMIN,
   'catalog:delete-category': ADMIN,
   'stock:save-movement': ADMIN,
-  'stock:history': ADMIN
+  'stock:history': ADMIN,
+  'backup:overview': ADMIN,
+  'backup:copy': ADMIN,
+  'backup:open': ADMIN,
+  'backup:restore': ADMIN,
+  'backup:discard': ADMIN,
+  // Públicos, pero solo sirven sin perfiles: con perfiles los rechaza el servicio (005 CA10, TM2).
+  'setup:open-backup': PUBLIC,
+  'setup:restore': PUBLIC
 }
 
 let dir: string
@@ -85,7 +93,14 @@ describe('acceso por canal (CA9, CA13, TM2)', () => {
   })
 
   it('cada canal deja pasar solo a quien la matriz permite; cada rechazo es FORBIDDEN y queda en la bitácora', async () => {
-    const setup = buildChannels({ status: { version: '0.2.0', schemaVersion: 2, state: 'ready' }, db, logger, quit: () => undefined })
+    const none = async () => null
+    const setup = buildChannels({
+      status: { version: '0.2.0', schemaVersion: 2, state: 'ready' },
+      db,
+      logger,
+      quit: () => undefined,
+      backups: { dataDir: dir, dbFile: join(dir, 'base.sqlite'), backupsDir: join(dir, 'backups'), disk: { compare: async () => 'unknown', isNetwork: () => false, freeBytes: () => 0 }, pickFolder: none, pickFile: none }
+    })
     const handlers = new Map<string, (event: unknown, ...args: unknown[]) => unknown>()
     registerChannels(setup.definitions, {
       ipc: { handle: (name, listener) => void handlers.set(name, listener) },
@@ -115,7 +130,11 @@ describe('acceso por canal (CA9, CA13, TM2)', () => {
         const result = (await handlers.get(channel)!({})) as { ok: boolean; error?: { code: string } }
         const allowed = EXPECTED[channel]!.includes(who)
         if (allowed) expect(result.error?.code, `${channel} con ${who}`).not.toBe('FORBIDDEN')
-        else {
+        // Con perfiles creados el servicio lo niega a todos, también con sesión de administrador (005 CA10, TM2).
+        if (channel === 'setup:open-backup') {
+          expect(result, `${channel} con ${who}`).toEqual({ ok: true, data: { status: 'not-allowed' } })
+          denied.push({ channel, who })
+        } else if (!allowed) {
           expect(result, `${channel} con ${who}`).toMatchObject({ ok: false, error: { code: 'FORBIDDEN' } })
           denied.push({ channel, who })
         }

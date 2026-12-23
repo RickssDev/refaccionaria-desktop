@@ -6,6 +6,8 @@ export interface SessionStore {
   end(): void
   /** Tras cambiar la contraseña obligatoria, la sesión queda completa (CA6). */
   passwordChanged(): void
+  /** Cambia cada vez que empieza o termina una sesión: distingue dos sesiones del mismo perfil (005). */
+  generation(): number
 }
 
 /**
@@ -14,16 +16,20 @@ export interface SessionStore {
  */
 export function createSessionStore(): SessionStore {
   let current: Session | null = null
+  let generation = 0
   return {
     get: () => (current ? { ...current } : null),
     start: (session) => {
       current = { ...session }
+      generation++
     },
     end: () => {
       current = null
+      generation++
     },
     passwordChanged: () => {
       if (current) current = { ...current, mustChangePassword: false }
-    }
+    },
+    generation: () => generation
   }
 }

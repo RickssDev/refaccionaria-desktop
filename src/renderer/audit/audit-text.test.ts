@@ -131,3 +131,31 @@ describe('textos de la bitácora · existencias (004 CA13)', () => {
     expect(ok('product.updated', { fields: ['unit', 'minimum'] })[1]).toBe('cambió: unidad, mínimo')
   })
 })
+
+describe('textos de la bitácora · respaldos (005 CA14)', () => {
+  const backupAt = new Date(2026, 11, 20, 9, 3).getTime()
+  const of = (action: string, detail: object, result: AuditEvent['result'] = 'ok') => text(event(action, detail, result))
+
+  it('copias en USB', () => {
+    expect(of('backup.usb-copied', { backupAt, counts: 'yes' })).toEqual(['Copia en USB', '20 de diciembre de 2026, 9:03'])
+    expect(of('backup.usb-copied', { backupAt, counts: 'same-disk' })).toEqual(['Copia guardada, no cuenta como USB', '20 de diciembre de 2026, 9:03 · en el mismo disco que el programa'])
+    expect(of('backup.usb-copied', { backupAt, counts: 'unknown-disk' })).toEqual(['Copia guardada, no cuenta como USB', '20 de diciembre de 2026, 9:03 · Windows no dijo en qué disco'])
+    expect(of('backup.usb-copied', { reason: 'no-space', backupAt }, 'rechazado')).toEqual(['Copia en USB fallida', 'no hay espacio'])
+    expect(of('backup.daily', { reason: 'read-only' }, 'rechazado')).toEqual(['Respaldo diario fallido', 'no se puede escribir ahí'])
+  })
+
+  it('restauraciones, también rechazadas, sin fecha conocida y en una PC nueva', () => {
+    expect(of('backup.restored', { backupAt, kind: 'daily', from: 'pc' })).toEqual(['Respaldo restaurado', 'respaldo del 20 de diciembre de 2026, 9:03 · diario · de esta PC'])
+    expect(of('backup.restored', { backupAt, kind: 'usb', from: 'archivo', newEquipment: true })).toEqual(['Respaldo restaurado', 'respaldo del 20 de diciembre de 2026, 9:03 · copia en USB · de un archivo · en una PC nueva'])
+    const rejected = (detail: object) => of('backup.restored', detail, 'rechazado')
+    expect(rejected({ reason: 'wrong-password', backupAt })).toEqual(['Restauración rechazada', 'contraseña incorrecta · respaldo del 20 de diciembre de 2026, 9:03'])
+    expect(rejected({ reason: 'not-backup' })).toEqual(['Restauración rechazada', 'no es un respaldo del programa · respaldo de fecha desconocida'])
+    for (const reason of ['locked', 'too-big', 'damaged', 'altered', 'newer', 'no-admin', 'no-space', 'unreadable', 'read-only', 'disconnected', 'network', 'unknown'])
+      expect(rejected({ reason })[1], reason).toMatch(/^[a-záéíóúñ0-9 ]+ · respaldo de fecha desconocida$/i)
+  })
+
+  it('un intento de restaurar con perfiles ya creados se entiende', () => {
+    expect(of('access.denied', { channel: 'setup:restore', reason: 'profiles-exist' }, 'rechazado')).toEqual(['Acceso denegado', 'restaurar como PC nueva: ya hay perfiles'])
+    expect(of('access.denied', { channel: 'users:list', reason: 'role' }, 'rechazado')).toEqual(['Acceso denegado', 'users:list'])
+  })
+})

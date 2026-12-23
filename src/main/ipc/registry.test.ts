@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import type { Logger, LogFields } from '../logging/logger'
-import { defineChannel, registerChannels, type ChannelDefinition, type IpcLike, type Session } from './registry'
+import { createExclusiveGate, defineChannel, registerChannels, type ChannelDefinition, type IpcLike, type Session } from './registry'
 
 type Handler = (event: unknown, ...args: unknown[]) => unknown
 
@@ -122,9 +122,10 @@ describe('registro de canales IPC', () => {
     const { createAuditChannels } = await import('./channels/audit')
     const { createCatalogChannels } = await import('./channels/catalog')
     const { createStockChannels } = await import('./channels/stock')
+    const { createBackupChannels } = await import('./channels/backups')
     const { CHANNELS } = await import('@shared/ipc/channels')
     // Las fábricas solo arman las definiciones; los servicios no se usan aquí.
-    const all = [...appChannels, ...createAuthChannels({} as never), ...createUsersChannels({} as never), ...createAuditChannels({} as never), ...createCatalogChannels({} as never), ...createStockChannels({} as never)]
+    const all = [...appChannels, ...createAuthChannels({} as never), ...createUsersChannels({} as never), ...createAuditChannels({} as never), ...createCatalogChannels({} as never), ...createStockChannels({} as never), ...createBackupChannels({} as never)]
     expect(all.map((c) => c.name).sort()).toEqual([...CHANNELS].sort())
     for (const channel of all) expect(channel.access === 'public' || (Array.isArray(channel.access) && channel.access.length > 0)).toBe(true)
     for (const channel of appChannels) expect(channel.access).toBe('public')
@@ -222,6 +223,81 @@ describe('registro de canales IPC', () => {
         }
       })
       await expect(invoke('test:admin')).resolves.toMatchObject({ ok: false, error: { code: 'FORBIDDEN' } })
+    })
+  })
+
+  describe('modo exclusivo al restaurar (005 CA8, TM12)', () => {
+    const gated = (definitions: ChannelDefinition[], wait?: (ms: number) => Promise<void>) => {
+      const { ipc, invoke } = fakeIpc()
+      const { logger, entries } = recordingLogger()
+      const gate = createExclusiveGate(wait ? { wait } : {})
+      registerChannels(definitions, { ipc, logger, getSession: () => null, allowed: [...allowed, 'app:get-status'], isTrustedSender, gate })
+      return { invoke, gate, entries }
+    }
+    const never = () => new Promise<void>(() => undefined)
+    /** Un handler que se queda a medias hasta que el test lo suelta. */
+    const held = (name: string) => {
+      let release!: () => void
+      const done = new Promise<void>((r) => (release = r))
+      const order: string[] = []
+      const channel = defineChannel({ name, access: 'public', input: z.undefined(), handler: async () => { await done; order.push('handler') } })
+      return { channel, order, release }
+    }
+
+    it('espera a las llamadas en curso y rechaza las nuevas con BUSY sin ejecutar su handler', async () => {
+      const slow = held('test:salir')
+      const handler = vi.fn(() => 1)
+      const other = defineChannel({ name: 'test:falla', access: 'public', input: z.undefined(), handler })
+      const status = defineChannel({ name: 'app:get-status', access: 'public', input: z.undefined(), handler: () => 'aquí' })
+      const { invoke, gate, entries } = gated([slow.channel, other, status], never)
+      const pending = invoke('test:salir')
+      const result = gate.run('op', async () => {
+        slow.order.push('exclusivo')
+        return 5
+      })
+      await expect(invoke('test:falla')).resolves.toEqual({ ok: false, error: { code: 'BUSY', operationId: expect.any(String) } })
+      await expect(invoke('app:get-status')).resolves.toEqual({ ok: true, data: 'aquí' })
+      expect(handler).not.toHaveBeenCalled()
+      expect(entries).toContainEqual(expect.objectContaining({ message: 'ipc.rejected', fields: expect.objectContaining({ context: { channel: 'test:falla', code: 'BUSY' } }) }))
+      slow.release()
+      await expect(result).resolves.toEqual({ status: 'done', value: 5 })
+      await pending
+      expect(slow.order).toEqual(['handler', 'exclusivo'])
+      await expect(invoke('test:falla')).resolves.toEqual({ ok: true, data: 1 })
+    })
+
+    it('no espera a la propia operación que lo pide', async () => {
+      const { ipc, invoke } = fakeIpc()
+      const { logger } = recordingLogger()
+      const gate = createExclusiveGate({ wait: never })
+      const own = defineChannel({ name: 'test:salir', access: 'public', input: z.undefined(), handler: (_i, ctx) => gate.run(ctx.operationId, async () => 'dentro') })
+      registerChannels([own], { ipc, logger, getSession: () => null, allowed, isTrustedSender, gate })
+      await expect(invoke('test:salir')).resolves.toEqual({ ok: true, data: { status: 'done', value: 'dentro' } })
+    })
+
+    it('si una llamada no termina en 30 s, no ejecuta nada y todo vuelve a responder', async () => {
+      const slow = held('test:salir')
+      const waits: number[] = []
+      const { invoke, gate } = gated([slow.channel, sumarChannel], async (ms) => void waits.push(ms))
+      const pending = invoke('test:salir')
+      const fn = vi.fn(async () => 1)
+      await expect(gate.run('op', fn)).resolves.toEqual({ status: 'busy' })
+      expect(waits).toEqual([30_000])
+      expect(fn).not.toHaveBeenCalled()
+      await expect(invoke('test:sumar', { a: 1, b: 1 })).resolves.toEqual({ ok: true, data: 2 })
+      slow.release()
+      await pending
+    })
+
+    it('se libera si lo que se ejecuta falla, y no admite dos a la vez', async () => {
+      const { invoke, gate } = gated([sumarChannel], never)
+      let stop!: () => void
+      const first = gate.run('a', () => new Promise<void>((_r, reject) => (stop = () => reject(new Error('falló')))))
+      await Promise.resolve()
+      await expect(gate.run('b', async () => 1)).resolves.toEqual({ status: 'busy' })
+      stop()
+      await expect(first).rejects.toThrow('falló')
+      await expect(invoke('test:sumar', { a: 1, b: 1 })).resolves.toEqual({ ok: true, data: 2 })
     })
   })
 })
