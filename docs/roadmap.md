@@ -10,7 +10,7 @@ updated: 2026-12-22
 | # | Objetivo | Criterio de éxito | Spec | Estado |
 |---|---|---|---|---|
 | 1 | Proyecto base | `pnpm install`, `dev`, `test`, `lint`, `typecheck` y `build:win` funcionan; ventana Electron endurecida con SQLite y migraciones; dependencias verificadas en un ADR; gitleaks, semgrep y SCA instalados; CI de GitHub en verde; auditoría de la plantilla hecha. Riesgos: RS4.a, RS4.b, RS4.c | [001](specs/001-proyecto-base/spec.md) | cumplido (v0.1.0, 2026-12-13) |
-| 2 | Usuarios, respaldo e inventario | Login local con roles; productos, compatibilidades, entradas y ajustes por movimientos; respaldo y restauración. Riesgos: RS2.a, RS2.b; RS3.a, RS3.b; RS1.a; fuera RS1.b → pendientes; RD1.a, RD1.b, RD1.c; RD2.a, RD2.b; OB1.a, OB1.b | [002](specs/002-usuarios-sesion/spec.md) (usuarios, liberada en v0.2.0); [003](specs/003-catalogo-compatibilidades/spec.md) (catálogo, liberada en v0.3.0); [004](specs/004-existencias/spec.md) (existencias, implementada); 005 respaldo por crear | en curso |
+| 2 | Usuarios, respaldo e inventario | Login local con roles; productos, compatibilidades, entradas y ajustes por movimientos; respaldo y restauración. Riesgos: RS2.a, RS2.b; RS3.a, RS3.b; RS1.a; fuera RS1.b → pendientes; RD1.a, RD1.b, RD1.c; RD2.a, RD2.b; OB1.a, OB1.b | [002](specs/002-usuarios-sesion/spec.md) (usuarios, liberada en v0.2.0); [003](specs/003-catalogo-compatibilidades/spec.md) (catálogo, liberada en v0.3.0); [004](specs/004-existencias/spec.md) (existencias, liberada en v0.4.0); 005 respaldo por crear | en curso |
 | 3 | Mostrador y notas | Venta con teclado; efectivo con nota térmica; tarjeta con Point manual y nº de operación; cancelaciones y devoluciones. Riesgos: RD3.a, RD3.b | — | pendiente |
 | 4 | Gastos, ganancias y nómina semanal | Registro de gastos, reporte de ingresos/costos/ganancia por periodo, pagos semanales a empleados | — | pendiente |
 | 5 | Instalador y entrega | Instalador probado con actualización desde la versión anterior y manual del cliente. Riesgos: RD4.a | — | pendiente |
@@ -35,7 +35,12 @@ registros acordada.
   - Código — 002/R16 longitud en zod (UTF-16) frente a las reglas (puntos de código) · 002/R19 límites, tamaños y etiquetas de rol repetidos · ~~002/R20 `inTransaction` a `src/main/db/`~~ (atendida en 003: `src/main/db/transaction.ts`) · 002/R21 código muerto (parámetro `enabled`, CSS de `option`, `void electronApp`) · 002/R34 guarda de doble envío copiada cuatro veces.
 - ~~Indicador de foco de los títulos de sección más discreto: el recuadro grueso al entrar a Usuarios o Bitácora (R5 de 002) se ve pesado~~ (corregido en la ficha [2026-12-16-fix-foco-titulos](changes/2026-12-16-fix-foco-titulos.md); liberada en v0.3.0).
 - ~~El test «ELECTRON_RUN_AS_NODE» de `e2e/packaged.e2e.ts` abre la app empaquetada sin carpeta de datos aparte~~ (atendido en 004: usa una carpeta temporal; también 001/R19).
-- `INSERT OR REPLACE` se salta el borrado protegido de `audit_events` y de los productos sin movimientos (visto en 004). Ningún código lo usa y `test/repo/stock-writes.test.ts` lo vigila; se corrige con una migración aparte.
+- `INSERT OR REPLACE` se salta el borrado protegido de `audit_events` y de los productos sin movimientos (visto en 004). Ningún código lo usa y `test/repo/stock-writes.test.ts` lo vigila; se corrige con una migración aparte, que cierra también 004/R16.
+- Deuda de la spec 004 (aceptada en `/review`, 2026-12-23):
+  - Tests — 004/R11 `privacy.test.ts` busca cifras de 4 dígitos en un log con UUID: puede fallar por azar · 004/R14 e2e del historial sin fecha, hora ni costo, ni entrada desde la ficha.
+  - Datos y bitácora — 004/R12 unidad y mínimo con antes → después · 004/R16 `OR REPLACE` por `rowid` con claves foráneas apagadas.
+  - Código y diseño — 004/R13 regla «por surtir», nombres de motivos y botones Entrada/Ajuste repetidos · 004/R15 tamaño de la existencia en la ficha frente a `system.md`.
+  - Pantalla — a 1366×768 «Guardar» queda cortado en la captura de un movimiento (aceptado por el usuario; `Ctrl+G` funciona).
 - Spec 003 liberada sin `/review` (decisión del usuario, 2026-12-22): pendiente una revisión independiente, a más tardar antes de pasar a producción con el cliente.
 - Primera entrega al taller: probar el instalador **sin red** (en v0.1.0 la prueba manual fue con red; el modo sin red lo cubre `e2e/offline.e2e.ts`).
 - RS1.b: cifrado de la base y de los respaldos (spec propia, si el cliente lo pide).

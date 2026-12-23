@@ -1,7 +1,8 @@
 ---
 id: 004
 slug: existencias
-status: implemented
+status: released
+released: v0.4.0 (2026-12-23)
 created: 2026-12-22
 extends: [003]
 ---
@@ -156,3 +157,4 @@ Ninguna.
 | 2026-12-22 | Creación | /specify |
 | 2026-12-22 | Aprobada (status: approved) | usuario |
 | 2026-12-23 | Implementada (status: implemented); pantallas aprobadas por el usuario | /implement |
+| 2026-12-23 | Liberada en v0.4.0 | /release |

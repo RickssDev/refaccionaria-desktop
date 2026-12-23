@@ -169,9 +169,11 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
   - Rollback de ensayo: 0.4.0 desinstalada, 0.3.0 instalada y el respaldo copiado → entra el mismo administrador y sigue su producto.
   - Desinstalación: borra solo `%LOCALAPPDATA%/Programs/Refaccionaria`; repos intactos y datos reales idénticos (lista, tamaño, fecha y hash).
   - Método: teclado y UI Automation de Windows. Prueba **con red**; en el taller se prueba sin red (T097).
-- [ ] T096 Aprobación humana para producción
-- [ ] T097 Desplegar a producción y vigilar métricas del plan (Rollout)
-- [ ] T098 Marcar spec como `released`
+- [x] T096 Aprobación humana para producción
+  - aprobado por RickssDev el 2026-12-23 11:31 para v0.4.0 («desplegar v0.4.0 a produccion»)
+- [x] T097 Desplegar a producción y vigilar métricas del plan (Rollout)
+  - nota: PR #5 fusionado en `main` (fcd34d2) con el CI en verde; etiqueta anotada `v0.4.0` sobre 95ae7c5, el commit del instalador probado (SHA-256 bed2c995f8633a5aaa1dadb9203831f917314e93b7db932e66f1a4ae95c0e72e). La instalación física en el taller (sin red; revisar después `db.migration.failed`, `ipc.failed` y `app.fatal` en `logs/app.log`) la hace el usuario
+- [x] T098 Marcar spec como `released`
 
 ## Cobertura
 | Criterio | Tarea(s) de test | Tarea(s) de implementación |
