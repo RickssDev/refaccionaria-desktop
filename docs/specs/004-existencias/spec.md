@@ -1,7 +1,7 @@
 ---
 id: 004
 slug: existencias
-status: approved
+status: implemented
 created: 2026-12-22
 extends: [003]
 ---
@@ -23,17 +23,17 @@ calcula cuánto hay.
 - Como administrador, quiero ver todos los movimientos de una pieza y quién los hizo para saber por qué falta o sobra.
 
 ## Criterios de aceptación
-- [ ] CA1 · Dado un usuario con sesión, cuando ve el catálogo o la ficha de un producto, entonces ve su existencia con su unidad («12 piezas», «3.5 litros»), «Agotado» si es cero o «Sin contar» si nunca ha tenido un movimiento; un producto por litro o metro muestra su precio como precio por esa unidad («$95.00 por litro»). (amplía 003 CA1 y CA4)
-- [ ] CA2 · Dado un administrador, cuando da de alta o edita un producto, entonces elige si se cuenta por pieza (lo propuesto), litro o metro, y puede escribir una existencia mínima; al duplicar se copian la unidad y el mínimo, nunca la existencia. La unidad no se puede cambiar cuando el producto ya tiene movimientos: se indica el motivo. (amplía 003 CA5 y CA6)
-- [ ] CA3 · Dado un producto activo, cuando el administrador registra una entrada con su cantidad y, si quiere, el costo por unidad y una nota, entonces la existencia sube exactamente esa cantidad, se ve la existencia nueva y el movimiento aparece en el historial; se puede hacer desde el catálogo o la ficha y al terminar se vuelve al mismo lugar para seguir con otra pieza.
-- [ ] CA4 · Dada una entrada con costo, cuando se guarda, entonces ese pasa a ser el costo del producto y el movimiento conserva el suyo; sin costo, el del producto no cambia. Si el costo escrito queda por encima del precio, se avisa y se puede guardar.
-- [ ] CA5 · Dado un producto activo, cuando el administrador registra un ajuste, entonces elige un motivo: «Conteo», donde escribe cuánto hay en realidad y el programa calcula la diferencia, o «Merma o daño», «Uso en el taller» u «Otro», donde escribe cuánto sale; «Otro» exige una nota. Antes de guardar se ve la existencia actual y cómo quedará. Un conteo igual a la existencia también queda registrado, y es la forma de cargar la existencia inicial.
-- [ ] CA6 · Dado un administrador, cuando escribe una cantidad inválida (vacía, negativa, cero salvo en un conteo, con fracción en un producto por pieza, de más de tres decimales, mayor a 99,999 o una salida mayor que la existencia), entonces no se guarda nada, el error aparece junto a su campo y lo escrito se conserva; la existencia nunca queda negativa. Las cantidades se guardan, suman y muestran exactas.
-- [ ] CA7 · Dado un movimiento guardado, cuando alguien intenta cambiarlo, borrarlo o modificar la existencia sin un movimiento, entonces no es posible, tampoco sin pasar por la pantalla: un error se corrige con otro ajuste. Confirmar dos veces seguidas registra un solo movimiento. (abuso)
-- [ ] CA8 · Dado un producto, cuando el administrador abre su historial, entonces ve sus movimientos del más reciente al más antiguo, en grupos de 50 con forma de ver más: fecha y hora, tipo o motivo, cantidad con signo, existencia antes → después, costo si lo hubo, nota y quién lo hizo. La suma de los movimientos siempre es igual a la existencia mostrada. Sin movimientos dice «Aún no hay movimientos».
-- [ ] CA9 · Dado el catálogo, cuando un usuario elige «Por surtir», entonces ve solo los productos activos agotados o con existencia igual o menor que su mínimo; el filtro se combina con la búsqueda, la moto y la categoría, y se quita con teclado. En la lista normal esos productos se distinguen con texto, no solo con color. Un producto «Sin contar» no aparece en «Por surtir».
-- [ ] CA10 · Dado un producto con existencia, cuando el administrador lo desactiva, entonces la confirmación dice cuánto queda; si acepta, la existencia y el historial se conservan y vuelven al reactivarlo. Un producto inactivo no admite entradas ni ajustes. (amplía 003 CA11)
-- [ ] CA11 · Dado un empleado o alguien sin sesión, cuando intenta registrar una entrada o un ajuste, ver el historial de movimientos o cambiar la unidad o el mínimo, aunque sea sin pasar por la pantalla, entonces se rechaza sin hacer cambios y queda registrado; el empleado no ve esas acciones. (abuso)
+- [x] CA1 · Dado un usuario con sesión, cuando ve el catálogo o la ficha de un producto, entonces ve su existencia con su unidad («12 piezas», «3.5 litros»), «Agotado» si es cero o «Sin contar» si nunca ha tenido un movimiento; un producto por litro o metro muestra su precio como precio por esa unidad («$95.00 por litro»). (amplía 003 CA1 y CA4)
+- [x] CA2 · Dado un administrador, cuando da de alta o edita un producto, entonces elige si se cuenta por pieza (lo propuesto), litro o metro, y puede escribir una existencia mínima; al duplicar se copian la unidad y el mínimo, nunca la existencia. La unidad no se puede cambiar cuando el producto ya tiene movimientos: se indica el motivo. (amplía 003 CA5 y CA6)
+- [x] CA3 · Dado un producto activo, cuando el administrador registra una entrada con su cantidad y, si quiere, el costo por unidad y una nota, entonces la existencia sube exactamente esa cantidad, se ve la existencia nueva y el movimiento aparece en el historial; se puede hacer desde el catálogo o la ficha y al terminar se vuelve al mismo lugar para seguir con otra pieza.
+- [x] CA4 · Dada una entrada con costo, cuando se guarda, entonces ese pasa a ser el costo del producto y el movimiento conserva el suyo; sin costo, el del producto no cambia. Si el costo escrito queda por encima del precio, se avisa y se puede guardar.
+- [x] CA5 · Dado un producto activo, cuando el administrador registra un ajuste, entonces elige un motivo: «Conteo», donde escribe cuánto hay en realidad y el programa calcula la diferencia, o «Merma o daño», «Uso en el taller» u «Otro», donde escribe cuánto sale; «Otro» exige una nota. Antes de guardar se ve la existencia actual y cómo quedará. Un conteo igual a la existencia también queda registrado, y es la forma de cargar la existencia inicial.
+- [x] CA6 · Dado un administrador, cuando escribe una cantidad inválida (vacía, negativa, cero salvo en un conteo, con fracción en un producto por pieza, de más de tres decimales, mayor a 99,999 o una salida mayor que la existencia), entonces no se guarda nada, el error aparece junto a su campo y lo escrito se conserva; la existencia nunca queda negativa. Las cantidades se guardan, suman y muestran exactas.
+- [x] CA7 · Dado un movimiento guardado, cuando alguien intenta cambiarlo, borrarlo o modificar la existencia sin un movimiento, entonces no es posible, tampoco sin pasar por la pantalla: un error se corrige con otro ajuste. Confirmar dos veces seguidas registra un solo movimiento. (abuso)
+- [x] CA8 · Dado un producto, cuando el administrador abre su historial, entonces ve sus movimientos del más reciente al más antiguo, en grupos de 50 con forma de ver más: fecha y hora, tipo o motivo, cantidad con signo, existencia antes → después, costo si lo hubo, nota y quién lo hizo. La suma de los movimientos siempre es igual a la existencia mostrada. Sin movimientos dice «Aún no hay movimientos».
+- [x] CA9 · Dado el catálogo, cuando un usuario elige «Por surtir», entonces ve solo los productos activos agotados o con existencia igual o menor que su mínimo; el filtro se combina con la búsqueda, la moto y la categoría, y se quita con teclado. En la lista normal esos productos se distinguen con texto, no solo con color. Un producto «Sin contar» no aparece en «Por surtir».
+- [x] CA10 · Dado un producto con existencia, cuando el administrador lo desactiva, entonces la confirmación dice cuánto queda; si acepta, la existencia y el historial se conservan y vuelven al reactivarlo. Un producto inactivo no admite entradas ni ajustes. (amplía 003 CA11)
+- [x] CA11 · Dado un empleado o alguien sin sesión, cuando intenta registrar una entrada o un ajuste, ver el historial de movimientos o cambiar la unidad o el mínimo, aunque sea sin pasar por la pantalla, entonces se rechaza sin hacer cambios y queda registrado; el empleado no ve esas acciones. (abuso)
 
 ## Fuera de alcance
 - Descontar existencias al vender, cancelar o devolver: objetivo 3.
@@ -58,7 +58,7 @@ calcula cuánto hay.
   - Como empleado, me llevo una pieza e intento bajar la existencia para que no se note → se rechaza y se registra (CA11).
   - Como administrador, intento borrar o reescribir un movimiento para ocultar un faltante → no es posible; solo cabe otro ajuste, con mi nombre y motivo (CA7).
   - Como usuario malintencionado, envío cantidades negativas, enormes o texto con instrucciones en la nota → se rechaza o se trata como texto (CA6, CA12).
-- [ ] CA12 · Dado un texto con comillas, instrucciones de base de datos o marcado en la nota, o una nota de más de 200 caracteres, cuando se envía, entonces se guarda y se muestra como texto literal o se rechaza con un mensaje claro; nunca altera otros datos ni muestra un error interno. (abuso)
+- [x] CA12 · Dado un texto con comillas, instrucciones de base de datos o marcado en la nota, o una nota de más de 200 caracteres, cuando se envía, entonces se guarda y se muestra como texto literal o se rechaza con un mensaje claro; nunca altera otros datos ni muestra un error interno. (abuso)
 
 ## Cobertura de riesgos
 RS3 ya está mitigado (v0.2.0); `docs/security.md` pide que cada spec con operaciones nuevas lo mantenga.
@@ -70,7 +70,7 @@ RS3 ya está mitigado (v0.2.0); `docs/security.md` pide que cada spec con operac
 
 ## Auditoría
 `audit.required: true`. Eventos obligatorios según `docs/observability.md` y la constitución (P15).
-- [ ] CA13 · Dada una entrada o un ajuste, cuando se guarda, entonces queda en la bitácora quién, qué producto, cantidad, motivo, existencia antes → después y cuándo; si además cambió el costo, también su antes → después. Un cambio de unidad o de mínimo queda como edición del producto. Si el evento no puede registrarse, el movimiento tampoco se guarda. El administrador los lee en «Bitácora» con textos comprensibles.
+- [x] CA13 · Dada una entrada o un ajuste, cuando se guarda, entonces queda en la bitácora quién, qué producto, cantidad, motivo, existencia antes → después y cuándo; si además cambió el costo, también su antes → después. Un cambio de unidad o de mínimo queda como edición del producto. Si el evento no puede registrarse, el movimiento tampoco se guarda. El administrador los lee en «Bitácora» con textos comprensibles.
 
 ## Diseño
 Debe sentirse como la libreta del almacén: se lee de un vistazo cuánto hay y se anota un movimiento
@@ -155,3 +155,4 @@ Ninguna.
 |---|---|---|
 | 2026-12-22 | Creación | /specify |
 | 2026-12-22 | Aprobada (status: approved) | usuario |
+| 2026-12-23 | Implementada (status: implemented); pantallas aprobadas por el usuario | /implement |
