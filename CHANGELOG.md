@@ -5,6 +5,23 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-23
+
+Correcciones del Catálogo encontradas en su revisión.
+
+### Changed
+- La Bitácora dice qué decía antes y qué dice ahora cada campo de una pieza editada. Los cambios hechos con versiones anteriores siguen mostrando solo qué campo cambió. (spec 003)
+- `Enter` en el buscador va a la primera pieza de la búsqueda, no a la que estaba elegida antes. (spec 003)
+
+### Fixed
+- Elegir una moto con el ratón funciona también cuando la lista queda encima de las piezas. (spec 003)
+- Una moto escrita sin confirmar ya no se pierde al guardar una pieza: el programa la señala, y pregunta antes de salir. (spec 003)
+- Cuando no hay piezas, el catálogo nombra todos los filtros puestos en vez de decir que no hay ninguna para esa moto. (spec 003)
+- Al eliminar la categoría que estaba en el filtro, vuelven a verse todas las piezas. (spec 003)
+- Con un texto de más de 100 caracteres en el buscador, volver de guardar una pieza ya no muestra un error ni el precio anterior. (spec 003)
+- Si no se pueden leer las motos y categorías, el aviso ya no se borra solo; y si un cambio sí se guardó, lo dice. (spec 003)
+- El lector de pantalla anuncia la lista vacía, cuántas motos coinciden y cuáles se agregan o quitan. (spec 003)
+
 ## [0.4.0] - 2026-12-23
 
 Existencias: cuántas piezas hay, qué falta por surtir y qué pasó con cada una.

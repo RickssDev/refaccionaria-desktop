@@ -110,6 +110,11 @@ describe('filtros (CA3)', () => {
     expect(codes({ modelId: ft150, year: 2020 })).toEqual(['0002', '0001', '0005'])
     expect(codes({ modelId: ft150, year: 2026 })).toEqual(['0003', '0002', '0005'])
     expect(codes({ modelId: ft150, year: 2018 })).toEqual(['0002', '0005'])
+    // Los extremos cuentan: 2019–2024 incluye 2019 y 2024, y «2025 en adelante» empieza en 2025.
+    expect(codes({ modelId: ft150, year: 2019 })).toEqual(['0002', '0001', '0005'])
+    expect(codes({ modelId: ft150, year: 2024 })).toEqual(['0002', '0001', '0005'])
+    expect(codes({ modelId: ft150, year: 2025 })).toEqual(['0003', '0002', '0005'])
+    for (const [year, total] of [[2018, 2], [2019, 3], [2024, 3], [2025, 3]] as const) expect(queries.search({ modelId: ft150, year }).total).toBe(total)
     expect(queries.search({ modelId: ft150, year: 2020 })).toMatchObject({ total: 3, universalTotal: 1 })
   })
 

@@ -147,6 +147,12 @@ export type DeleteListResult = z.infer<typeof DeleteListResult>
 /** Campo editado que se nombra en la bitácora; el precio, el costo y las compatibilidades van aparte. */
 export type AuditedField = 'code' | 'name' | 'category' | 'partNumber' | 'brand' | 'size' | 'location' | 'notes' | 'unit' | 'minimum'
 
+/** Valor de un campo antes y después, como texto; `null` es vacío. */
+export interface FieldChange {
+  from: string | null
+  to: string | null
+}
+
 /**
  * `detail` de cada evento del catálogo (CA14): textos legibles en ese momento, nunca ids. Lo
  * escriben los servicios y lo lee src/renderer/audit/audit-text.ts.
@@ -155,7 +161,8 @@ export interface CatalogAuditDetail {
   /** Los eventos anteriores a la 0.4.0 no llevan unidad ni mínimo. */
   'product.created': { priceCents: number; costCents: number | null; universal: boolean; fitments: string[]; unit?: Unit; minMilli?: number | null }
   'product.price-changed': { price?: { from: number; to: number }; cost?: { from: number | null; to: number | null } }
-  'product.updated': { fields: AuditedField[]; fitments?: { from: string[]; to: string[] } }
+  /** Los eventos anteriores a la 0.4.1 solo dicen qué campos cambiaron, sin sus valores. */
+  'product.updated': { fields: AuditedField[]; changes?: Partial<Record<AuditedField, FieldChange>>; fitments?: { from: string[]; to: string[] } }
   'product.deactivated': undefined
   'product.reactivated': undefined
   'model.created': undefined

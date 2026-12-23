@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { LIMITS } from '@shared/domain/catalog-rules'
-import type { ProductInput } from '@shared/schemas/catalog'
+import type { AuditedField, ProductInput } from '@shared/schemas/catalog'
 import { createCatalogQueries } from './catalog-queries'
 import { createProductsService, type ProductsService } from './products-service'
 import { catalogBase, type CatalogBase } from './test-support'
@@ -146,11 +146,42 @@ describe('edición (CA7, CA8, CA14, TM4)', () => {
     const id = created({ fitments: [{ modelId: ft150, yearFrom: 2019, yearTo: 2024 }] })
     expect(update(id, { name: 'Balatas del.', location: 'B-1', universal: true })).toEqual({ status: 'ok' })
     expect(base.events().slice(1)).toMatchObject([
-      { action: 'product.updated', target_name: '0001 · Balatas del.', detail: { fields: ['name', 'location'], fitments: { from: ['Italika FT150 2019–2024'], to: ['Universal'] } } }
+      { action: 'product.updated', target_name: '0001 · Balatas del.', detail: { fields: ['name', 'location'], changes: { name: { from: 'Balatas delanteras', to: 'Balatas del.' }, location: { from: null, to: 'B-1' } }, fitments: { from: ['Italika FT150 2019–2024'], to: ['Universal'] } } }
     ])
     expect(base.count('product_fitments')).toBe(0)
-    expect(createCatalogQueries(base.db).search({ text: 'balatas del b1' }).total).toBe(0)
-    expect(createCatalogQueries(base.db).search({ text: 'del' }).total).toBe(1)
+  })
+
+  it.each([
+    ['code', { code: 'Z-77' }, '0001', 'Z-77'],
+    ['name', { name: 'Zapata' }, 'Balatas delanteras', 'Zapata'],
+    ['category', {}, 'Balatas', 'Llantas'],
+    ['partNumber', { partNumber: 'BD-1' }, null, 'BD-1'],
+    ['brand', { brand: 'Brembo' }, null, 'Brembo'],
+    ['size', { size: '110 mm' }, null, '110 mm'],
+    ['location', { location: 'B-1' }, null, 'B-1'],
+    ['notes', { notes: 'Lleva seguro.' }, null, 'Lleva seguro.'],
+    ['unit', { unit: 'litro' }, 'pieza', 'litro'],
+    ['minimum', { minimum: '4' }, null, '4 piezas']
+  ] as [AuditedField, Partial<ProductInput>, string | null, string][])('editar solo %s lo guarda y deja su valor antes → después (P15)', (field, over, from, to) => {
+    const id = created()
+    const before = get(id)
+    expect(update(id, field === 'category' ? { categoryId: base.categoryId('Llantas') } : over)).toEqual({ status: 'ok' })
+    expect(get(id)).not.toEqual(before)
+    expect(base.events().slice(1).map((e) => [e.action, e.detail])).toEqual([['product.updated', { fields: [field], changes: { [field]: { from, to } } }]])
+    // Y de vuelta: un valor que se borra también dice cuál era.
+    expect(update(id)).toEqual({ status: 'ok' })
+    expect(base.events().at(-1)!.detail).toEqual({ fields: [field], changes: { [field]: { from: to, to: from } } })
+  })
+
+  it('tras editar se encuentra por lo nuevo y ya no por lo viejo (CA2)', () => {
+    const old = { code: 'AA1', name: 'Zapata', partNumber: 'PP-1', size: '62 mm', brand: 'Brembo' }
+    const now = { code: 'BB2', name: 'Cadena', partNumber: 'QQ-2', size: '45 cm', brand: 'Regina' }
+    const id = created(old)
+    const total = (text: string) => createCatalogQueries(base.db).search({ text }).total
+    for (const text of Object.values(old)) expect([text, total(text)]).toEqual([text, 1])
+    expect(update(id, now)).toEqual({ status: 'ok' })
+    for (const text of Object.values(now)) expect([text, total(text)]).toEqual([text, 1])
+    for (const text of Object.values(old)) expect([text, total(text)]).toEqual([text, 0])
   })
 
   it('precio y otros campos a la vez: dos eventos de la misma operación', () => {
@@ -158,7 +189,7 @@ describe('edición (CA7, CA8, CA14, TM4)', () => {
     update(id, { price: '200', size: '110 mm' })
     expect(base.events().slice(1).map((e) => [e.operation_id, e.action, e.detail])).toEqual([
       ['op-2', 'product.price-changed', { price: { from: 18500, to: 20000 } }],
-      ['op-2', 'product.updated', { fields: ['size'] }]
+      ['op-2', 'product.updated', { fields: ['size'], changes: { size: { from: null, to: '110 mm' } } }]
     ])
   })
 
@@ -228,7 +259,7 @@ describe('unidad y mínimo (004 CA2, CA13, TM5)', () => {
     expect(base.events()[0]!.detail).toMatchObject({ unit: 'litro', minMilli: 2500 })
     expect(update(id, { unit: 'metro', minimum: '' })).toEqual({ status: 'ok' })
     expect(get(id)).toMatchObject({ unit: 'metro', minMilli: null })
-    expect(base.events().slice(1)).toMatchObject([{ action: 'product.updated', detail: { fields: ['unit', 'minimum'] } }])
+    expect(base.events().slice(1)).toMatchObject([{ action: 'product.updated', detail: { fields: ['unit', 'minimum'], changes: { unit: { from: 'litro', to: 'metro' }, minimum: { from: '2.5 litros', to: null } } } }])
     expect(update(id, { unit: 'metro' })).toEqual({ status: 'ok' })
     expect(base.events()).toHaveLength(2)
   })

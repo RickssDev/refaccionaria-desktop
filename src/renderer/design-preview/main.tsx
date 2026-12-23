@@ -223,7 +223,9 @@ const type = (input: HTMLInputElement, text: string) => {
 const open: Partial<Record<Screen, () => Promise<unknown>>> = {
   catalogo: async () => undefined,
   'catalogo-moto': async () => {
-    type(await until(() => document.querySelector<HTMLInputElement>('input[role="combobox"]')), 'ft150 2020')
+    const vehicle = await until(() => document.querySelector<HTMLInputElement>('input[role="combobox"]'))
+    vehicle.focus() // la lista solo se abre con el foco en el campo
+    type(vehicle, 'ft150 2020')
     ;(await until(() => document.querySelector<HTMLElement>('[role="option"]'))).click()
     await until(() => document.querySelector('.p-group'))
   },

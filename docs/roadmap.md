@@ -38,7 +38,7 @@ registros acordada.
 - `INSERT OR REPLACE` se salta el borrado protegido de `audit_events` y de los productos sin movimientos (visto en 004). Ningún código lo usa y `test/repo/stock-writes.test.ts` lo vigila; se corrige con una migración aparte, que cierra también 004/R16.
 - Deuda de la spec 004 (aceptada en `/review`, 2026-12-23):
   - Tests — 004/R11 `privacy.test.ts` busca cifras de 4 dígitos en un log con UUID: puede fallar por azar · 004/R14 e2e del historial sin fecha, hora ni costo, ni entrada desde la ficha.
-  - Datos y bitácora — 004/R12 unidad y mínimo con antes → después · 004/R16 `OR REPLACE` por `rowid` con claves foráneas apagadas.
+  - Datos y bitácora — ~~004/R12 unidad y mínimo con antes → después~~ (atendida en 003, T067) · 004/R16 `OR REPLACE` por `rowid` con claves foráneas apagadas.
   - Código y diseño — 004/R13 regla «por surtir», nombres de motivos y botones Entrada/Ajuste repetidos · 004/R15 tamaño de la existencia en la ficha frente a `system.md`.
   - Pantalla — a 1366×768 «Guardar» queda cortado en la captura de un movimiento (aceptado por el usuario; `Ctrl+G` funciona).
 - Spec 003 liberada sin `/review` (decisión del usuario, 2026-12-22): pendiente una revisión independiente, a más tardar antes de pasar a producción con el cliente.

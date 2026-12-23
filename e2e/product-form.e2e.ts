@@ -191,6 +191,54 @@ test('compatibilidades, modelo nuevo sin perder lo escrito, universal con confir
   await expect(piece(window, 'Balata de tambor')).toContainText('Universal')
 })
 
+test('una moto escrita sin confirmar no se pierde: guardar la señala y salir pregunta; borrarla basta (CA5, CA8)', async () => {
+  const window = await start()
+  const model = field(window, /^Otro modelo/)
+  const missing = window.getByRole('alert').filter({ hasText: 'Falta agregarla: pulsa Enter, o borra lo escrito.' })
+  const fitments = window.getByRole('list', { name: 'Modelos a los que le queda' }).getByRole('listitem')
+  await openNew(window)
+  await model.focus()
+  await window.keyboard.type('ft150')
+  await expect(window.getByRole('status').filter({ hasText: '1 moto coincide' })).toHaveCount(1)
+  // Es lo único escrito y aun así salir pregunta.
+  await window.keyboard.press('Alt+t')
+  await expect(discard(window)).toBeVisible()
+  await window.keyboard.press('Escape')
+  await expect(model).toHaveValue('ft150')
+
+  await fillRequired(window, 'Balata de tambor', '95')
+  // Sigue escrita al pasar a otros campos.
+  await expect(model).toHaveValue('ft150')
+  await window.keyboard.press('Control+g')
+  await expect(missing).toBeVisible()
+  await expect(model).toBeFocused()
+  await expect(heading(window)).toHaveText('Producto nuevo')
+  await window.keyboard.press('Enter')
+  await expect(field(window, /^Desde/)).toBeFocused()
+  await expect(missing).toHaveCount(0)
+  await window.keyboard.press('Enter')
+  await expect(fitments).toHaveCount(1)
+  await expect(window.getByRole('status').filter({ hasText: 'Agregada: Italika FT150 todos los años.' })).toHaveCount(1)
+  await window.getByRole('button', { name: /Quitar Italika FT150/ }).focus()
+  await window.keyboard.press('Delete')
+  await expect(window.getByRole('status').filter({ hasText: 'Quitada: Italika FT150 todos los años.' })).toHaveCount(1)
+  await expect(model).toBeFocused()
+
+  // Elegida y sin agregar: borrar el texto la quita, con el aviso, sin pulsar Enter.
+  await window.keyboard.type('dt150')
+  await window.keyboard.press('Enter')
+  await window.keyboard.press('Control+g')
+  await expect(missing).toBeVisible()
+  await window.keyboard.press('Control+a')
+  await window.keyboard.press('Delete')
+  await expect(missing).toHaveCount(0)
+  await window.keyboard.press('Tab')
+  await expect(model).toHaveValue('')
+  await window.keyboard.press('Control+g')
+  await expect(heading(window)).toHaveText('Balata de tambor')
+  await expect(main(window)).toContainText('Compatibilidad sin registrar')
+})
+
 test('duplicar copia todo menos código y nº de parte, y no guarda hasta confirmar (CA6)', async () => {
   const window = await start()
   await window.keyboard.type('llanta')
@@ -383,7 +431,7 @@ test('unidad y mínimo: pieza propuesta, mínimo según la unidad, se copian al 
   await window.keyboard.press('Control+g')
   await expect(main(window)).toContainText('3 litros')
   await openSection(window, 'Alt+b', 'Bitácora')
-  await expect(event(window, 'cambió: mínimo')).toBeVisible()
+  await expect(event(window, '→ «3 litros»')).toBeVisible()
 })
 
 test('si la pieza se contó mientras se editaba, el cambio de unidad se rechaza en su campo (004 CA2, TM5)', async () => {

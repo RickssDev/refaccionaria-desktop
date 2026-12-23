@@ -715,6 +715,7 @@ p {
 
 .p__line {
   position: relative;
+  isolation: isolate; /* el radio no tapa la lista de motos que flota encima */
 }
 
 /* El radio ocupa todo el renglón: se elige con clic en cualquier parte y su foco rodea la pieza */
@@ -839,8 +840,10 @@ p {
   text-align: center;
 }
 
+/* Sin texto no ocupa lugar, pero sigue montada: si no, el lector de pantalla no la anuncia */
 .p-empty:empty {
-  display: none;
+  position: absolute;
+  padding-block: 0;
 }
 
 .p-more {

@@ -13,7 +13,7 @@ import { VehicleField } from './vehicle-field'
 type Compatibility = Pick<ProductDraft, 'universal' | 'fitments'>
 
 export interface FitmentsEditorHandle {
-  /** ¿Hay una moto elegida o años escritos sin agregar? */
+  /** ¿Hay una moto escrita o elegida, o años escritos sin agregar? */
   pending: () => boolean
   /** Como `!pending()`, pero además lo señala junto al campo: guardar así perdería esa moto. */
   complete: () => boolean
@@ -42,6 +42,9 @@ export function FitmentsEditor({
   handleRef?: Ref<FitmentsEditorHandle>
 }) {
   const id = useId()
+  /** Lo escrito en «Otro modelo» sin confirmar. */
+  const [typed, setTyped] = useState<string | null>(null)
+  const [notice, setNotice] = useState('')
   const [picked, setPicked] = useState<{ modelId: string; label: string } | null>(null)
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
@@ -65,7 +68,9 @@ export function FitmentsEditor({
   })
   useShortcuts({ 'Alt+M': value.universal ? undefined : () => setDialog('model') })
 
-  const pending = !value.universal && (picked !== null || from.trim() !== '' || to.trim() !== '')
+  // Mientras se escribe manda el texto: vacío es «sin moto», aunque hubiera una elegida.
+  const hasModel = typed === null ? picked !== null : typed.trim() !== ''
+  const pending = !value.universal && (hasModel || from.trim() !== '' || to.trim() !== '')
   useImperativeHandle(
     handleRef,
     () => ({
@@ -86,7 +91,7 @@ export function FitmentsEditor({
   }
 
   function add() {
-    if (!picked) {
+    if (!picked || typed !== null) {
       setModelError('Elige un modelo de la lista.')
       return modelRef.current?.focus()
     }
@@ -96,6 +101,7 @@ export function FitmentsEditor({
     const problem = yearsProblem(range, same, maxYear(new Date()))
     if (problem) return setYearError(problem)
     onChange({ universal: false, fitments: [...value.fitments, { modelId: picked.modelId, ...range }] })
+    setNotice(`Agregada: ${picked.label} ${rangeText(range)}.`)
     setPicked(null)
     setFrom('')
     setTo('')
@@ -105,18 +111,29 @@ export function FitmentsEditor({
   }
   function remove(index: number) {
     const fitments = value.fitments.filter((_, i) => i !== index)
+    const removed = value.fitments[index]
+    if (removed) setNotice(`Quitada: ${labelOf(removed.modelId)} ${rangeText(removed)}.`)
     focus.current = { row: Math.min(index, fitments.length - 1) }
     onChange({ universal: false, fitments })
   }
   const pick = (option: { modelId: string; label: string }) => {
+    setTyped(null)
     setPicked({ modelId: option.modelId, label: option.label })
     setModelError(undefined)
     setYearError(undefined)
     focus.current = 'from'
   }
 
+  const year = (set: (text: string) => void) => (text: string) => {
+    set(text)
+    setModelError(undefined)
+  }
+
   return (
     <div className="fit">
+      <p role="status" className="sr-only">
+        {notice}
+      </p>
       <fieldset className="field choices">
         <legend>Le queda a</legend>
         <label>
@@ -169,9 +186,22 @@ export function FitmentsEditor({
               if (!event.repeat) add()
             }}
           >
-            <VehicleField label="Otro modelo" models={models} value={picked?.label ?? ''} onPick={pick} onClear={() => setPicked(null)} inputRef={modelRef} error={modelError} />
-            <Field label="Desde" type="text" mono numeric value={from} onChange={setFrom} inputRef={fromRef} error={yearError} errorId={`${id}-years`} />
-            <Field label="Hasta" type="text" mono numeric value={to} onChange={setTo} error={yearError} errorId={`${id}-years`} />
+            <VehicleField
+              label="Otro modelo"
+              models={models}
+              value={picked?.label ?? ''}
+              onPick={pick}
+              onClear={() => setPicked(null)}
+              draft={typed}
+              onDraft={(text) => {
+                setTyped(text)
+                setModelError(undefined)
+              }}
+              inputRef={modelRef}
+              error={modelError}
+            />
+            <Field label="Desde" type="text" mono numeric value={from} onChange={year(setFrom)} inputRef={fromRef} error={yearError} errorId={`${id}-years`} />
+            <Field label="Hasta" type="text" mono numeric value={to} onChange={year(setTo)} error={yearError} errorId={`${id}-years`} />
             <Button variant="row" shortcut="Enter" onClick={add}>
               Agregar
             </Button>

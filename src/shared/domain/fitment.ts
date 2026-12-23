@@ -2,7 +2,7 @@ import { lookupKey, lookupWords } from './lookup-key'
 
 /** Compatibilidades con motos y cuatrimotos: rangos de años y sus textos (CA1, CA3, CA8). */
 export const YEAR_MIN = 1950
-const OPTIONS_MAX = 8
+export const OPTIONS_MAX = 8
 
 /** `null, null` = todos los años; `yearTo: null` = desde ese año en adelante. */
 export interface YearRange {

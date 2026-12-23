@@ -31,8 +31,8 @@ export function ListsScreen({
 }: {
   api: Api
   options: CatalogOptions
-  /** Vuelve a leer las listas; al terminar, `options` ya trae lo guardado. */
-  onReload: () => Promise<void>
+  /** Vuelve a leer las listas; al terminar, `options` ya trae lo guardado. Dice si se pudo. */
+  onReload: () => Promise<boolean>
   /** Cambió algo que el catálogo muestra. */
   onChanged: () => void
   onBack: () => void
@@ -63,9 +63,11 @@ export function ListsScreen({
     setAlert('')
     setDialog(next)
   }
+  /** Tras un cambio ya guardado: si la lista no se puede releer, que no parezca que falló el cambio. */
+  const reload = async () => setAlert((await onReload()) ? '' : 'El cambio se guardó, pero no se pudo actualizar la lista. Vuelve a abrir esta pantalla.')
   async function saved(chosen: Chosen, text: string) {
     onChanged()
-    await onReload()
+    await reload()
     setDialog(null)
     setSelected(chosen)
     setStatus(`Guardado: ${text}`)
@@ -85,10 +87,11 @@ export function ListsScreen({
     if (!result?.ok) return setAlert(failureText(result))
     if (result.data.status === 'in-use') {
       setAlert(inUse(name, result.data.products))
-      return onReload()
+      await onReload()
+      return
     }
     onChanged()
-    await onReload()
+    await reload()
     const next: Chosen | undefined = neighbor && { kind, id: neighbor.id }
     setSelected(next)
     setStatus(`Se eliminó ${name}.`)
