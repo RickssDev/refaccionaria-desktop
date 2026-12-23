@@ -11,14 +11,15 @@ const fail = (problem: QuantityProblem): ParsedQuantity => ({ ok: false, problem
 
 /**
  * Lee una cantidad escrita a mano: punto para los decimales (hasta tres) y comas solo como separador
- * de miles bien colocado. «2,5» se rechaza: no se adivina. Por pieza, solo enteros.
+ * de miles bien colocado. «2,5» y «0,500» se rechazan: no se adivina. Por pieza, solo enteros.
  */
 export function parseQuantity(text: string, unit: Unit): ParsedQuantity {
   const typed = text.trim()
   if (typed === '') return fail('empty')
   if (/^-/.test(typed)) return fail('negative')
-  if (/^[0-9]+,[0-9]{1,2}$/.test(typed)) return fail('decimal-comma')
-  const match = /^([0-9]{1,3}(?:,[0-9]{3})+|[0-9]*)(?:\.([0-9]+))?$/.exec(typed)
+  // Ningún número con miles empieza por cero: «0,500» es medio, no quinientos.
+  if (/^(?:[0-9]+,[0-9]{1,2}|0+,[0-9]+)$/.test(typed)) return fail('decimal-comma')
+  const match = /^([1-9][0-9]{0,2}(?:,[0-9]{3})+|[0-9]*)(?:\.([0-9]+))?$/.exec(typed)
   if (!match || (match[1] === '' && match[2] === undefined)) return fail('format')
   const decimals = match[2] ?? ''
   if (decimals.length > 3) return fail('decimals')

@@ -585,8 +585,9 @@ p {
   font-weight: var(--weight-bold);
 }
 
+/* Vacía no ocupa sitio, pero sigue montada: con `display: none` el aviso podría no anunciarse */
 .field__warning:empty {
-  display: none;
+  position: absolute;
 }
 
 .select {
@@ -1159,6 +1160,13 @@ p {
 
 .two .mv__head h2 {
   font-size: var(--text-body);
+}
+
+/* En la captura el historial es secundario: lo dominante es la cantidad y «Quedarán» */
+.two .mv__head h2,
+.two .mv__cols,
+.two .mv__line strong {
+  font-weight: var(--weight-regular);
 }
 
 .end + .mv {

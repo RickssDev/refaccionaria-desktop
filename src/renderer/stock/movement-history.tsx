@@ -7,6 +7,7 @@ import type { StockMovement } from '@shared/schemas/stock'
 import { call, failureText } from '../app/ipc'
 import { Button } from '../components/button'
 import { AlertRegion } from '../components/notice'
+import { useSingleRun } from '../components/use-single-run'
 
 const day = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short' })
 const dayAndYear = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -52,6 +53,7 @@ export function MovementHistory({ api, productId, actions }: { api: Api; product
   const [alert, setAlert] = useState('')
   const titleId = useId()
   const list = useRef<HTMLUListElement>(null)
+  const { run } = useSingleRun()
   /** Primer movimiento recién traído con «Ver más»: ahí sigue la lectura. */
   const focusAt = useRef<number | null>(null)
 
@@ -102,10 +104,12 @@ export function MovementHistory({ api, productId, actions }: { api: Api; product
         <div className="p-more">
           <Button
             variant="quiet"
-            onClick={() => {
-              focusAt.current = movements?.length ?? 0
-              void load(next)
-            }}
+            onClick={() =>
+              void run(async () => {
+                focusAt.current = movements?.length ?? 0
+                await load(next)
+              })
+            }
           >
             Ver más
           </Button>

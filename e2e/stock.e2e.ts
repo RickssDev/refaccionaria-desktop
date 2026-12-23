@@ -152,6 +152,35 @@ test('F6 filtra lo que hay que surtir, se combina con lo demás y se quita con t
   await expect(searchBox(window)).toBeFocused()
 })
 
+test('al surtir una pieza desde «Por surtir», el foco pasa a la que ocupa su lugar (CA3, CA9, R6)', async () => {
+  const { window } = await start()
+  await window.keyboard.press('F6')
+  await expectPieces(window, ['Junta de cabeza', 'Llanta trasera'])
+  await window.keyboard.press('ArrowDown')
+  await expect(window.getByRole('radio', { name: 'Junta de cabeza', exact: true })).toBeFocused()
+  await openAgain(window, 'F7')
+  await window.keyboard.type('9')
+  await window.keyboard.press('Control+g')
+  await expectPieces(window, ['Llanta trasera'])
+  await expect(status(window, 'Entrada guardada: Junta de cabeza. Hay 9 piezas.')).toBeVisible()
+  await expect(window.getByRole('radio', { name: 'Llanta trasera', exact: true })).toBeFocused()
+  await openAgain(window, 'F7')
+  await expect(heading(window)).toHaveText('Entrada de llanta trasera')
+})
+
+test('sin productos no hay «Ver por surtir», y F6 tampoco hace nada (CA9, R7)', async () => {
+  launched = await launchApp()
+  const { window } = launched
+  await createAdmin(window, ADMIN, ADMIN_PW)
+  await expect(main(window)).toContainText('Aún no hay productos')
+  await expect(visibleKey(window, 'F6')).toHaveCount(0)
+  await window.keyboard.press('F6')
+  // Espera a una consulta completa: si F6 cambiara la vista, ya se vería.
+  await window.waitForTimeout(500)
+  await expect(heading(window)).toHaveText('Catálogo')
+  await expect(main(window)).toContainText('Aún no hay productos')
+})
+
 test('entrada desde el catálogo: la cuenta antes de guardar, el costo que se actualiza y la vuelta a la misma pieza (CA3, CA4, CA13)', async () => {
   const { window } = await start()
   await openMovement(window, 'llanta', 'Llanta trasera', 'F7')
@@ -171,6 +200,11 @@ test('entrada desde el catálogo: la cuenta antes de guardar, el costo que se ac
     ['.capture__quantity input', '.sum div:last-child .mono', '.mv__line > :nth-child(3)', '.sum dd'].map((selector) => getComputedStyle(document.querySelector(selector)!).fontFamily.includes('Mono'))
   )
   expect(fonts).toEqual([true, true, true, false])
+  // El historial es secundario: nada en negrita (design.md → Pendiente del evaluador, 1; R9).
+  const weights = await window.evaluate(() => ['.mv__head h2', '.mv__cols', '.mv__line strong'].map((selector) => getComputedStyle(document.querySelector(`.two ${selector}`)!).fontWeight))
+  expect(weights).toEqual(['400', '400', '400'])
+  // Las regiones de los avisos están montadas antes de tener texto: así se anuncian (R2).
+  await expect(main(window).locator('.capture').getByRole('status')).toHaveCount(2)
   await expect(line(window, 'Quedarán')).toHaveText('8 piezas')
   await window.keyboard.press('Tab')
   await expect(field(window, /^Costo por pieza/)).toBeFocused()
@@ -401,8 +435,12 @@ test('historial en la ficha: del más reciente al más antiguo, «Ver más» y v
   await expect(movements(window)).toHaveCount(50)
   for (const key of ['F7', 'F8']) await expect(visibleKey(window, key)).toBeVisible()
   expect(await seriousA11yViolations(window)).toEqual([])
-  await window.getByRole('button', { name: /Ver más/ }).focus()
-  await window.keyboard.press('Enter')
+  // Dos pulsaciones antes de que llegue la respuesta no repiten la página (R4).
+  await window.getByRole('button', { name: /Ver más/ }).evaluate((button: HTMLElement) => {
+    button.focus()
+    button.click()
+    button.click()
+  })
   await expect(movements(window)).toHaveCount(60)
   await expect(movements(window).nth(50)).toBeFocused()
   await expect(window.getByRole('button', { name: /Ver más/ })).toHaveCount(0)
@@ -435,6 +473,7 @@ test('desactivar dice cuánto queda; inactivo no admite movimientos y al reactiv
   await expect(heading(window)).toHaveText('Balatas delanteras')
   await window.keyboard.press('Alt+d')
   await expect(window.getByRole('dialog', { name: '¿Desactivar Balatas delanteras?' })).toContainText('Quedan 12 piezas')
+  await expect(window.getByRole('dialog')).toHaveAccessibleDescription(/Quedan 12 piezas/)
   await window.keyboard.press('Enter')
   await expect(status(window, 'Producto desactivado')).toBeVisible()
   await expect(main(window)).toContainText('Hay 12 piezas')
@@ -455,4 +494,41 @@ test('desactivar dice cuánto queda; inactivo no admite movimientos y al reactiv
   await expect(status(window, 'Balatas delanteras ya está en el catálogo.')).toBeVisible()
   await window.keyboard.press('Alt+i')
   await expect(piece(window, 'Balatas delanteras')).toContainText('12 piezas')
+})
+
+test('una pieza inactiva con poca existencia no dice «Por surtir» (CA9, R5)', async () => {
+  const { window } = await start()
+  await window.keyboard.type('llanta')
+  await expectPieces(window, ['Llanta trasera'])
+  await window.keyboard.press('ArrowDown')
+  await window.keyboard.press('Enter')
+  await expect(main(window)).toContainText('Por surtir')
+  await window.keyboard.press('Alt+d')
+  await window.keyboard.press('Enter')
+  await expect(status(window, 'Producto desactivado')).toBeVisible()
+  await expect(main(window)).toContainText('Hay 2 piezas')
+  await expect(main(window)).not.toContainText('Por surtir')
+  await window.keyboard.press('Escape')
+  await window.keyboard.press('Alt+i')
+  await expectPieces(window, ['Llanta trasera'])
+  await expect(piece(window, 'Llanta trasera')).toContainText('2 piezas')
+  await expect(piece(window, 'Llanta trasera')).not.toContainText('Por surtir')
+})
+
+test('la tecla que llega en cuanto reaparece el catálogo no se pierde (CA3, R17)', async () => {
+  const { window } = await start()
+  await openMovement(window, 'balatas', 'Balatas delanteras', 'F8')
+  await window.keyboard.type('9')
+  // En la misma tarea en que la lista vuelve a dibujarse: ahí el atajo y el foco ya tienen que estar.
+  await window.evaluate(() => {
+    const observer = new MutationObserver(() => {
+      if (document.querySelector('h1')?.textContent !== 'Catálogo') return
+      observer.disconnect()
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'F7', bubbles: true, cancelable: true }))
+    })
+    observer.observe(document.body, { subtree: true, childList: true, characterData: true })
+  })
+  await window.keyboard.press('Control+g')
+  await expect(heading(window)).toHaveText('Entrada de balatas delanteras')
+  await expect(field(window, /^Cuántas llegaron/)).toBeFocused()
 })

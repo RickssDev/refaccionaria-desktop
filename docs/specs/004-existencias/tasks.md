@@ -131,6 +131,23 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
 - [x] T059 Medir la ficha con historial y el alta con unidad y mínimo — `src/renderer/design-preview/main.tsx`, `src/renderer/styles/base.css` — hecho cuando: `evaluate.mjs` pasa con `criterios-gestion.json` (ficha) y `criterios-alta.json` (alta) de la 003 · verificación manual: Ficha y Alta a 1366 y 1920 px contra `design.md` → Pantallas — cubre: CA1, CA2, CA8 — depende: T057
   - nota: `evaluate.mjs` pasa con `criterios-gestion.json` y `criterios-alta.json`; Ficha y Alta aprobadas por el usuario (2026-12-23)
 
+### Correcciones de la review (ronda 1)
+- [x] T063 Test de la coma decimal tras un cero: «0,500», «0,250» y «00,5000» se rechazan en cantidades e importes; «2,500» sigue siendo dos mil quinientos — `src/shared/domain/quantity.test.ts`, `src/shared/domain/money.test.ts` — hecho cuando: falla porque hoy se leen como 500 — cubre: CA6 — añadida por /review: R1
+- [x] T064 Rechazar la coma decimal tras un cero — `src/shared/domain/quantity.ts`, `src/shared/domain/money.ts` — hecho cuando: T063 pasa — cubre: CA4, CA6 — depende: T063 — añadida por /review: R1
+- [x] T065 Test e2e de los avisos montados, el historial sin repetir y en peso normal, la pieza inactiva sin «Por surtir», el foco tras surtir, `F6` sin catálogo, la descripción del diálogo y el nombre de la unidad fija — `e2e/stock.e2e.ts`, `e2e/product-form.e2e.ts` — hecho cuando: cada comprobación falla por su hallazgo — cubre: CA2, CA3, CA5, CA8, CA9, CA10 — añadida por /review: R2, R4, R5, R6, R7, R8, R9, R10
+- [x] T066 Mantener montada la región de avisos del campo y dejar en peso normal el historial de la captura — `src/renderer/styles/base.css` — hecho cuando: sus casos de T065 pasan y `evaluate.mjs` pasa con `design/criterios-movimiento.json` — cubre: CA4, CA5 — depende: T065 — añadida por /review: R2, R9
+- [x] T067 Impedir dos cargas a la vez con «Ver más» — `src/renderer/stock/movement-history.tsx` — hecho cuando: su caso de T065 pasa — cubre: CA8 — depende: T065 — añadida por /review: R4
+- [x] T068 Llevar el foco a la pieza que ocupa el lugar de la que salió de la lista y desactivar `F6` sin catálogo — `src/renderer/catalog/catalog-screen.tsx` — hecho cuando: sus casos de T065 pasan — cubre: CA3, CA9 — depende: T065 — añadida por /review: R6, R7
+- [x] T069 Decir «Por surtir» solo en piezas activas — `src/renderer/stock/stock-amount.tsx` — hecho cuando: su caso de T065 pasa — cubre: CA9 — depende: T065 — añadida por /review: R5
+- [x] T070 Describir el diálogo de confirmación con su contenido — `src/renderer/components/dialog.tsx`, `src/renderer/components/confirm-dialog.tsx` — hecho cuando: su caso de T065 pasa — cubre: CA10 — depende: T065 — añadida por /review: R8
+- [x] T071 Mostrar la unidad fija con el mismo nombre que el selector — `src/renderer/catalog/product-form.tsx` — hecho cuando: su caso de T065 pasa — cubre: CA2 — depende: T065 — añadida por /review: R10
+- [x] T072 Detectar la escritura de la existencia tras un texto entre comillas o una subconsulta — `test/repo/stock-writes.test.ts` — hecho cuando: los dos casos nuevos fallan con la regla actual y pasan con la corregida — cubre: CA7 — añadida por /review: R3
+- [x] T073 Repetir la suite completa: tests, lint y tipos, los e2e dos veces con la app empaquetada y `evaluate.mjs` en las cinco pantallas — `e2e/packaged.e2e.ts` — hecho cuando: todo en verde, sin omitidos, y `%APPDATA%/Refaccionaria` idéntica — cubre: CA11 — depende: T064, T066, T067, T068, T069, T070, T071, T072 — añadida por /review
+  - nota: 577 tests, lint y tipos; e2e 65/65 dos veces con la app empaquetada; `evaluate.mjs` en las cinco pantallas; carpeta real idéntica por lista, tamaño, fecha y hash (A15). Una primera pasada falló en «ajustes: cada motivo…» (4 de 20 al repetirlo): era R17, corregido en T074 y T075; después, 10 de 10
+- [x] T074 Test e2e de la tecla que llega en el mismo instante en que reaparece el catálogo — `e2e/stock.e2e.ts` — hecho cuando: falla siempre, no al azar — cubre: CA3 — añadida por /review: R17
+- [x] T075 Conectar los atajos y el foco de la lista a la vez que se dibuja la pantalla — `src/renderer/components/use-shortcuts.ts`, `src/renderer/catalog/catalog-screen.tsx` — hecho cuando: T074 pasa y T073 se repite en verde — cubre: CA3 — depende: T074 — añadida por /review: R17
+  - nota: guardando y pulsando `F8` seguido, de 15 teclas perdidas en 192 vueltas a 0 en 522
+
 ## Integración y documentación
 - [x] T060 Actualizar `docs/security.md` (existencias en la clasificación; RS3.a y RS3.b siguen mitigadas con los canales nuevos) y `docs/roadmap.md` (pendiente: `INSERT OR REPLACE` se salta el borrado protegido de la bitácora y de los productos sin movimientos; atendido: el e2e que abría la carpeta real) — `docs/security.md`, `docs/roadmap.md` — hecho cuando: los estados cambian por corrección y `python .ai/bin/aidd.py validate` no añade errores — depende: T059
 - [x] T061 Correr la suite completa: tests, lint y tipos a la vez, los e2e dos veces y los de la app empaquetada sobre un build actual con otro nombre de instalador, sin ejecutarlo — `e2e/packaged.e2e.ts` — hecho cuando: todo en verde, ninguno omitido, el instalador 0.3.0 sigue intacto y `%APPDATA%/Refaccionaria` queda idéntica (archivos, fechas y esquema) — cubre: CA11 — depende: T003, T043, T058, T059
@@ -153,16 +170,16 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
 | Criterio | Tarea(s) de test | Tarea(s) de implementación |
 |---|---|---|
 | CA1 | T011, T014, T022 | T031, T032, T035, T050, T051, T056, T059 |
-| CA2 | T010, T015, T019, T023 | T030, T032, T041, T042, T036, T052, T059 |
-| CA3 | T012, T016, T022, T025 | T033, T038, T054, T055, T057 |
-| CA4 | T016, T022 | T038, T054, T057 |
-| CA5 | T012, T016, T022 | T033, T038, T054, T055, T057 |
-| CA6 | T010, T011, T012, T016, T018, T022 | T030, T031, T033, T038, T054 |
-| CA7 | T010, T016, T022, T026 | T030, T038, T055 |
-| CA8 | T016, T017, T022, T040 | T037, T038, T053, T056, T059 |
-| CA9 | T014, T022, T040, T043 | T032, T035, T050, T051 |
-| CA10 | T016, T022 | T038, T056 |
-| CA11 | T013, T019, T024, T025, T061 | T033, T034, T039, T055 |
+| CA2 | T010, T015, T019, T023, T065 | T030, T032, T041, T042, T036, T052, T059, T071 |
+| CA3 | T012, T016, T022, T025, T065, T074 | T033, T038, T054, T055, T057, T068, T075 |
+| CA4 | T016, T022, T063 | T038, T054, T057, T064, T066 |
+| CA5 | T012, T016, T022, T065 | T033, T038, T054, T055, T057, T066 |
+| CA6 | T010, T011, T012, T016, T018, T022, T063 | T030, T031, T033, T038, T054, T064 |
+| CA7 | T010, T016, T022, T026, T072 | T030, T038, T055 |
+| CA8 | T016, T017, T022, T040, T065 | T037, T038, T053, T056, T059, T067 |
+| CA9 | T014, T022, T040, T043, T065 | T032, T035, T050, T051, T068, T069 |
+| CA10 | T016, T022, T065 | T038, T056, T070 |
+| CA11 | T013, T019, T024, T025, T061, T073 | T033, T034, T039, T055 |
 | CA12 | T012, T018, T022 | T033, T038, T039, T054 |
 | CA13 | T015, T016, T020, T021, T022 | T032, T042, T036, T038, T058 |
 
@@ -182,7 +199,7 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
 |---|---|
 | docs/design/system.md, docs/design/system.html, src/renderer/styles/tokens.css | T001 |
 | migrations/0004-existencias.sql, test/fixtures/schema-3.sqlite | T002, T010, T030 |
-| src/shared/domain/quantity.ts | T011, T031 |
+| src/shared/domain/quantity.ts | T011, T031, T063, T064 |
 | src/shared/domain/stock-rules.ts | T012, T033 |
 | src/shared/domain/catalog-rules.ts | T015, T032 |
 | src/main/stock/stock-service.ts, src/main/stock/stock-queries.ts | T016, T017, T037, T038 |
@@ -191,14 +208,14 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
 | src/main/catalog/products-service.ts | T015, T036 |
 | src/shared/access/policy.ts, src/shared/ipc/channels.ts, src/shared/schemas/catalog.ts, src/shared/schemas/stock.ts, src/preload/index.ts | T013, T025, T032, T033, T034 |
 | src/main/ipc/channels/stock.ts, src/main/ipc/channels/catalog.ts, src/main/bootstrap.ts | T018, T019, T020, T039 |
-| src/renderer/stock/ | T050, T053, T054 |
-| src/renderer/catalog/ | T041, T050, T051, T052, T055, T056 |
+| src/renderer/stock/ | T050, T053, T054, T067, T069 |
+| src/renderer/catalog/ | T041, T050, T051, T052, T055, T056, T068, T071, T075 |
 | src/renderer/audit/audit-text.ts | T021, T042, T058 |
-| test/repo/stock-writes.test.ts | T026 |
-| e2e/packaged.e2e.ts | T003, T061 |
+| test/repo/stock-writes.test.ts | T026, T072 |
+| e2e/packaged.e2e.ts | T003, T061, T073 |
 | src/main/privacy.test.ts | T020, T042 |
-| src/renderer/styles/base.css, src/renderer/design-preview/main.tsx | T041, T050, T051, T052, T053, T054, T055, T056, T057, T059 |
-| src/main/catalog/test-support.ts, e2e/ (nuevos y existentes) | T014, T022, T023, T024, T025, T040, T041, T042, T043 |
+| src/renderer/styles/base.css, src/renderer/design-preview/main.tsx | T041, T050, T051, T052, T053, T054, T055, T056, T057, T059, T066 |
+| src/main/catalog/test-support.ts, e2e/ (nuevos y existentes) | T014, T022, T023, T024, T025, T040, T041, T042, T043, T065 |
 | docs/architecture.md, docs/security.md, docs/observability.md, docs/deployment.md, docs/roadmap.md | T060, T090, T091 |
 
 | Requisito no funcional | Tarea(s) de test o verificación manual (T095) |

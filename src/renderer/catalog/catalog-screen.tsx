@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { can, type Role } from '@shared/access/policy'
 import { searchProblem } from '@shared/domain/catalog-rules'
 import { vehicleLabel, type VehicleOption } from '@shared/domain/fitment'
@@ -35,8 +35,8 @@ interface Found {
   universalTotal: number
   lowTotal: number
 }
-/** A dónde va el foco cuando la lista esté dibujada: el buscador o la pieza en esa posición. */
-type Focus = 'search' | { index: number } | { id: string }
+/** A dónde va el foco cuando la lista esté dibujada: el buscador, la pieza en esa posición o una pieza (si ya no está, la que ocupa su `place`). */
+type Focus = 'search' | { index: number } | { id: string; place: number }
 type View = { kind: 'list' } | { kind: 'sheet'; productId: string; notice?: string } | { kind: 'form'; source: FormSource; from: 'list' | 'sheet' } | { kind: 'lists' } | { kind: 'movement'; productId: string; movement: 'entrada' | 'conteo'; from: 'list' | 'sheet' }
 
 const NO_FILTER: Query = { text: '', vehicle: null, categoryId: '', inactive: false, low: false }
@@ -139,14 +139,15 @@ export function CatalogScreen({ api, role, guard }: { api: Api; role: Role; guar
 
   const items = found?.items ?? []
   const chosen = items.find((item) => item.id === selected)
-  useEffect(() => {
+  // Con el dibujo, como los atajos: lo que se teclea al volver ya cae en su sitio.
+  useLayoutEffect(() => {
     const target = focus.current
     if (target === null || view.kind !== 'list' || (found && found === stale.current)) return
     if (target === 'search') {
       strip.current?.search()
       focus.current = null
     } else if (found) {
-      const item = 'id' in target ? found.items.find(({ id }) => id === target.id) : found.items[target.index]
+      const item = 'id' in target ? (found.items.find(({ id }) => id === target.id) ?? found.items[Math.min(target.place, found.items.length - 1)]) : found.items[target.index]
       const row = item && document.getElementById(pieceId(item.id))
       if (row) row.focus()
       else strip.current?.search()
@@ -191,9 +192,9 @@ export function CatalogScreen({ api, role, guard }: { api: Api; role: Role; guar
   const markChanged = () => {
     changed.current = true
   }
-  /** Vuelve a la lista como estaba, con el foco en la pieza (o en buscar, si ya no aparece). */
+  /** Vuelve a la lista como estaba, con el foco en la pieza; si ya no aparece, en la que ocupa su lugar, o en buscar si no queda ninguna. */
   async function backToList(productId?: string) {
-    focus.current = productId === undefined ? 'search' : { id: productId }
+    focus.current = productId === undefined ? 'search' : { id: productId, place: items.findIndex(({ id }) => id === productId) }
     setView({ kind: 'list' })
     if (!changed.current) return
     changed.current = false
@@ -213,7 +214,7 @@ export function CatalogScreen({ api, role, guard }: { api: Api; role: Role; guar
     change({ inactive: !query.inactive, low: false })
     strip.current?.search()
   }
-  const toggleLow = query.inactive
+  const toggleLow = query.inactive || isEmpty
     ? undefined
     : () => {
         change({ low: !query.low })

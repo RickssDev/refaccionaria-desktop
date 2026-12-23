@@ -375,7 +375,7 @@ test('unidad y mínimo: pieza propuesta, mínimo según la unidad, se copian al 
   await expect(heading(window)).toHaveText('Editar producto')
   await expect(main(window)).toContainText('Ya tiene movimientos: la unidad no se puede cambiar.')
   await expect(main(window).getByRole('combobox', { name: /Se cuenta por/ })).toHaveCount(0)
-  await expect(unit).toHaveValue('litro')
+  await expect(unit).toHaveValue('Litro')
   await expect(unit).toHaveAttribute('readonly', '')
   await expect(unit).toHaveAccessibleDescription(/Ya tiene movimientos/)
   expect(await seriousA11yViolations(window)).toEqual([])

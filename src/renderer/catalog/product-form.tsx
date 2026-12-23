@@ -208,7 +208,7 @@ export function ProductForm({
   const text = (
     field: Exclude<ProductField, 'categoryId' | 'fitments'>,
     label: string,
-    more: { mono?: boolean; warning?: string; readOnly?: boolean; hint?: string } = {}
+    more: { mono?: boolean; warning?: string; readOnly?: boolean; hint?: string; value?: string } = {}
   ) => (
     <Field
       label={label}
@@ -256,7 +256,7 @@ export function ProductForm({
           {text('cost', ['Costo', per, '(opcional)'].filter(Boolean).join(' '), { mono: true })}
           <div className="form-grid__three">
             {unitFixed ? (
-              text('unit', 'Se cuenta por', { readOnly: true, hint: 'Ya tiene movimientos: la unidad no se puede cambiar.' })
+              text('unit', 'Se cuenta por', { readOnly: true, value: UNIT_OPTIONS.find(({ id }) => id === draft.unit)?.name, hint: 'Ya tiene movimientos: la unidad no se puede cambiar.' })
             ) : (
               <SelectField
                 label="Se cuenta por"

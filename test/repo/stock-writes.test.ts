@@ -6,11 +6,21 @@ import { describe, expect, it } from 'vitest'
 // escribe, ni reemplaza filas (`OR REPLACE` se salta los triggers de borrado).
 const root = resolve(import.meta.dirname, '..', '..')
 
+/** Lo que hay entre SET y su WHERE (el que no está entre paréntesis) o la comilla que cierra el SQL: lo que sigue solo lee. */
+function setClause(sql: string, quote: string): string {
+  let depth = 0
+  for (const token of sql.matchAll(/[()`'"]|\bWHERE\b/gi)) {
+    if (token[0] === '(') depth++
+    else if (token[0] === ')') depth--
+    else if (token[0] === quote || (depth === 0 && /where/i.test(token[0]))) return sql.slice(0, token.index)
+  }
+  return sql
+}
+
 function problemsIn(code: string): string[] {
   const found: string[] = []
   if (/\bOR\s+REPLACE\b|\bREPLACE\s+INTO\b/i.test(code)) found.push('reemplaza filas')
-  // Entre SET y WHERE (o el final del SQL): lo que viene después solo lee.
-  for (const [, set] of code.matchAll(/\bUPDATE\s+products\s+SET\s+([\s\S]*?)(?:\bWHERE\b|[`'"]\s*[,)]|$)/gi)) if (/\bstock_milli\s*=/i.test(set!)) found.push('actualiza la existencia')
+  for (const match of code.matchAll(/([`'"]?)\s*\bUPDATE\s+(?:OR\s+\w+\s+)?products\s+SET\s/gi)) if (/\bstock_milli\s*=/i.test(setClause(code.slice(match.index + match[0].length), match[1]!))) found.push('actualiza la existencia')
   for (const [, columns] of code.matchAll(/\bINSERT\s+(?:OR\s+\w+\s+)?INTO\s+products\s*\(([^)]*)\)/gi)) if (/\bstock_milli\b/i.test(columns!)) found.push('inserta la existencia')
   if (/\bDO\s+UPDATE\s+SET\b[\s\S]*?\bstock_milli\s*=/i.test(code)) found.push('actualiza la existencia')
   return found
@@ -26,6 +36,8 @@ describe('la existencia solo cambia por movimientos (P14, CA7, TM3)', () => {
     'db.prepare("UPDATE products SET stock_milli = ? WHERE id = ?")',
     "db.prepare('UPDATE products SET cost_cents = ?, stock_milli=? WHERE id = ?')",
     'db.exec(`UPDATE products\n  SET stock_milli = 0`)',
+    'db.prepare("UPDATE products SET unit = \'pieza\', stock_milli = 0 WHERE id = ?")',
+    'db.exec(`UPDATE products SET cost_cents = (SELECT max(cost_cents) FROM stock_movements WHERE note = "x"), stock_milli = 0`)',
     "db.prepare('INSERT INTO products (id, code, stock_milli) VALUES (?, ?, ?)')",
     "db.prepare('INSERT OR REPLACE INTO products (id) VALUES (?)')",
     "db.prepare('REPLACE INTO stock_movements (id) VALUES (?)')",

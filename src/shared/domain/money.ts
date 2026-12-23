@@ -8,15 +8,16 @@ const fail = (problem: MoneyProblem): ParsedMoney => ({ ok: false, problem })
 
 /**
  * Lee un importe escrito a mano: `$` y espacios a los lados opcionales, punto para los centavos y
- * comas solo como separador de miles bien colocado. «12,50» se rechaza: no se adivina.
+ * comas solo como separador de miles bien colocado. «12,50» y «0,500» se rechazan: no se adivina.
  */
 export function parseCents(text: string): ParsedMoney {
   const trimmed = text.trim()
   if (/^-/.test(trimmed)) return fail('negative')
   const amount = trimmed.replace(/^\$\s*/, '')
   if (amount === '') return fail('empty')
-  if (/^[0-9]+,[0-9]{1,2}$/.test(amount)) return fail('decimal-comma')
-  const match = /^([0-9]{1,3}(?:,[0-9]{3})+|[0-9]*)(?:\.([0-9]+))?$/.exec(amount)
+  // Ningún número con miles empieza por cero: «0,500» es medio, no quinientos.
+  if (/^(?:[0-9]+,[0-9]{1,2}|0+,[0-9]+)$/.test(amount)) return fail('decimal-comma')
+  const match = /^([1-9][0-9]{0,2}(?:,[0-9]{3})+|[0-9]*)(?:\.([0-9]+))?$/.exec(amount)
   if (!match || (match[1] === '' && match[2] === undefined)) return fail('format')
   const decimals = match[2] ?? ''
   if (decimals.length > 2) return fail('decimals')
