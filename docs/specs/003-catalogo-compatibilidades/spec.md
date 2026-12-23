@@ -1,8 +1,8 @@
 ---
 id: 003
 slug: catalogo-compatibilidades
-status: implemented
-released: v0.3.0 (2026-12-22)
+status: released
+released: v0.4.1 (2026-12-23)
 created: 2026-12-21
 extends: [002]
 ---
@@ -167,3 +167,4 @@ Ninguna.
 | 2026-12-23 | Comportamiento modificado por 004 en v0.4.0: existencia, unidad y «Por surtir» en el catálogo y la ficha (CA1, CA3, CA4), unidad y mínimo en la captura (CA5, CA6), cuánto queda al desactivar (CA11), eventos nuevos en la bitácora (CA14) e importes como «0,500» rechazados | /release |
 | 2026-12-23 | Vuelve a `approved` por la review posterior a v0.3.0: T066–T076 | /review |
 | 2026-12-23 | CA5: se aclara cuándo dos códigos son el mismo (decisión del usuario, R25); CA14: antes → después de cada campo editado, como pide P15 (R1) | /review |
+| 2026-12-23 | Correcciones de la review liberadas en v0.4.1 (primera entrega: v0.3.0, 2026-12-22) | /release |

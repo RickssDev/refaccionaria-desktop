@@ -41,7 +41,10 @@ registros acordada.
   - Datos y bitácora — ~~004/R12 unidad y mínimo con antes → después~~ (atendida en 003, T067) · 004/R16 `OR REPLACE` por `rowid` con claves foráneas apagadas.
   - Código y diseño — 004/R13 regla «por surtir», nombres de motivos y botones Entrada/Ajuste repetidos · 004/R15 tamaño de la existencia en la ficha frente a `system.md`.
   - Pantalla — a 1366×768 «Guardar» queda cortado en la captura de un movimiento (aceptado por el usuario; `Ctrl+G` funciona).
-- Spec 003 liberada sin `/review` (decisión del usuario, 2026-12-22): pendiente una revisión independiente, a más tardar antes de pasar a producción con el cliente.
+- ~~Spec 003 liberada sin `/review`~~ (hecha el 2026-12-23 en tres rondas; correcciones en v0.4.1).
+- Deuda de la spec 003 (aceptada en `/review`, 2026-12-23):
+  - Tests — 003/R14 descarte de respuestas viejas de la búsqueda · 003/R15 alta «sin ratón» que enfoca por código · 003/R16 duplicar sin comparar todos los campos · 003/R21 clave del nº de parte y avisos al editar · 003/R22 renombrar una categoría · 003/R23 «en uso» con un producto inactivo · 003/R24 texto literal en modelo y categoría.
+  - Código y pantalla — 003/R20 el precio del renglón sin su nombre para el lector de pantalla · 003/R26 filtro del catálogo copiado en el total y en los renglones.
 - Primera entrega al taller: probar el instalador **sin red** (en v0.1.0 la prueba manual fue con red; el modo sin red lo cubre `e2e/offline.e2e.ts`).
 - RS1.b: cifrado de la base y de los respaldos (spec propia, si el cliente lo pide).
 - Integración por API con la Point Smart (requiere internet; cambiaría P12 con una enmienda).

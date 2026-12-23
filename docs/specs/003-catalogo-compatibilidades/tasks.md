@@ -206,6 +206,8 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
   - Rollback de ensayo: 0.4.0 instalada encima → entra el mismo administrador, sigue el producto y los eventos nuevos se leen con el nombre del campo.
   - Desinstalación: borra solo `%LOCALAPPDATA%/Programs/Refaccionaria`; repos intactos y datos reales idénticos.
   - Método: teclado y UI Automation de Windows, **con red**. El clic en la lista de motos se probó en los e2e, no aquí.
+- Aprobado por RickssDev el 2026-12-23 12:53 para v0.4.1 («desplegar v0.4.1 a produccion»)
+- PR #6 fusionado en `main` (6eb0ae6) con el CI en verde; etiqueta anotada `v0.4.1` sobre 3c94c3d, el commit del instalador probado (SHA-256 258efd9984c2945cff5686c4ad633858d8958b30f0b73cc821b28064c303abb5). La instalación física en el taller (sin red; revisar después `ipc.failed` y `app.fatal` en `logs/app.log`) la hace el usuario
 
 ## Cobertura
 | Criterio | Tarea(s) de test | Tarea(s) de implementación |
