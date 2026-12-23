@@ -170,11 +170,13 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
 - [x] T075 Contar como pendiente la moto sin confirmar, limpiar su error al borrarla, y anunciar coincidencias y cambios — `src/renderer/catalog/vehicle-field.tsx`, `src/renderer/catalog/fitments-editor.tsx`, `src/shared/domain/fitment.ts` — hecho cuando: T072 y sus casos de T071 pasan — cubre: CA3, CA8 — depende: T071, T072 — añadida por /review: R3, R12, R17, R18, R19
   - nota: la vista de diseño (`design-preview/main.tsx`) enfoca el campo antes de escribir, como una persona
 - [x] T076 Aclarar en la spec la escritura del código (CA5) y el antes → después de las ediciones (CA14), y actualizar observabilidad y la deuda 004/R12 — `docs/specs/003-catalogo-compatibilidades/spec.md`, `docs/observability.md`, `docs/roadmap.md` — hecho cuando: `python .ai/bin/aidd.py validate` no da errores en la 003 fuera de la review pendiente — cubre: CA5, CA14 — depende: T067 — añadida por /review: R1, R25
+- [x] T077 Tests e2e de la categoría del filtro eliminada, `Enter` tras cambiar de moto, los avisos de «Motos y categorías» si no se puede releer, y la marca en la ficha del empleado y del administrador — `e2e/catalog.e2e.ts`, `e2e/access.e2e.ts`, `e2e/helpers/catalog-data.ts` — hecho cuando: los tres primeros fallan por su hallazgo; el de la marca pasa hoy — cubre: CA2, CA3, CA4, CA9, CA10 — añadida por /review: R27, R28, R29, R30
+- [x] T078 Quitar del filtro una categoría que ya no existe, olvidar la pieza elegida con cualquier cambio de filtro y decir qué se guardó cuando falla la relectura — `src/renderer/catalog/catalog-screen.tsx`, `src/renderer/catalog/lists-screen.tsx` — hecho cuando: T077 pasa — cubre: CA2, CA3, CA9, CA10 — depende: T077 — añadida por /review: R27, R28, R29
 
 - [x] T090 Actualizar `docs/architecture.md` según «Impacto en arquitectura» del plan — depende: T043
 - [x] T091 Actualizar `docs/deployment.md` (rollback de 0.3.0 a 0.2.0), `docs/observability.md` (eventos nuevos) y `.ai/project.yaml` (`catalog_list_write`) — depende: T059
   - nota: de paso, el resumen de observability.md decía que la auditoría era «propuesta»: está en uso desde la 002
-- [x] T092 Marcar spec como `implemented`
+- [ ] T092 Marcar spec como `implemented`
 
 ## Despliegue (lo ejecuta `/release`)
 
@@ -200,15 +202,15 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
 | Criterio | Tarea(s) de test | Tarea(s) de implementación |
 |---|---|---|
 | CA1 | T014, T016, T025, T027 | T032, T034, T052, T053, T054, T073 |
-| CA2 | T013, T016, T025, T039, T068, T071 | T032, T034, T052, T053, T054, T074 |
-| CA3 | T014, T016, T025, T039, T068, T069, T071 | T032, T034, T052, T053, T054, T070, T073, T075 |
-| CA4 | T016, T025, T071 | T034, T043, T055 |
+| CA2 | T013, T016, T025, T039, T068, T071, T077 | T032, T034, T052, T053, T054, T074, T078 |
+| CA3 | T014, T016, T025, T039, T068, T069, T071, T077 | T032, T034, T052, T053, T054, T070, T073, T075, T078 |
+| CA4 | T016, T025, T071, T077 | T034, T043, T055 |
 | CA5 | T013, T016, T017, T022, T026, T063, T072 | T032, T034, T036, T041, T042, T050, T057, T064, T076 |
 | CA6 | T026 | T057 |
 | CA7 | T012, T017, T018, T026 | T031, T036, T037, T042, T051, T057 |
 | CA8 | T014, T017, T026, T072 | T032, T036, T042, T056, T057, T075 |
-| CA9 | T018, T025, T026 | T037, T043, T056, T057, T058, T074 |
-| CA10 | T011, T018, T025 | T030, T037, T043, T058 |
+| CA9 | T018, T025, T026, T077 | T037, T043, T056, T057, T058, T074, T078 |
+| CA10 | T011, T018, T025, T077 | T030, T037, T043, T058, T078 |
 | CA11 | T011, T017, T025, T069 | T030, T036, T053, T055, T070 |
 | CA12 | T019, T020, T024, T028, T061 | T033, T038, T040, T058 |
 | CA13 | T016, T018, T019, T025, T026, T071 | T033, T034, T036, T037, T038, T053, T057, T074 |
