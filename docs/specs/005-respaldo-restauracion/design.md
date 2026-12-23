@@ -1,6 +1,6 @@
 ---
 spec: 005-respaldo-restauracion
-status: draft
+status: approved         # aprobado por el usuario 2026-12-23
 exploration: loop
 threshold: 80
 floor: 3
@@ -123,3 +123,4 @@ Ninguno nuevo. Solo la respuesta de los controles del sistema (`--duration-fast`
 | 2026-12-23 | diseño | Botón «Restaurar» | Primario, no de peligro: la información actual se guarda antes | /design-spec 005 (c2) |
 | 2026-12-23 | diseño | Observaciones del evaluador sobre c2 | Se aplican al construir (ver "Pendiente del evaluador") | /design-spec 005 |
 | 2026-12-23 | supuesto | Fechas, personas y cantidades de los bocetos | Datos de ejemplo rotulados; no son del cliente | /design-spec |
+| 2026-12-23 | diseño | Aprobación del acta | `design.md` aprobado con `c2` y las correcciones de "Pendiente del evaluador" | usuario |
