@@ -130,7 +130,7 @@ test('un empleado consulta el catálogo pero no puede cambiarlo: ni acciones, ni
   await window.getByRole('radio', { name: 'Llanta trasera', exact: true }).focus()
   await window.keyboard.press('Enter')
   await expect(heading(window)).toHaveText('Llanta trasera')
-  for (const text of ['0007', 'LT-9018', 'Llantas', '90/90-18', 'C-1', 'Lleva cámara.', '$1,890.50', '$610.00', 'Italika DT150', '2018–2023', 'Italika FT150', '2019–2024', 'Vento Workman 150', 'todos los años'])
+  for (const text of ['0007', 'LT-9018', 'Pirelli', 'Llantas', '90/90-18', 'C-1', 'Lleva cámara.', '$1,890.50', '$610.00', 'Italika DT150', '2018–2023', 'Italika FT150', '2019–2024', 'Vento Workman 150', 'todos los años'])
     await expect(main(window)).toContainText(text)
   await noActions()
 

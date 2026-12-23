@@ -216,6 +216,25 @@ test('si no se pueden leer motos y categorías, el aviso sigue aunque la búsque
   await expect(alert).toBeVisible()
 })
 
+test('en «Motos y categorías», si no se puede releer: dice que sí se guardó, y «en uso» conserva su motivo (CA9, CA10)', async () => {
+  const window = await start({ seed: true })
+  await window.keyboard.press('Alt+m')
+  await expect(heading(window)).toHaveText('Motos y categorías')
+  await launched!.app.evaluate(({ ipcMain }) => {
+    ipcMain.removeHandler('catalog:options')
+    ipcMain.handle('catalog:options', () => ({ ok: false, error: { code: 'INTERNAL', operationId: 'prueba' } }))
+  })
+  await window.getByRole('radio', { name: /^Balatas/ }).focus()
+  await window.keyboard.press('Delete')
+  await expect(main(window).getByRole('alert').filter({ hasText: 'No se puede eliminar Balatas: la usa 1 producto.' })).toBeVisible()
+  await window.keyboard.press('Control+Shift+N')
+  await window.keyboard.type('Frenos')
+  await window.keyboard.press('Enter')
+  await expect(window.getByRole('dialog')).toHaveCount(0)
+  await expect(main(window).getByRole('alert').filter({ hasText: 'El cambio se guardó, pero no se pudo actualizar la lista.' })).toBeVisible()
+  await expect(main(window)).not.toContainText('Inténtalo de nuevo')
+})
+
 test('Enter en el buscador va a la primera pieza de esa búsqueda, no a la elegida antes (CA2)', async () => {
   const window = await start({ seed: true })
   await window.getByRole('radio', { name: 'Llanta trasera', exact: true }).focus()
@@ -228,6 +247,38 @@ test('Enter en el buscador va a la primera pieza de esa búsqueda, no a la elegi
   expect(first).not.toBe('Llanta trasera')
   await window.keyboard.press('Enter')
   await focusedPiece(window, first!)
+
+  // Igual al cambiar de moto.
+  await window.keyboard.press('F2')
+  await window.keyboard.press('Control+a')
+  await window.keyboard.press('Delete')
+  await expect(pieces(window)).toHaveCount(5)
+  await window.getByRole('radio', { name: 'Llanta trasera', exact: true }).focus()
+  await window.keyboard.press('Space')
+  await window.keyboard.press('F3')
+  await window.keyboard.type('ft150')
+  await window.keyboard.press('Enter')
+  await expectPieces(window, ['Balatas delanteras', 'Junta de cabeza', 'Llanta trasera', 'Aceite 4T 1 L'])
+  await expect(searchBox(window)).toBeFocused()
+  await window.keyboard.press('Enter')
+  await focusedPiece(window, 'Balatas delanteras')
+})
+
+test('eliminar la categoría del filtro lo quita: vuelven todas las piezas (CA3, CA10)', async () => {
+  const window = await start({ seed: true })
+  await window.getByLabel(/^Categoría/).selectOption({ label: 'Tornillería' })
+  await expect(main(window).locator('.p-empty')).toHaveText('No hay piezas registradas en Tornillería')
+  await window.keyboard.press('Alt+m')
+  await expect(heading(window)).toHaveText('Motos y categorías')
+  await window.getByRole('radio', { name: /^Tornillería/ }).focus()
+  await window.keyboard.press('Delete')
+  await window.getByRole('dialog').getByRole('button', { name: /Eliminar/ }).focus()
+  await window.keyboard.press('Enter')
+  await expect(window.getByRole('status').filter({ hasText: 'Se eliminó Tornillería.' })).toBeVisible()
+  await window.keyboard.press('Escape')
+  await expect(heading(window)).toHaveText('Catálogo')
+  await expect(pieces(window)).toHaveCount(5)
+  await expect(main(window).locator('.p-empty')).toHaveText('')
 })
 
 test('↑ ↓ y Enter abren la ficha, Esc vuelve al mismo renglón (CA1, CA4)', async () => {
@@ -242,7 +293,7 @@ test('↑ ↓ y Enter abren la ficha, Esc vuelve al mismo renglón (CA1, CA4)', 
   for (const key of ['Enter', 'Alt+E', 'Ctrl+D']) await expect(row.locator('kbd', { hasText: key })).toBeVisible()
   await window.keyboard.press('Enter')
   await expect(heading(window)).toHaveText('Llanta trasera')
-  for (const text of ['0007', 'LT-9018', 'Llantas', '90/90-18', 'C-1', 'Lleva cámara.', '$1,890.50', '$610.00', 'Italika DT150', '2018–2023', 'Italika FT150', '2019–2024', 'Vento Workman 150', 'todos los años'])
+  for (const text of ['0007', 'LT-9018', 'Pirelli', 'Llantas', '90/90-18', 'C-1', 'Lleva cámara.', '$1,890.50', '$610.00', 'Italika DT150', '2018–2023', 'Italika FT150', '2019–2024', 'Vento Workman 150', 'todos los años'])
     await expect(main(window)).toContainText(text)
   expect(await seriousA11yViolations(window)).toEqual([])
   await window.keyboard.press('Escape')

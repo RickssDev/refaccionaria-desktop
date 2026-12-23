@@ -65,6 +65,7 @@ export async function seedCatalog(window: Page) {
         code: '0007',
         name: 'Llanta trasera',
         partNumber: 'LT-9018',
+        brand: 'Pirelli',
         size: '90/90-18',
         location: 'C-1',
         price: '1890.50',

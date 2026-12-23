@@ -69,19 +69,19 @@ export function CatalogScreen({ api, role, guard }: { api: Api; role: Role; guar
   /** Turno de la última consulta: una respuesta de otro turno es vieja y se descarta. */
   const turn = useRef(0)
 
-  /** Vuelve a leer motos y categorías; si no se puede, devuelve el aviso. */
-  const loadOptions = useCallback(async (): Promise<string | undefined> => {
+  /** Vuelve a leer motos y categorías; dice si se pudo. */
+  const loadOptions = useCallback(async (): Promise<boolean> => {
     const result = await call(api.getCatalogOptions())
     if (!result?.ok) {
-      const failure = failureText(result)
-      setOptionsAlert(failure)
-      return failure
+      setOptionsAlert(failureText(result))
+      return false
     }
     setOptionsAlert('')
-    const { models } = result.data
+    const { models, categories } = result.data
     setOptions(result.data)
-    // La moto del filtro pudo cambiar de nombre o eliminarse en «Motos y categorías».
-    setQuery((current) => {
+    // La moto o la categoría del filtro pudo cambiar de nombre o eliminarse en «Motos y categorías».
+    setQuery((asked) => {
+      const current = asked.categoryId && !categories.some((c) => c.id === asked.categoryId) ? { ...asked, categoryId: '' } : asked
       if (!current.vehicle) return current
       const { modelId, year, label } = current.vehicle
       const model = models.find((m) => m.id === modelId)
@@ -89,7 +89,7 @@ export function CatalogScreen({ api, role, guard }: { api: Api; role: Role; guar
       const updated = vehicleLabel(model, year)
       return updated === label ? current : { ...current, vehicle: { modelId, year, label: updated } }
     })
-    return undefined
+    return true
   }, [api])
   useEffect(() => {
     void Promise.resolve().then(loadOptions)
@@ -148,6 +148,8 @@ export function CatalogScreen({ api, role, guard }: { api: Api; role: Role; guar
 
   const change = (part: Partial<Query>) => {
     setStatus('')
+    // Otra consulta: `Enter` va a su primera pieza, no a la elegida en la anterior.
+    setSelected(undefined)
     setQuery((current) => ({ ...current, ...part }))
   }
   /** ↓ o `Enter` en el buscador: a la pieza elegida o a la primera, sin esperar a la pausa de teclear. */
@@ -350,8 +352,6 @@ export function CatalogScreen({ api, role, guard }: { api: Api; role: Role; guar
         focusRef={strip}
         onText={(text) => {
           wait.current = TYPING_MS
-          // Otra búsqueda: `Enter` va a su primera pieza, no a la elegida en la anterior.
-          setSelected(undefined)
           change({ text })
         }}
         onVehicle={(vehicle) => change({ vehicle })}
