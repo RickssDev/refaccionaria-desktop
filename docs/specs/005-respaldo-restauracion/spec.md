@@ -78,6 +78,7 @@ una PC nueva. Atiende RD1, RD2 y RS1 **parcialmente** (ver Cobertura de riesgos)
 ## Diseño
 Debe dar tranquilidad: en cinco segundos se sabe si la información está a salvo y qué falta hacer.
 Restaurar debe sentirse serio, sin asustar. Sistema: [docs/design/system.md](../../design/system.md).
+Diseño: [design.md](design.md).
 
 Pantallas y qué debe lograr cada una:
 - **Respaldos** (admin, nueva): ver la última copia en USB y hacer otra; debajo, los respaldos de la PC.
@@ -136,6 +137,7 @@ Ninguna.
 | 2026-12-23 | supuesto | ¿Se pide la contraseña al restaurar con sesión abierta? | Sí: la sesión no expira y la acción deshace trabajo | /specify |
 | 2026-12-23 | supuesto | Intentos en la PC nueva | 5 fallos y 5 minutos, igual que al entrar | /specify, según 002 |
 | 2026-12-23 | supuesto | Tamaño máximo de un archivo a restaurar | 2 GB | /specify |
+| 2026-12-23 | diseño | ¿Cómo se ven Respaldos y Restaurar? | Candidato c2, 84/100 | [design.md](design.md) |
 
 ## Notas para /plan
 - Ya existen la copia en caliente antes de migrar y su nombre con fecha y esquema: reutilizarlos.
