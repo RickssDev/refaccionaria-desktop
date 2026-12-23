@@ -198,6 +198,15 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
   - nota: PR #4 fusionado en `main` (02d0245) con el CI en verde; etiqueta anotada `v0.3.0` sobre c8d76cb, el commit del instalador probado (SHA-256 c4f6e3b4a080535ef314b794fdc145120689626bc555adff66052d00eef6f767). La instalación física en el taller (sin red; revisar después `db.migration.failed`, `ipc.failed` y `app.fatal` en `logs/app.log`) la hace el usuario
 - [x] T098 Marcar spec como `released`
 
+### Segunda entrega: v0.4.1, correcciones de la review
+- Prueba de entrega OK 2026-12-23 (agente, autorizada por el usuario) en esta PC, con `Refaccionaria Setup 0.4.1.exe` (SHA-256 258efd99…3abb5, commit 3c94c3d) sobre `Refaccionaria Setup 0.4.0.exe` (bed2c995…0e72e), con la carpeta de datos real apartada antes y restaurada después:
+  - 0.4.0 con un administrador y un producto ficticios, renombrado → 0.4.1 encima: se conservan el perfil, su contraseña, el producto y la bitácora; sin migración ni respaldo nuevo, como corresponde.
+  - Renombrarlo en 0.4.1 deja «nombre «Balata vieja» → «Balata nueva»»; el evento de 0.4.0 se sigue leyendo «cambió: nombre». Una moto escrita sin confirmar se señala y no deja guardar; al borrarla, guarda.
+  - Log sin errores ni avisos, y sin nombres, contraseñas, piezas ni precios.
+  - Rollback de ensayo: 0.4.0 instalada encima → entra el mismo administrador, sigue el producto y los eventos nuevos se leen con el nombre del campo.
+  - Desinstalación: borra solo `%LOCALAPPDATA%/Programs/Refaccionaria`; repos intactos y datos reales idénticos.
+  - Método: teclado y UI Automation de Windows, **con red**. El clic en la lista de motos se probó en los e2e, no aquí.
+
 ## Cobertura
 | Criterio | Tarea(s) de test | Tarea(s) de implementación |
 |---|---|---|
