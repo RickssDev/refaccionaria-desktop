@@ -75,8 +75,9 @@ a la PC del taller ni se envía por chat o correo.
 
 ## Rollback
 1. Desinstalar la versión nueva e instalar el instalador de la versión anterior.
-2. Si la versión nueva migró la base, restaurar el respaldo previo desde la pantalla de respaldos
-   (o copiar el `.sqlite` del respaldo sobre `data/refaccionaria.sqlite` con la app cerrada).
+2. Si la versión nueva migró la base, la anterior no la abre: con la app cerrada, copiar el `.sqlite`
+   del respaldo previo sobre `data/refaccionaria.sqlite` (y borrar sus `-wal` y `-shm`).
+   La pantalla «Respaldos» (desde 0.5.0) sirve para volver a una fecha **sin cambiar de versión**.
 - Tiempo estimado: < 15 minutos en sitio.
 - Las ventas registradas entre la migración y el rollback se pierden si se restaura el respaldo:
   se anotan antes de restaurar.
@@ -91,6 +92,8 @@ a la PC del taller ni se envía por chat o correo.
   `backups/refaccionaria-…-esquema-3.sqlite` (el respaldo que hizo 0.4.0 al migrar). Se conservan los
   perfiles, el catálogo y la bitácora hasta ese momento y se pierde lo hecho después con 0.4.0:
   existencias, movimientos, unidades, mínimos y cualquier otro cambio.
+- **De 0.5.0 a 0.4.1:** no hay migración; basta reinstalar 0.4.1, sin restaurar nada. Los respaldos
+  quedan en su carpeta, dejan de hacerse solos y la bitácora muestra los eventos nuevos con su nombre interno.
 
 ## Hotfix
 - Rama: `hotfix/<slug>` desde el tag entregado `vX.Y.Z`.
@@ -115,13 +118,13 @@ a la PC del taller ni se envía por chat o correo.
 No hay servidor del que recuperar la base.
 Correcciones:
 - RD1.a Respaldo automático antes de migrar (P7) con test — estado: mitigada (v0.1.0; spec 001: `src/main/db/migrator.test.ts`)
-- RD1.b Pantalla de respaldo manual y restauración (a USB o carpeta elegida) — estado: pendiente
+- RD1.b Pantalla de respaldo manual y restauración (a USB o carpeta elegida) — estado: implementada (spec 005; se libera con la v0.5.0); falta probarla con una USB real (T095)
 - RD1.c Prueba de actualización desde la versión instalada antes de cada entrega — estado: pendiente
 
 ### RD2 · Media — Falla de disco o robo de la PC
 Toda la información vive en un solo equipo.
 Correcciones:
-- RD2.a Recordatorio periódico de respaldo externo (USB) con fecha del último respaldo visible — estado: pendiente
+- RD2.a Recordatorio periódico de respaldo externo (USB) con fecha del último respaldo visible — estado: implementada (spec 005; se libera con la v0.5.0)
 - RD2.b Documentar en el manual del cliente cómo restaurar en otra PC — estado: pendiente
 
 ### RD3 · Media — Impresora térmica incompatible o desconectada

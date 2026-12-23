@@ -45,7 +45,7 @@ updated: 2026-12-22
 |---|---|---|---|
 | Canales IPC del preload | IPC local | sesión local | lista cerrada; validación zod (P10, P11) |
 | Archivo `data.sqlite` | archivo local | permisos de Windows | contiene todos los datos del negocio |
-| Respaldos `.sqlite` (carpeta y USB) | archivo | ninguno | ver RS1 |
+| Respaldos `.sqlite` (carpeta y USB) | archivo | ninguno | ver RS1. Al restaurar, el archivo no es de confianza: se copia aparte y se exige tamaño ≤ 2 GB, integridad, la estructura exacta de una versión conocida, datos válidos y un administrador; pide contraseña, con espera de 5 min tras 5 fallos (spec 005, ADR 0009) |
 | Importación de archivos (si una spec la añade, p. ej. CSV de productos) | archivo | admin | validar como entrada externa |
 | Instalador `.exe` | distribución | — | integridad: ver RD4 en deployment.md |
 | `soporte/restablecer-soporte.json` en la carpeta de datos (spec 002) | archivo | firma Ed25519 | se lee solo al arrancar; equipo, vigencia (24 h) y nonce de un solo uso; rechazos auditados |
@@ -84,7 +84,7 @@ Reglas base en `shared/agent-security.md` del plugin. Específicas de este proye
 Cualquiera con acceso a la PC o a una USB de respaldo puede leer ventas, salarios y hashes.
 
 Correcciones:
-- RS1.a Recomendar al cliente cuenta de Windows con contraseña y BitLocker — estado: pendiente
+- RS1.a Recomendar al cliente cuenta de Windows con contraseña y BitLocker — estado: implementada en pantalla («Respaldos», spec 005; se libera con la v0.5.0); pendiente su texto en el manual del cliente (objetivo 5)
 - RS1.b Evaluar cifrado de la base (p. ej. SQLCipher) y de los respaldos en una spec propia — estado: pendiente
 
 ### RS2 · Media — Pérdida de acceso del único admin

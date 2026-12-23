@@ -1,5 +1,5 @@
 ---
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # Roadmap
@@ -47,6 +47,7 @@ registros acordada.
   - Código y pantalla — 003/R20 el precio del renglón sin su nombre para el lector de pantalla · 003/R26 filtro del catálogo copiado en el total y en los renglones.
 - Primera entrega al taller: probar el instalador **sin red** (en v0.1.0 la prueba manual fue con red; el modo sin red lo cubre `e2e/offline.e2e.ts`).
 - RS1.b: cifrado de la base y de los respaldos (spec propia, si el cliente lo pide).
+- La Barra del administrador ya no admite una quinta sección a 1366 px: el objetivo 3 debe replantearla (visto en 005).
 - Integración por API con la Point Smart (requiere internet; cambiaría P12 con una enmienda).
 - Modelo de impresora térmica del cliente.
 - Retención de registros (con el cliente).
