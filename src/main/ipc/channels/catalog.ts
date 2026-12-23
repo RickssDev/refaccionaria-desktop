@@ -1,7 +1,8 @@
-import { rolesFor } from '@shared/access/policy'
+import { can, rolesFor, type Session } from '@shared/access/policy'
 import { Empty } from '@shared/schemas/app-status'
 import {
   CatalogOptions,
+  type CatalogItem,
   CreateProductInput,
   CreateProductResult,
   DeleteCategoryInput,
@@ -14,6 +15,7 @@ import {
   SaveCategoryResult,
   SaveModelInput,
   SaveModelResult,
+  SearchInactiveInput,
   SearchInput,
   SearchResult,
   SetProductActiveInput,
@@ -38,15 +40,26 @@ export interface CatalogChannelDeps {
 const read = rolesFor('catalog.read')
 const manage = rolesFor('catalog.manage')
 
+/** El último movimiento es parte del historial: quien no lo puede ver recibe `null` (004 CA11, TM2). */
+const forSession = <T extends CatalogItem>(item: T, session: Session | null): T => (can(session?.role, 'stock.manage') ? item : { ...item, lastMovement: null })
+
 /** Canales `catalog:*` (CA12, CA13): consulta para los dos roles, cambios e inactivos solo para administradores. */
 export function createCatalogChannels(deps: CatalogChannelDeps) {
   const { queries, products, lists } = deps
   return [
-    defineChannel({ name: 'catalog:search', access: read, input: SearchInput, handler: (input) => SearchResult.parse(queries.search(input)) }),
+    defineChannel({
+      name: 'catalog:search',
+      access: read,
+      input: SearchInput,
+      handler: (input, { session }) => {
+        const result = queries.search(input)
+        return SearchResult.parse({ ...result, items: result.items.map((item) => forSession(item, session)) })
+      }
+    }),
     defineChannel({
       name: 'catalog:search-inactive',
       access: manage,
-      input: SearchInput,
+      input: SearchInactiveInput,
       handler: (input) => SearchResult.parse(queries.search(input, { inactive: true }))
     }),
     defineChannel({
@@ -62,7 +75,7 @@ export function createCatalogChannels(deps: CatalogChannelDeps) {
           deps.onDenied({ channel, session, operationId, reason: 'role' })
           return GetProductResult.parse({ status: 'not-found' })
         }
-        return GetProductResult.parse(product ? { status: 'ok', product } : { status: 'not-found' })
+        return GetProductResult.parse(product ? { status: 'ok', product: forSession(product, session) } : { status: 'not-found' })
       }
     }),
     defineChannel({ name: 'catalog:options', access: read, input: Empty, handler: () => CatalogOptions.parse(queries.options()) }),

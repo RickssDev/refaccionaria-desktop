@@ -13,9 +13,12 @@ import { appChannels, configureAppChannels } from './ipc/channels/app'
 import { createAuditChannels } from './ipc/channels/audit'
 import { createAuthChannels } from './ipc/channels/auth'
 import { createCatalogChannels } from './ipc/channels/catalog'
+import { createStockChannels } from './ipc/channels/stock'
 import { createUsersChannels } from './ipc/channels/users'
 import type { ChannelDefinition, DeniedCall } from './ipc/registry'
 import type { Logger } from './logging/logger'
+import { createStockQueries } from './stock/stock-queries'
+import { createStockService } from './stock/stock-service'
 import { createUsersService } from './users/users-service'
 
 export interface ChannelSetup {
@@ -64,8 +67,9 @@ export function buildChannels(options: { status: AppStatus; db?: DatabaseSync; l
     logger,
     onDenied
   })
+  const stock = createStockChannels({ stock: createStockService({ db, sessions, logger, clock }), history: createStockQueries(db) })
   return {
-    definitions: [...appChannels, ...createAuthChannels(auth), ...createUsersChannels(users), ...createAuditChannels({ db }), ...catalog],
+    definitions: [...appChannels, ...createAuthChannels(auth), ...createUsersChannels(users), ...createAuditChannels({ db }), ...catalog, ...stock],
     getSession: () => sessions.get(),
     onDenied,
     sessions

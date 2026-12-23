@@ -1,5 +1,7 @@
 import { z } from 'zod'
 import { PAGE_SIZE, type ProductField } from '../domain/catalog-rules'
+import { UNITS, type Unit } from '../domain/quantity'
+import { MOVEMENT_KINDS } from '../domain/stock-rules'
 import { Id } from './users'
 
 // Topes contra abuso (TM6). Los límites de captura, con su mensaje por campo, están en
@@ -7,7 +9,8 @@ import { Id } from './users'
 const Text = z.string().max(1000)
 const Year = z.number().int()
 
-export const SearchInput = z
+/** Los inactivos no tienen «Por surtir». */
+export const SearchInactiveInput = z
   .object({
     text: z.string().max(100).optional(),
     modelId: Id.optional(),
@@ -16,6 +19,8 @@ export const SearchInput = z
     offset: z.number().int().min(0).max(1_000_000).optional()
   })
   .strict()
+export type SearchInactiveInput = z.infer<typeof SearchInactiveInput>
+export const SearchInput = SearchInactiveInput.extend({ low: z.boolean().optional() }).strict()
 export type SearchInput = z.infer<typeof SearchInput>
 
 export const ProductInput = z
@@ -30,6 +35,8 @@ export const ProductInput = z
     notes: Text,
     price: Text,
     cost: Text,
+    unit: z.enum(UNITS),
+    minimum: Text,
     universal: z.boolean(),
     fitments: z.array(z.object({ modelId: Id, yearFrom: Year.nullable(), yearTo: Year.nullable() }).strict()).max(500)
   })
@@ -62,10 +69,16 @@ export const CatalogItem = z.object({
   notes: z.string().nullable(),
   universal: z.boolean(),
   active: z.boolean(),
-  fitments: z.array(Fitment)
+  fitments: z.array(Fitment),
+  unit: z.enum(UNITS),
+  /** En milésimas; `null` = «Sin contar». */
+  stockMilli: z.number().int().nullable(),
+  minMilli: z.number().int().nullable(),
+  /** Parte del historial: `null` también para quien no puede verlo (004 CA11). */
+  lastMovement: z.object({ kind: z.enum(MOVEMENT_KINDS), at: z.number().int() }).nullable()
 })
 export type CatalogItem = z.infer<typeof CatalogItem>
-export const SearchResult = z.object({ items: z.array(CatalogItem).max(PAGE_SIZE), total: z.number().int(), universalTotal: z.number().int() })
+export const SearchResult = z.object({ items: z.array(CatalogItem).max(PAGE_SIZE), total: z.number().int(), universalTotal: z.number().int(), lowTotal: z.number().int() })
 export type SearchResult = z.infer<typeof SearchResult>
 export const Product = CatalogItem.extend({ categoryId: z.string(), brand: z.string().nullable() })
 export type Product = z.infer<typeof Product>
@@ -93,6 +106,8 @@ const ProductProblems = z.object({
   notes: problem,
   price: problem,
   cost: problem,
+  unit: problem,
+  minimum: problem,
   fitments: problem
 } satisfies Record<ProductField, typeof problem>)
 export const ProductWarning = z.discriminatedUnion('kind', [
@@ -130,14 +145,15 @@ export const DeleteListResult = z.discriminatedUnion('status', [Ok, InUse])
 export type DeleteListResult = z.infer<typeof DeleteListResult>
 
 /** Campo editado que se nombra en la bitácora; el precio, el costo y las compatibilidades van aparte. */
-export type AuditedField = 'code' | 'name' | 'category' | 'partNumber' | 'brand' | 'size' | 'location' | 'notes'
+export type AuditedField = 'code' | 'name' | 'category' | 'partNumber' | 'brand' | 'size' | 'location' | 'notes' | 'unit' | 'minimum'
 
 /**
  * `detail` de cada evento del catálogo (CA14): textos legibles en ese momento, nunca ids. Lo
  * escriben los servicios y lo lee src/renderer/audit/audit-text.ts.
  */
 export interface CatalogAuditDetail {
-  'product.created': { priceCents: number; costCents: number | null; universal: boolean; fitments: string[] }
+  /** Los eventos anteriores a la 0.4.0 no llevan unidad ni mínimo. */
+  'product.created': { priceCents: number; costCents: number | null; universal: boolean; fitments: string[]; unit?: Unit; minMilli?: number | null }
   'product.price-changed': { price?: { from: number; to: number }; cost?: { from: number | null; to: number | null } }
   'product.updated': { fields: AuditedField[]; fitments?: { from: string[]; to: string[] } }
   'product.deactivated': undefined

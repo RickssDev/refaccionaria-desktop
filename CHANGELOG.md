@@ -5,6 +5,29 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-23
+
+Existencias: cuántas piezas hay, qué falta por surtir y qué pasó con cada una.
+
+### Added
+- El catálogo y la ficha dicen cuánto hay de cada pieza, o «Agotado» o «Sin contar». Cada una se cuenta por pieza, litro o metro, y su precio lo indica. (spec 004)
+- «Ver por surtir» (`F6`): las piezas agotadas o en su mínimo, combinable con la búsqueda, la moto y la categoría. (spec 004)
+- El administrador registra entradas (`F7`), con su costo y una nota, y ajustes (`F8`) por conteo, merma, uso en el taller u otro motivo. Antes de guardar se ve cuánto hay y cuánto quedará. (spec 004)
+- Historial de movimientos de cada pieza: cuándo, qué pasó, quién lo hizo, cuánto había y cuánto quedó. (spec 004)
+- Existencia mínima opcional al agregar o editar una pieza. (spec 004)
+- La Bitácora muestra las entradas, los ajustes y los cambios de unidad o mínimo. (spec 004)
+
+### Changed
+- Una entrada con costo actualiza el costo de la pieza; si queda por encima del precio, avisa. (spec 004)
+- Al desactivar una pieza se dice cuánto queda; su existencia y su historial se conservan. (spec 004)
+
+### Fixed
+- Un precio o costo escrito como «0,500» ya no se guarda como $500: se pide usar punto. (spec 004)
+- Una tecla pulsada justo cuando aparece una pantalla ya no se pierde. (spec 004)
+
+### Security
+- Los movimientos no se pueden cambiar ni borrar, y la existencia solo cambia con uno. Un empleado ve cuánto hay, pero no puede registrar movimientos ni ver su historial, ni siquiera saltándose la pantalla. (spec 004)
+
 ## [0.3.0] - 2026-12-22
 
 Catálogo: las piezas del taller, con sus precios y las motos y cuatrimotos a las que les quedan.

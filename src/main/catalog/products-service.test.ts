@@ -39,7 +39,7 @@ describe('alta (CA5, CA14)', () => {
         target_id: id,
         target_name: '0001 · Balatas delanteras',
         result: 'ok',
-        detail: { priceCents: 123450, costCents: 9000, universal: false, fitments: ['Italika FT150 2019–2024'] }
+        detail: { priceCents: 123450, costCents: 9000, universal: false, fitments: ['Italika FT150 2019–2024'], unit: 'pieza', minMilli: null }
       }
     ])
     expect(base.logs).toEqual([{ level: 'info', message: 'product.created', fields: { operationId: 'op-1', actorId: base.adminId, context: { targetId: id } } }])
@@ -218,5 +218,47 @@ describe('bitácora obligatoria (CA14, TM4)', () => {
     base.sessions.end()
     expect(() => create()).toThrow(/administrador/)
     expect(base.count('products')).toBe(0)
+  })
+})
+
+describe('unidad y mínimo (004 CA2, CA13, TM5)', () => {
+  it('se guardan al dar de alta y al editar, con su evento', () => {
+    const id = created({ unit: 'litro', minimum: '2.5' })
+    expect(get(id)).toMatchObject({ unit: 'litro', minMilli: 2500, stockMilli: null })
+    expect(base.events()[0]!.detail).toMatchObject({ unit: 'litro', minMilli: 2500 })
+    expect(update(id, { unit: 'metro', minimum: '' })).toEqual({ status: 'ok' })
+    expect(get(id)).toMatchObject({ unit: 'metro', minMilli: null })
+    expect(base.events().slice(1)).toMatchObject([{ action: 'product.updated', detail: { fields: ['unit', 'minimum'] } }])
+    expect(update(id, { unit: 'metro' })).toEqual({ status: 'ok' })
+    expect(base.events()).toHaveLength(2)
+  })
+
+  it.each([
+    ['pieza', '2.5', 'Se cuenta por pieza: escribe un número entero.'],
+    ['pieza', '0', 'Debe ser mayor que cero. Déjalo vacío si no lleva mínimo.'],
+    ['litro', '-1', 'No puede ser menor que cero.'],
+    ['litro', '2,5', 'Usa punto para los decimales: 2.5.'],
+    ['metro', '100000', 'El máximo es 99,999.']
+  ] as const)('mínimo por %s de «%s»: %s', (unit, minimum, message) => {
+    expect(create({ unit, minimum })).toEqual({ status: 'invalid', fields: { minimum: message } })
+  })
+
+  it('con movimientos la unidad ya no cambia, aunque no se pase por la pantalla; lo demás sí', () => {
+    const id = created({ minimum: '4' })
+    base.stock(id, { stockMilli: 0 })
+    expect(update(id, { unit: 'litro', minimum: '4' })).toEqual({ status: 'invalid', fields: { unit: 'Ya tiene movimientos: la unidad no se puede cambiar.' } })
+    expect(get(id).unit).toBe('pieza')
+    expect(update(id, { minimum: '6', price: '200' })).toEqual({ status: 'ok' })
+    expect(get(id)).toMatchObject({ minMilli: 6000, priceCents: 20000, stockMilli: 0 })
+  })
+
+  it('editar, desactivar y reactivar no tocan la existencia', () => {
+    const id = created()
+    base.stock(id, { stockMilli: 7000 })
+    update(id, { name: 'Otra', cost: '50' })
+    service.setActive({ productId: id, active: false })
+    service.setActive({ productId: id, active: true })
+    expect(get(id)).toMatchObject({ stockMilli: 7000, costCents: 5000 })
+    expect(base.count('stock_movements')).toBe(1)
   })
 })

@@ -2,10 +2,12 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { coversYear } from '@shared/domain/fitment'
 import { lookupKey, lookupWords } from '@shared/domain/lookup-key'
+import { isLowStock } from '@shared/domain/stock-rules'
 import type { Api, IpcResult } from '@shared/ipc/channels'
 import type { AuthState } from '@shared/schemas/auth'
 import type { AuditEvent } from '@shared/schemas/audit'
 import type { CatalogOptions, Product, SearchInput } from '@shared/schemas/catalog'
+import type { StockMovement } from '@shared/schemas/stock'
 import type { UserListItem } from '@shared/schemas/users'
 import { AppShell } from '../app/app-shell'
 import type { Section } from '../components/app-bar'
@@ -19,9 +21,10 @@ import '../styles/base.css'
  * `out-design/`; T028 comprueba que esta marca nunca llega al app.asar.
  *
  * `?pantalla=crear-admin | entrada | entrada-espera | contrasena-nueva | marco | bitacora |
- * mi-contrasena | empleado | catalogo | catalogo-lista | ficha | alta | motos-categorias`
+ * mi-contrasena | empleado | catalogo | catalogo-moto | catalogo-lista | ficha | alta | movimiento |
+ * ajuste | motos-categorias`
  */
-type Screen = 'catalogo' | 'catalogo-lista' | 'ficha' | 'alta' | 'motos-categorias' | 'crear-admin' | 'entrada' | 'entrada-espera' | 'contrasena-nueva' | 'marco' | 'bitacora' | 'mi-contrasena' | 'empleado'
+type Screen = 'catalogo' | 'catalogo-moto' | 'catalogo-lista' | 'ficha' | 'alta' | 'movimiento' | 'ajuste' | 'motos-categorias' | 'crear-admin' | 'entrada' | 'entrada-espera' | 'contrasena-nueva' | 'marco' | 'bitacora' | 'mi-contrasena' | 'empleado'
 const screen = (new URLSearchParams(location.search).get('pantalla') ?? 'marco') as Screen
 
 const ok = <T,>(data: T): Promise<IpcResult<T>> => Promise.resolve({ ok: true, data })
@@ -59,7 +62,7 @@ const events: AuditEvent[] = [
 const lastAdmin = () => users.filter((u) => u.active && u.role === 'admin').length === 1
 const relabel = () => (users = users.map((u) => ({ ...u, isLastAdmin: u.active && u.role === 'admin' && lastAdmin() })))
 
-// Datos de ejemplo del candidato aceptado (docs/specs/003-…/design/candidatos/c2-catalogo.html).
+// Datos de ejemplo del candidato aceptado (docs/specs/004-…/design/candidatos/c2-catalogo.html).
 const categories = ['Aceites', 'Balatas', 'Baleros', 'Llantas', 'Piezas de motor', 'Tornillería'].map((name, i) => ({ id: uuid(200 + i), name, products: 0 }))
 const models: CatalogOptions['models'] = [
   { id: uuid(300), kind: 'cuatrimoto', make: 'Honda', name: 'TRX 250', products: 0 },
@@ -68,7 +71,7 @@ const models: CatalogOptions['models'] = [
   { id: uuid(303), kind: 'moto', make: 'Vento', name: 'Workman 150', products: 0 }
 ]
 type Fit = [model: number, from: number | null, to: number | null]
-const [DT150, FT150, WORKMAN] = [1, 2, 3] as const
+const [TRX, DT150, FT150, WORKMAN] = [0, 1, 2, 3] as const
 const piece = (
   code: string,
   name: string,
@@ -94,38 +97,55 @@ const piece = (
   notes: null,
   universal: fits === 'universal',
   active: true,
+  unit: 'pieza',
+  stockMilli: null,
+  minMilli: null,
+  lastMovement: null,
   fitments: fits === 'universal' ? [] : fits.map(([m, yearFrom, yearTo]) => ({ modelId: models[m]!.id, make: models[m]!.make, model: models[m]!.name, yearFrom, yearTo })),
   ...more
 })
+const month = (day: number, hours: number, minutes: number) => new Date(new Date().getFullYear(), 11, day, hours, minutes).getTime()
 const products: Product[] = [
-  piece('0003', 'Balatas delanteras', 'Balatas', 'BD-FT150', null, 'A-2', 18500, [[FT150, 2019, 2024]]),
-  piece('0004', 'Balatas traseras', 'Balatas', 'BT-FT150', '110 mm', 'A-2', 16000, [[FT150, 2019, 2024]]),
-  piece('0015', 'Junta de cabeza', 'Piezas de motor', 'JC-FT150', '62 mm', 'D-4', 7500, [[FT150, 2017, 2022]]),
-  piece('0007', 'Llanta trasera', 'Llantas', 'LT-9018', '90/90-18', 'C-1', 89000, [[FT150, 2019, 2024], [DT150, 2018, 2023], [WORKMAN, null, null]], {
-    costCents: 61000,
-    notes: 'Lleva cámara; revisar el sentido de giro.'
+  piece('0022', 'Aceite 4T a granel', 'Aceites', null, '20W-50', 'E-1', 9500, 'universal', { unit: 'litro', stockMilli: 18_500, minMilli: 10_000 }),
+  piece('0003', 'Balatas delanteras', 'Balatas', 'BD-FT150', null, 'A-2', 18500, [[FT150, 2019, 2024]], { stockMilli: 12_000 }),
+  piece('0004', 'Balatas traseras', 'Balatas', 'BT-FT150', null, 'A-2', 17000, [[FT150, 2019, 2024]], { stockMilli: 0 }),
+  piece('0009', 'Balero de rueda', 'Baleros', '6204-2RS', '20×47×14', 'B-4', 7500, 'universal', { stockMilli: 31_000 }),
+  piece('0015', 'Cable de acelerador', 'Piezas de motor', null, null, 'D-3', 14000, [[TRX, 2015, 2022]]),
+  piece('0007', 'Llanta trasera', 'Llantas', 'LT-9090', '90/90-18', 'C-1', 89000, [[FT150, 2019, 2024], [DT150, 2018, 2023], [WORKMAN, null, null]], {
+    costCents: 64000,
+    stockMilli: 2000,
+    minMilli: 4000,
+    lastMovement: { kind: 'uso', at: month(18, 17, 40) }
   }),
-  piece('0021', 'Aceite 4T 1 L', 'Aceites', null, '20W-50', 'E-1', 16500, 'universal'),
-  piece('0009', 'Balero de rueda', 'Baleros', '6204-2RS', '20×47×14', 'B-3', 9500, 'universal'),
-  piece('0032', 'Tornillo hexagonal', 'Tornillería', null, 'M6×20', 'F-2', 450, 'universal')
+  piece('0030', 'Manguera de gasolina', 'Piezas de motor', null, '1/4"', 'D-1', 3800, 'universal', { unit: 'metro', stockMilli: 7250 }),
+  piece('0011', 'Tornillo allen', 'Tornillería', null, 'M8×30', 'F-2', 650, 'universal', { stockMilli: 140_000 })
 ]
+const movements: StockMovement[] = (
+  [
+    ['uso', -1000, 3000, null, 'moto del cliente en rampa', month(18, 17, 40)],
+    ['merma', -1000, 4000, null, 'llegó rajada', month(12, 10, 5)],
+    ['entrada', 4000, 0, 64000, 'nota 1182', month(4, 12, 20)],
+    ['conteo', 0, null, null, null, month(1, 9, 15)]
+  ] as const
+).map(([kind, changeMilli, beforeMilli, costCents, note, occurredAt], i) => ({ seq: 9 - i, kind, changeMilli, beforeMilli, afterMilli: (beforeMilli ?? 0) + changeMilli, costCents, note, actorName: 'Rosa Méndez', occurredAt }))
 const options: CatalogOptions = {
   categories: categories.map((c) => ({ ...c, products: products.filter((p) => p.categoryId === c.id).length })),
   models: models.map((m) => ({ ...m, products: products.filter((p) => p.fitments.some((f) => f.modelId === m.id)).length }))
 }
-const find = ({ text = '', modelId, year, categoryId }: SearchInput) => {
+const find = ({ text = '', modelId, year, categoryId, low }: SearchInput) => {
   const words = lookupWords(text)
-  const items = products.filter(
+  const matching = products.filter(
     (p) =>
       (!categoryId || p.categoryId === categoryId) &&
       words.every((w) => lookupKey(`${p.code}${p.name}${p.partNumber ?? ''}${p.size ?? ''}`).includes(w)) &&
       (!modelId || p.universal || p.fitments.some((f) => f.modelId === modelId && (!year || coversYear(f, year))))
   )
-  return { items, total: items.length, universalTotal: items.filter((p) => p.universal).length }
+  const items = low ? matching.filter(isLowStock) : matching
+  return { items, total: items.length, universalTotal: items.filter((p) => p.universal).length, lowTotal: matching.filter(isLowStock).length }
 }
 
 const api: Api = {
-  getStatus: () => ok({ version: '0.3.0', schemaVersion: 3, state: 'ready' }),
+  getStatus: () => ok({ version: '0.4.0', schemaVersion: 4, state: 'ready' }),
   quit: () => ok(null),
   getAuthState: () =>
     ok({
@@ -157,7 +177,7 @@ const api: Api = {
   resetUserPassword: () => ok({ status: 'ok' }),
   listAudit: () => ok({ events, next: null }),
   searchProducts: (input) => ok(find(input)),
-  searchInactiveProducts: () => ok({ items: [], total: 0, universalTotal: 0 }),
+  searchInactiveProducts: () => ok({ items: [], total: 0, universalTotal: 0, lowTotal: 0 }),
   getProduct: ({ productId }) => {
     const product = products.find((p) => p.id === productId)
     return ok(product ? { status: 'ok', product } : { status: 'not-found' })
@@ -170,7 +190,9 @@ const api: Api = {
   saveModel: () => ok({ status: 'duplicate' }),
   deleteModel: () => ok({ status: 'in-use', products: 8 }),
   saveCategory: () => ok({ status: 'duplicate' }),
-  deleteCategory: () => ok({ status: 'in-use', products: 3 })
+  deleteCategory: () => ok({ status: 'in-use', products: 3 }),
+  saveMovement: () => ok({ status: 'inactive' }),
+  getStockHistory: () => ok({ movements, next: null })
 }
 
 const sections: Partial<Record<Screen, Section>> = { marco: 'users', bitacora: 'audit', 'mi-contrasena': 'account', empleado: 'account' }
@@ -185,30 +207,62 @@ if (screen === 'entrada-espera') {
   setTimeout(submit, 50)
 }
 
-// «catalogo»: como lo haría quien atiende, elige la moto en su campo y abre la llanta.
-if (screen === 'catalogo' || screen === 'ficha' || screen === 'alta' || screen === 'motos-categorias') {
-  const until = async <T,>(get: () => T | null | undefined): Promise<T> => {
-    for (;;) {
-      const value = get()
-      if (value) return value
-      await new Promise((resolve) => setTimeout(resolve, 20))
-    }
+// Como lo haría quien atiende: se elige la llanta y se abre cada pantalla con su atajo.
+const press = (key: string, target: EventTarget = document.body, more: KeyboardEventInit = {}) => target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...more }))
+const until = async <T,>(get: () => T | null | undefined): Promise<T> => {
+  for (;;) {
+    const value = get()
+    if (value) return value
+    await new Promise((resolve) => setTimeout(resolve, 20))
   }
-  void (async () => {
-    const box = await until(() => document.querySelector<HTMLInputElement>('input[role="combobox"]'))
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(box, 'ft150 2020')
-    box.dispatchEvent(new Event('input', { bubbles: true }))
+}
+const type = (input: HTMLInputElement, text: string) => {
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, text)
+  input.dispatchEvent(new Event('input', { bubbles: true }))
+}
+const open: Partial<Record<Screen, () => Promise<unknown>>> = {
+  catalogo: async () => undefined,
+  'catalogo-moto': async () => {
+    type(await until(() => document.querySelector<HTMLInputElement>('input[role="combobox"]')), 'ft150 2020')
     ;(await until(() => document.querySelector<HTMLElement>('[role="option"]'))).click()
     await until(() => document.querySelector('.p-group'))
-    document.getElementById(`pieza-${uuid(407)}`)?.click()
-    if (screen === 'ficha') (await until(() => document.querySelector<HTMLElement>('.p__body button'))).click()
-    if (screen === 'motos-categorias') {
-      document.querySelector<HTMLElement>('[aria-keyshortcuts="Alt+M"]')?.click()
-      ;(await until(() => document.getElementById(`moto-${uuid(302)}`))).click()
-    }
-    if (screen === 'alta') (await until(() => document.querySelector<HTMLElement>('.p__body button:nth-child(3)'))).click()
-  })()
+  },
+  ficha: async () => press('Enter', document.activeElement!),
+  alta: async () => press('d', document.body, { ctrlKey: true }),
+  movimiento: async () => {
+    press('F7')
+    await until(() => document.querySelector('.capture'))
+    const [quantity, cost, note] = document.querySelectorAll<HTMLInputElement>('.capture .field input')
+    type(quantity!, '6')
+    type(cost!, '640.00')
+    type(note!, 'nota 1204')
+  },
+  ajuste: async () => {
+    press('F8')
+    await until(() => document.querySelector('.capture'))
+    document.querySelectorAll<HTMLElement>('.kinds input')[2]!.click()
+    const [quantity, note] = await until(() => {
+      const fields = document.querySelectorAll<HTMLInputElement>('.capture .field input')
+      return fields.length === 2 ? fields : null
+    })
+    type(quantity!, '1')
+    type(note!, 'llegó rajada')
+  },
+  'motos-categorias': async () => {
+    press('m', document.body, { altKey: true })
+    ;(await until(() => document.getElementById(`moto-${uuid(302)}`))).click()
+  }
 }
+const steps = open[screen]
+if (steps)
+  void (async () => {
+    const row = await until(() => document.getElementById(`pieza-${uuid(407)}`))
+    if (screen === 'catalogo-moto') await steps()
+    const target = screen === 'catalogo-moto' ? await until(() => document.getElementById(`pieza-${uuid(407)}`)) : row
+    target.focus()
+    await until(() => document.querySelector('.p__body'))
+    if (screen !== 'catalogo-moto') await steps()
+  })()
 
 const root = document.getElementById('root')
 if (!root) throw new Error('falta #root')

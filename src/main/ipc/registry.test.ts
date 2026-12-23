@@ -121,9 +121,10 @@ describe('registro de canales IPC', () => {
     const { createUsersChannels } = await import('./channels/users')
     const { createAuditChannels } = await import('./channels/audit')
     const { createCatalogChannels } = await import('./channels/catalog')
+    const { createStockChannels } = await import('./channels/stock')
     const { CHANNELS } = await import('@shared/ipc/channels')
     // Las fábricas solo arman las definiciones; los servicios no se usan aquí.
-    const all = [...appChannels, ...createAuthChannels({} as never), ...createUsersChannels({} as never), ...createAuditChannels({} as never), ...createCatalogChannels({} as never)]
+    const all = [...appChannels, ...createAuthChannels({} as never), ...createUsersChannels({} as never), ...createAuditChannels({} as never), ...createCatalogChannels({} as never), ...createStockChannels({} as never)]
     expect(all.map((c) => c.name).sort()).toEqual([...CHANNELS].sort())
     for (const channel of all) expect(channel.access === 'public' || (Array.isArray(channel.access) && channel.access.length > 0)).toBe(true)
     for (const channel of appChannels) expect(channel.access).toBe('public')

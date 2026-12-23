@@ -87,6 +87,10 @@ a la PC del taller ni se envía por chat o correo.
   `backups/refaccionaria-…-esquema-2.sqlite` (el respaldo que hizo 0.3.0 al migrar). Se conservan los
   perfiles y la bitácora hasta ese momento y se pierde lo hecho después con 0.3.0: productos, motos,
   categorías, cambios de perfiles o contraseñas y sus eventos.
+- **De 0.4.0 a 0.3.0:** 0.3.0 no conoce la migración 4; hay que restaurar
+  `backups/refaccionaria-…-esquema-3.sqlite` (el respaldo que hizo 0.4.0 al migrar). Se conservan los
+  perfiles, el catálogo y la bitácora hasta ese momento y se pierde lo hecho después con 0.4.0:
+  existencias, movimientos, unidades, mínimos y cualquier otro cambio.
 
 ## Hotfix
 - Rama: `hotfix/<slug>` desde el tag entregado `vX.Y.Z`.

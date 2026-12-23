@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { fitmentTexts } from '@shared/domain/fitment'
 import { formatCents } from '@shared/domain/money'
+import { formatQuantity, pricePer, quantityToInput, unitName } from '@shared/domain/quantity'
 import type { Api } from '@shared/ipc/channels'
 import type { Product } from '@shared/schemas/catalog'
 import { call, failureText } from '../app/ipc'
@@ -8,8 +9,10 @@ import { Button } from '../components/button'
 import { ConfirmDialog } from '../components/confirm-dialog'
 import { AlertRegion, StatusRegion } from '../components/notice'
 import { useShortcuts } from '../components/use-shortcuts'
+import { MovementHistory } from '../stock/movement-history'
+import { StockAmount } from '../stock/stock-amount'
 
-/** Ficha de un producto (CA4, CA11): todos sus datos; el administrador lo desactiva o reactiva. */
+/** Ficha de un producto (003 CA4, CA11; 004 CA1, CA8): todos sus datos y su existencia; el administrador ve sus movimientos y lo desactiva o reactiva. */
 export function ProductSheet({
   api,
   productId,
@@ -18,6 +21,7 @@ export function ProductSheet({
   onBack,
   onEdit,
   onDuplicate,
+  onMove,
   onChanged
 }: {
   api: Api
@@ -28,6 +32,8 @@ export function ProductSheet({
   onBack: () => void
   onEdit: () => void
   onDuplicate: () => void
+  /** Abre la captura de una entrada o de un ajuste. */
+  onMove: (kind: 'entrada' | 'conteo') => void
   /** Cambió algo que la lista debe volver a leer. */
   onChanged: () => void
 }) {
@@ -71,11 +77,13 @@ export function ProductSheet({
     Escape: onBack,
     'Alt+E': editable ? onEdit : undefined,
     'Ctrl+D': editable ? onDuplicate : undefined,
+    F7: editable ? () => onMove('entrada') : undefined,
+    F8: editable ? () => onMove('conteo') : undefined,
     'Alt+D': editable ? () => setAsking(true) : undefined,
     'Alt+R': manage && product?.active === false ? () => void setActive(true) : undefined
   })
 
-  const data: [label: string, value: string | null, mono?: boolean][] = product
+  const data: [label: string, value: ReactNode, mono?: boolean][] = product
     ? [
         ['Código', product.code, true],
         ['Nº de parte', product.partNumber, true],
@@ -83,6 +91,11 @@ export function ProductSheet({
         ['Marca de la pieza', product.brand],
         ['Medida', product.size, true],
         ['Anaquel', product.location, true],
+        ['Mínimo', product.minMilli === null ? null : (
+          <>
+            <span className="mono">{quantityToInput(product.minMilli)}</span> {unitName(product.minMilli, product.unit)}
+          </>
+        )],
         ['Costo', product.costCents === null ? 'Sin costo' : formatCents(product.costCents), product.costCents !== null],
         ['Notas', product.notes]
       ]
@@ -96,10 +109,16 @@ export function ProductSheet({
           {product?.name ?? (alert ? 'Producto' : '')}
         </h1>
         {product && (
-          <p className="ficha__price mono">
-            <span className="sr-only">Precio </span>
-            {formatCents(product.priceCents)}
-          </p>
+          <div className="ficha__figures">
+            <p>
+              <StockAmount item={product} titled />
+            </p>
+            <p>
+              <span className="sr-only">Precio </span>
+              <span className="ficha__price mono">{formatCents(product.priceCents)}</span>
+              {pricePer(product.unit) && <span className="small muted"> {pricePer(product.unit)}</span>}
+            </p>
+          </div>
         )}
       </div>
       {product && !product.active && <p className="nota__sub">Inactivo: no aparece en el catálogo ni en las búsquedas.</p>}
@@ -152,8 +171,34 @@ export function ProductSheet({
           </Button>
         )}
       </div>
+      {manage && product && (
+        <MovementHistory
+          api={api}
+          productId={productId}
+          actions={
+            editable && (
+              <>
+                <Button variant="stock" shortcut="F7" onClick={() => onMove('entrada')}>
+                  Entrada
+                </Button>
+                <Button variant="stock" shortcut="F8" onClick={() => onMove('conteo')}>
+                  Ajuste
+                </Button>
+              </>
+            )
+          }
+        />
+      )}
       {asking && product && (
         <ConfirmDialog title={`¿Desactivar ${product.name}?`} confirm="Desactivar" onConfirm={() => void setActive(false)} onClose={() => setAsking(false)}>
+          {product.stockMilli !== null && product.stockMilli > 0 && (
+            <p>
+              <strong>
+                {product.stockMilli === 1000 ? 'Queda' : 'Quedan'} {formatQuantity(product.stockMilli, product.unit)}.
+              </strong>{' '}
+              La existencia y sus movimientos se conservan.
+            </p>
+          )}
           <p>Dejará de aparecer en el catálogo y en las búsquedas. Conserva sus datos y puedes reactivarlo cuando quieras.</p>
         </ConfirmDialog>
       )}

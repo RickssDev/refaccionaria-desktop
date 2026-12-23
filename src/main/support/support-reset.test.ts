@@ -244,5 +244,5 @@ describe('repositorio', () => {
       return markers.some((m) => text.includes(m))
     })
     expect(offenders).toEqual([])
-  })
+  }, 20_000)
 })

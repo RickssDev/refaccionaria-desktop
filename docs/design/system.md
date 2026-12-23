@@ -79,8 +79,9 @@ Cada token de tamaño declara su **modo**: `fijo`, `fluido` o `corte N px`. `--s
 - Objetivo de toque mínimo: `--touch-min` 44px; controles de la franja de búsqueda: `--field-search` 52px.
 - Medida de texto: `--measure` 34rem; ancho máximo de página `--page-max` 1200px; ancho máximo de
   la hoja de una pantalla de gestión `--sheet-max` 56rem (spec 002).
-- Columnas del renglón de pieza (spec 003): código `--col-code` 4rem · medida `--col-size` 9rem ·
-  años `--col-years` 13rem · anaquel `--col-shelf` 5rem · precio `--col-price` 7rem; el nombre ocupa el resto.
+- Columnas del renglón de pieza (specs 003 y 004): código `--col-code` 4rem · medida `--col-size` 9rem ·
+  años `--col-years` 11rem · anaquel `--col-shelf` 5rem · existencia `--col-stock` 8rem · precio
+  `--col-price` 7rem; el nombre ocupa el resto. Un rango de años no se parte entre líneas.
 - Filtros de la franja de búsqueda (spec 003): moto `--filter-vehicle` 20rem · categoría `--filter-category` 13rem.
 
 ## Componentes
@@ -123,13 +124,29 @@ gestionar: un `listbox`/`option` no admite botones dentro del renglón (axe: `ne
 atenuada **y** texto), bloqueado por regla (nota escrita, sin acción). La hoja de una pantalla de
 gestión mide como máximo `--sheet-max`.
 
-### Renglón de pieza (spec 003)
+### Renglón de pieza (specs 003 y 004)
 Variante del Renglón elegible para el catálogo: código · nombre con nº de parte y categoría debajo ·
-medida · años o «Le queda a» · anaquel · precio, alineados en columnas (`--col-*`) con un
-encabezado discreto en `--text-small`. Código, medida, anaquel y precio en mono; el precio, a la
-derecha. El elegido lleva el filete azul y se abre con las otras motos, costo, notas y sus botones
-de renglón. Con moto elegida, los universales van al final bajo su propio título. Se recorre con
+medida · años o «Le queda a» · anaquel · existencia («Hay») · precio, alineados en columnas
+(`--col-*`) con un encabezado discreto en `--text-small`. Código, medida, anaquel y precio en mono;
+existencia y precio, a la derecha; bajo el precio, «por litro» o «por metro» si no se cuenta por
+pieza. El elegido lleva el filete azul y se abre con el detalle en una línea y, debajo, dos grupos de
+botones de renglón: a la izquierda los de existencia, con borde de tinta; a la derecha los de gestión. Con moto elegida, los universales van al final bajo su propio título. Se recorre con
 ↑ ↓ con radios en un `fieldset`. Un dato vacío se muestra con «—».
+
+### Existencia (spec 004)
+Cifra a `--text-h2` en la letra de datos y unidad en `--text-small` con la letra de texto. «Agotado»
+en `--color-danger`; «Por surtir» bajo la cifra en `--color-warning`; «Sin contar» en
+`--color-text-muted`. Siempre con texto: el color solo apoya. Se lee «Hay 12 piezas».
+
+### Cuenta del movimiento (spec 004)
+Lista de tres líneas: Hay · Llegan, Salen o Diferencia · Quedarán, la última tras regla doble y a
+`--text-h2`. Cifras en la letra de datos y unidad en la de texto. Mientras la cantidad no sea válida,
+el resultado es «—». Se anuncia al cambiar (`aria-live="polite"`).
+
+### Renglón de movimiento (spec 004)
+Fecha y hora · qué pasó, con persona, costo y nota debajo · cambio con signo · había → quedó. Es
+información secundaria: peso normal. Los datos se cortan entre uno y otro completos, sin «·» suelto.
+«3 → 2» se lee «había 3, quedó 2».
 
 ### Franja de búsqueda (spec 003)
 `role="search"` sobre la hoja: buscador, moto y categoría en una fila, cada uno con su etiqueta y su
@@ -274,3 +291,4 @@ sistema; peso ≤ 300 kB.
 | 2026-12-09 | refinado | Valor literal en el botón activo (review R9) | Token `--press-offset` 1px; ningún CSS fuera de `tokens.css` usa unidades literales | /review 001 R9 |
 | 2026-12-14 | diseño | Cambios de la spec 002 (candidato c6) | Token `--sheet-max` 56rem; componentes «Barra de la app» y «Renglón elegible»; variante «Botón de renglón»; regla «los estados se escriben» | /design-spec 002 · docs/specs/002-usuarios-sesion/design.md |
 | 2026-12-21 | diseño | Cambios de la spec 003 (candidato c2) | Tokens `--field-search`, `--col-*` y `--filter-*`; componentes «Renglón de pieza» y «Franja de búsqueda» | /design-spec 003 · docs/specs/003-catalogo-compatibilidades/design.md |
+| 2026-12-22 | diseño | Cambios de la spec 004 (candidato c2) | Token `--col-stock` 8rem y `--col-years` de 13rem a 11rem; un rango de años no se parte; «Renglón de pieza» con existencia y dos grupos de acciones; componentes «Existencia», «Cuenta del movimiento» y «Renglón de movimiento» | /design-spec 004 · docs/specs/004-existencias/design.md |

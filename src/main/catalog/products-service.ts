@@ -28,7 +28,7 @@ export interface ProductsService {
 
 type Refused = Extract<CreateProductResult, { status: 'invalid' | 'duplicate-code' | 'confirm' }>
 
-const targetOf = (id: string | null, product: { code: string; name: string }): Target => ({ kind: 'producto', id, name: `${product.code} · ${product.name}` })
+export const targetOf = (id: string | null, product: { code: string; name: string }): Target => ({ kind: 'producto', id, name: `${product.code} · ${product.name}` })
 const searchKey = (v: ProductValues) => [v.code, v.partNumber, v.size, v.name, v.brand].map((text) => lookupKey(text ?? '')).join('\n')
 const sameFitments = (a: readonly { modelId: string; yearFrom: number | null; yearTo: number | null }[], b: typeof a) => {
   const key = (list: typeof a) => JSON.stringify(list.map((f) => `${f.modelId}|${f.yearFrom}|${f.yearTo}`).sort())
@@ -52,6 +52,8 @@ export function createProductsService(deps: CatalogDeps): ProductsService {
 
     const fields: ProductProblems = {}
     if (!db.prepare('SELECT 1 FROM categories WHERE id = ?').get(values.categoryId)) fields.categoryId = 'Esa categoría ya no existe. Elige otra.'
+    // Con existencia ya contada, cambiar la unidad le cambiaría el sentido al historial (004 CA2).
+    if (ownId && db.prepare('SELECT 1 FROM products WHERE id = ? AND unit <> ? AND stock_milli IS NOT NULL').get(ownId, values.unit)) fields.unit = 'Ya tiene movimientos: la unidad no se puede cambiar.'
     const missing = db
       .prepare('SELECT 1 FROM json_each(?) AS wanted WHERE NOT EXISTS (SELECT 1 FROM vehicle_models AS m WHERE m.id = wanted.value)')
       .get(JSON.stringify(values.fitments.map((f) => f.modelId)))
@@ -88,6 +90,8 @@ export function createProductsService(deps: CatalogDeps): ProductsService {
     $notes: v.notes,
     $price_cents: v.priceCents,
     $cost_cents: v.costCents,
+    $unit: v.unit,
+    $min_milli: v.minMilli,
     $universal: v.universal ? 1 : 0,
     $search_key: searchKey(v),
     $now: now
@@ -116,8 +120,8 @@ export function createProductsService(deps: CatalogDeps): ProductsService {
         const now = clock()
         const id = newId(now)
         db.prepare(
-          `INSERT INTO products (id, code, code_key, name, name_key, category_id, part_number, part_key, brand, size, location, notes, price_cents, cost_cents, universal, search_key, created_at, updated_at)
-           VALUES ($id, $code, $code_key, $name, $name_key, $category_id, $part_number, $part_key, $brand, $size, $location, $notes, $price_cents, $cost_cents, $universal, $search_key, $now, $now)`
+          `INSERT INTO products (id, code, code_key, name, name_key, category_id, part_number, part_key, brand, size, location, notes, price_cents, cost_cents, unit, min_milli, universal, search_key, created_at, updated_at)
+           VALUES ($id, $code, $code_key, $name, $name_key, $category_id, $part_number, $part_key, $brand, $size, $location, $notes, $price_cents, $cost_cents, $unit, $min_milli, $universal, $search_key, $now, $now)`
         ).run({ $id: id, ...columns(values, now) })
         replaceFitments(id, values, now)
         const saved = existing(id)
@@ -125,7 +129,9 @@ export function createProductsService(deps: CatalogDeps): ProductsService {
           priceCents: saved.priceCents,
           costCents: saved.costCents,
           universal: saved.universal,
-          fitments: compatibilityTexts(saved)
+          fitments: compatibilityTexts(saved),
+          unit: saved.unit,
+          minMilli: saved.minMilli
         })
         return { status: 'ok', id }
       })
@@ -151,7 +157,9 @@ export function createProductsService(deps: CatalogDeps): ProductsService {
           ['brand', before.brand, values.brand],
           ['size', before.size, values.size],
           ['location', before.location, values.location],
-          ['notes', before.notes, values.notes]
+          ['notes', before.notes, values.notes],
+          ['unit', before.unit, values.unit],
+          ['minimum', before.minMilli, values.minMilli]
         ]
         const fields = compared.filter(([, from, to]) => from !== to).map(([field]) => field)
         const money: CatalogAuditDetail['product.price-changed'] = {
@@ -166,16 +174,16 @@ export function createProductsService(deps: CatalogDeps): ProductsService {
         db.prepare(
           `UPDATE products SET code = $code, code_key = $code_key, name = $name, name_key = $name_key, category_id = $category_id, part_number = $part_number,
              part_key = $part_key, brand = $brand, size = $size, location = $location, notes = $notes, price_cents = $price_cents, cost_cents = $cost_cents,
-             universal = $universal, search_key = $search_key, updated_at = $now
+             unit = $unit, min_milli = $min_milli, universal = $universal, search_key = $search_key, updated_at = $now
            WHERE id = $id`
         ).run({ $id: productId, ...columns(values, now) })
         if (compatibility) replaceFitments(productId, values, now)
         const after = existing(productId)
         const target = targetOf(productId, after)
-        if (moneyFields.length > 0) op.record('product.price-changed', target, money, moneyFields)
+        if (moneyFields.length > 0) op.record('product.price-changed', target, money, { fields: moneyFields.join(',') })
         if (fields.length > 0 || compatibility) {
           const fitments = compatibility ? { fitments: { from: compatibilityTexts(before), to: compatibilityTexts(after) } } : {}
-          op.record('product.updated', target, { fields, ...fitments }, compatibility ? [...fields, 'fitments'] : fields)
+          op.record('product.updated', target, { fields, ...fitments }, { fields: [...fields, ...(compatibility ? ['fitments'] : [])].join(',') })
         }
         return { status: 'ok' }
       })

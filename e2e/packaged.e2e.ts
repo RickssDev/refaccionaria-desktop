@@ -78,12 +78,16 @@ test('ELECTRON_RUN_AS_NODE no convierte el ejecutable en Node (TM7)', async () =
   const dir = mkdtempSync(join(tmpdir(), 'refaccionaria-runasnode-'))
   dirs.push(dir)
   const marker = join(dir, 'ejecutado.txt')
-  const child = run(['-e', `require('fs').writeFileSync(${JSON.stringify(marker)}, 'x')`], {
+  // Con su propia carpeta de datos: sin ella abría y migraba la real de quien corre la prueba.
+  const userDataDir = tempUserData()
+  const child = run(['-e', `require('fs').writeFileSync(${JSON.stringify(marker)}, 'x')`, `--user-data-dir=${userDataDir}`], {
     ...process.env,
     ELECTRON_RUN_AS_NODE: '1'
   })
+  // Arranca como app y en la carpeta temporal; como Node no dejaría este registro.
+  await expect.poll(() => readLog(userDataDir).map((e) => e.message), { timeout: 15_000 }).toContain('window.created')
   // Se espera un tiempo fijo porque se comprueba que algo NO ocurre.
-  await new Promise((resolve) => setTimeout(resolve, 5_000))
+  await new Promise((resolve) => setTimeout(resolve, 2_000))
   child.kill()
   expect(existsSync(marker)).toBe(false)
 })

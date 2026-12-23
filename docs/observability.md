@@ -17,7 +17,7 @@ cubierta. Desde la spec 001 el log local y la correlación están en uso; la aud
 | Registro de auditoría | tabla `audit_events` solo anexada en SQLite | en uso | `src/main/audit/audit-log.ts`, `audit-log.test.ts` |
 | Métricas | No aplica: sin servidor | — | — |
 | Trazas distribuidas | No aplica | — | — |
-| Alertas | No aplica; avisos en la propia app (existencias bajas, respaldo antiguo) | propuesta | — |
+| Alertas | No aplica; avisos en la propia app (existencias bajas: en uso desde la spec 004, «Por surtir»; respaldo antiguo: propuesta) | en parte | — |
 
 ## Logs
 - Formato: JSON por línea; campos: `timestamp`, `level`, `operation_id`, `actor_id` (si hay sesión), `message`, `context`.
@@ -44,6 +44,8 @@ cubierta. Desde la spec 001 el log local y la correlación están en uso; la aud
   `product.deactivated`, `product.reactivated`, `model.created`, `model.updated`, `model.deleted`,
   `category.created`, `category.updated`, `category.deleted`, y sus rechazos `<acción>.rejected`
   (warn, con `reason`: `duplicate`, `in-use`).
+- Eventos de la spec 004 (con `actor_id`, `targetId` y `kind`, el tipo de movimiento; nunca cantidades,
+  costos ni notas): `stock.entry`, `stock.adjusted`.
 
 ## Correlación
 - No hay peticiones HTTP. Cada llamada IPC genera un `operation_id` que acompaña sus logs y su evento de auditoría.
@@ -77,7 +79,7 @@ del usuario, 2026-12-03).
 No aplica como servicio. Avisos dentro de la app:
 | Aviso | Umbral | Canal |
 |---|---|---|
-| Existencia baja | mínimo por producto | pantalla de inicio |
+| Existencia baja | mínimo por producto, o agotado | pantalla de inicio: texto «Por surtir», total y filtro `F6` (spec 004) |
 | Último respaldo externo | > 7 días | pantalla de inicio |
 
 ## Sin servidor

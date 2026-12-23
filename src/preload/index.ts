@@ -33,7 +33,9 @@ const api: Api = {
   saveModel: (input) => invoke('catalog:save-model', input),
   deleteModel: (input) => invoke('catalog:delete-model', input),
   saveCategory: (input) => invoke('catalog:save-category', input),
-  deleteCategory: (input) => invoke('catalog:delete-category', input)
+  deleteCategory: (input) => invoke('catalog:delete-category', input),
+  saveMovement: (input) => invoke('stock:save-movement', input),
+  getStockHistory: (input) => invoke('stock:history', input)
 }
 
 contextBridge.exposeInMainWorld('api', api)

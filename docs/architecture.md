@@ -29,13 +29,14 @@ flowchart LR
 | Módulo | Ruta | Responsabilidad | Depende de |
 |---|---|---|---|
 | Contrato | `src/shared/ipc/channels.ts`, `src/shared/schemas/`, `src/shared/access/policy.ts` | Lista cerrada de canales, esquemas zod, tipos de la API del preload, roles y regla de acceso | zod |
-| Dominio | `src/shared/domain/` | Reglas sin E/S que comparten main y renderer. Hoy: contraseñas, importes en centavos (`money.ts`, único lugar que los lee y escribe), clave normalizada para buscar y comparar (`lookup-key.ts`), años de compatibilidad (`fitment.ts`) y límites del catálogo (`catalog-rules.ts`). Llegarán movimientos, ventas, gastos, ganancias y nómina | — |
+| Dominio | `src/shared/domain/` | Reglas sin E/S que comparten main y renderer. Hoy: contraseñas, importes en centavos (`money.ts`, único lugar que los lee y escribe), clave normalizada para buscar y comparar (`lookup-key.ts`), años de compatibilidad (`fitment.ts`), límites del catálogo (`catalog-rules.ts`), cantidades en milésimas enteras (`quantity.ts`, único lugar que las lee y escribe) y reglas de un movimiento (`stock-rules.ts`). Llegarán ventas, gastos, ganancias y nómina | — |
 | Main · arranque | `src/main/index.ts`, `src/main/bootstrap.ts` | Instancia única, carpeta de datos, log y guardián de red; `bootstrap` hace base → canales → ventana y, si algo falla, registra `app.fatal` y sale con 1 | todos los de main |
 | Main · ventana | `src/main/window/` | Ventana endurecida (sandbox, aislamiento, sin DevTools en entrega, solo navega a su `index.html`, ventanas bloqueadas), guardián de red (solo archivos de la carpeta del renderer) y registro de violaciones de CSP (`csp.blocked`) | Electron |
 | Main · IPC | `src/main/ipc/registry.ts`, `src/main/ipc/channels/` | Registro de canales: regla de acceso obligatoria → zod → handler; errores con código fijo y `operation_id` | Contrato, log |
 | Main · autenticación | `src/main/auth/` | Contraseñas scrypt, sesión en memoria del main, primer admin, entrada con espera tras 5 fallos, cambio de contraseña (ADR 0007) | Main · datos, auditoría |
 | Main · usuarios | `src/main/users/` | Alta, rol, activar/desactivar y restablecer con contraseña temporal; límites de 3 activos y 2 administradores; nunca deja sin administrador | Main · datos, auditoría |
 | Main · catálogo | `src/main/catalog/` | Búsqueda, ficha, opciones y código propuesto (`catalog-queries.ts`); alta, edición, activar y desactivar (`products-service.ts`); motos y categorías (`lists-service.ts`). Cada cambio y su evento van en la misma transacción | Dominio, Main · datos, auditoría |
+| Main · existencias | `src/main/stock/` | Entradas y ajustes (`stock-service.ts`): movimiento, costo y eventos en la misma transacción; el `id` de la captura evita duplicados. Historial paginado por orden real (`stock-queries.ts`) | Dominio, Main · datos, catálogo, auditoría |
 | Main · auditoría | `src/main/audit/` | Escribe y pagina la bitácora (`audit_events`) con nombres resueltos y detalle saneado | Main · datos |
 | Main · soporte | `src/main/support/`, `scripts/support/` | Código del equipo (`install_id`) y restablecimiento del admin con un archivo firmado Ed25519 al arrancar; la clave privada y el script de firma viven fuera del instalador (ADR 0007) | Main · datos, auditoría |
 | Main · datos | `src/main/db/` | Conexión `node:sqlite` (WAL), respaldo en caliente, migrador con checksum y transacción, `inTransaction` para todos los servicios, arranque de datos | `node:sqlite` |
@@ -69,7 +70,10 @@ agrega a la nota → cobra:
   `audit_events` (quién, qué, sobre quién o sobre qué producto, modelo o categoría, resultado, detalle JSON y `operation_id`; solo anexada, con triggers que rechazan UPDATE y DELETE; migración
   `0002-usuarios-y-bitacora.sql`). Desde la migración `0003-catalogo.sql`: `categories`,
   `vehicle_models`, `products` (código único también frente a inactivos; un trigger impide borrarlos:
-  se desactivan) y `product_fitments` (modelo con rango de años). Proveedor sigue pendiente. La
+  se desactivan) y `product_fitments` (modelo con rango de años). Desde `0004-existencias.sql`: `stock_movements`, solo anexada
+  (tipo, cambio, existencia antes y después, costo, nota y autor), y en `products` la unidad (`unit`), el
+  mínimo (`min_milli`) y la existencia (`stock_milli`, `NULL` = «Sin contar»). La existencia la escribe la base al
+  insertar un movimiento y sus triggers rechazan cualquier otra escritura (P14). El objetivo 3 añadirá tipos de movimiento. Proveedor sigue pendiente. La
   sesión vive solo en memoria del main.
 - Búsqueda del catálogo: cada producto guarda su `search_key` normalizada (sin acentos, mayúsculas, guiones ni espacios) y se compara palabra por palabra con parámetros, sin índice de texto completo.
 - Identificadores: UUID v7; folios de venta consecutivos legibles (`F-000124`).
@@ -99,7 +103,7 @@ Ninguna en tiempo de ejecución (P12). Dispositivos locales:
 
 ## Contrato entre capas
 - Fuente de verdad: `src/shared/ipc/channels.ts` (`CHANNELS`, `Api`, `IpcResult`) y `src/shared/schemas/` (zod). Main, preload y renderer los importan; nadie los redefine (P20).
-- Canales actuales (25): `app:get-status`, `app:quit`; `auth:get-state`, `auth:setup-admin`, `auth:login`, `auth:logout`, `auth:change-password`; `users:list`, `users:create`, `users:set-role`, `users:set-active`, `users:reset-password` (solo admin); `audit:list` (solo admin); `catalog:search`, `catalog:get`, `catalog:options` (los dos roles); `catalog:search-inactive`, `catalog:next-code`, `catalog:create-product`, `catalog:update-product`, `catalog:set-active`, `catalog:save-model`, `catalog:delete-model`, `catalog:save-category`, `catalog:delete-category` (solo admin). Un canal fuera de `CHANNELS` o sin regla de acceso impide arrancar.
+- Canales actuales (27): `app:get-status`, `app:quit`; `auth:get-state`, `auth:setup-admin`, `auth:login`, `auth:logout`, `auth:change-password`; `users:list`, `users:create`, `users:set-role`, `users:set-active`, `users:reset-password` (solo admin); `audit:list` (solo admin); `catalog:search`, `catalog:get`, `catalog:options` (los dos roles); `catalog:search-inactive`, `catalog:next-code`, `catalog:create-product`, `catalog:update-product`, `catalog:set-active`, `catalog:save-model`, `catalog:delete-model`, `catalog:save-category`, `catalog:delete-category` (solo admin); `stock:save-movement`, `stock:history` (solo admin). El último movimiento de cada pieza llega vacío a quien no puede ver el historial. Un canal fuera de `CHANNELS` o sin regla de acceso impide arrancar.
 - Registro: emisor confiable (la ventana principal y su URL de la app) → regla de acceso de `src/shared/access/policy.ts` (un rechazo queda en el log y en la bitácora como `access.denied`) → bloqueo mientras la contraseña es temporal → zod de entrada → handler → zod de salida, que descarta campos de más.
 - Versionado: mismo repo y mismo instalador; un cambio incompatible actualiza main, preload y renderer juntos.
 - Cómo se verifica: `pnpm typecheck` (sin generación de código) y el e2e de seguridad, que compara `window.api` y los canales registrados con `CHANNELS`.

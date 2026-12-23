@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { Button } from './button'
 import { Dialog } from './dialog'
 
@@ -23,10 +23,11 @@ export function ConfirmDialog({
 }) {
   const confirmRef = useRef<HTMLButtonElement>(null)
   const cancelRef = useRef<HTMLButtonElement>(null)
+  const bodyId = useId()
   useEffect(() => (safe ? cancelRef : confirmRef).current?.focus(), [safe])
   return (
-    <Dialog title={title} onClose={onClose}>
-      <div className="dialog__body">{children}</div>
+    <Dialog title={title} describedBy={bodyId} onClose={onClose}>
+      <div id={bodyId} className="dialog__body">{children}</div>
       <div className="form-actions">
         <Button ref={cancelRef} variant={safe ? 'primary' : 'quiet'} shortcut="Esc" onClick={onClose}>
           {cancel}

@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, type ReactNode } from 'react'
  * Diálogo modal del sistema: `<dialog>` con `showModal()` (foco atrapado y fondo inerte), `Esc`
  * cierra y el foco vuelve a donde estaba al abrir.
  */
-export function Dialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function Dialog({ title, describedBy, onClose, children }: { title: string; /** Id del texto que se lee al abrir, además del título. */ describedBy?: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   useEffect(() => {
@@ -22,6 +22,7 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
       ref={ref}
       className="dialog"
       aria-labelledby={titleId}
+      aria-describedby={describedBy}
       onCancel={(event) => {
         event.preventDefault()
         onClose()

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { AuditEvent } from '@shared/schemas/audit'
 import type { CatalogAction, CatalogAuditDetail, CatalogRejection } from '@shared/schemas/catalog'
+import type { StockAction, StockAuditDetail } from '@shared/schemas/stock'
 import { eventExtra, eventLabel } from './audit-text'
 
 const event = (action: string, detail: object | null = null, result: AuditEvent['result'] = 'ok'): AuditEvent => ({
@@ -13,7 +14,7 @@ const event = (action: string, detail: object | null = null, result: AuditEvent[
   detail: detail as Record<string, unknown> | null
 })
 const text = (e: AuditEvent) => [eventLabel(e), eventExtra(e)]
-const ok = <A extends CatalogAction>(action: A, detail: CatalogAuditDetail[A]) => text(event(action, detail ?? null))
+const ok = <A extends CatalogAction | StockAction>(action: A, detail: (CatalogAuditDetail & StockAuditDetail)[A]) => text(event(action, detail ?? null))
 const rejected = (action: CatalogAction, detail: CatalogRejection) => text(event(action, detail, 'rechazado'))
 
 describe('textos de la bitácora · catálogo (CA14)', () => {
@@ -85,5 +86,29 @@ describe('textos de la bitácora · spec 002 sin cambios', () => {
     ['algo.nuevo', { x: 1 }, 'ok', 'algo.nuevo', null]
   ] as const)('%s %j (%s) → «%s»', (action, detail, result, label, extra) => {
     expect(text(event(action, detail, result))).toEqual([label, extra])
+  })
+})
+
+describe('textos de la bitácora · existencias (004 CA13)', () => {
+  it('entrada: cantidad, antes → después, costo y nota', () => {
+    expect(ok('stock.entry', { unit: 'pieza', changeMilli: 6000, beforeMilli: 2000, afterMilli: 8000, costCents: 64000, note: 'nota 1204' })).toEqual([
+      'Entrada de mercancía',
+      '+6 piezas · 2 → 8 · costo $640.00 · «nota 1204»'
+    ])
+    expect(ok('stock.entry', { unit: 'litro', changeMilli: 1000, beforeMilli: null, afterMilli: 1000 })[1]).toBe('+1 litro · sin contar → 1')
+  })
+
+  it('cada motivo de ajuste', () => {
+    const base = { unit: 'pieza', changeMilli: -1000, beforeMilli: 3000, afterMilli: 2000 } as const
+    expect(ok('stock.adjusted', { ...base, reason: 'merma' })).toEqual(['Ajuste de existencia: merma o daño', '−1 pieza · 3 → 2'])
+    expect(ok('stock.adjusted', { ...base, reason: 'uso', note: 'rampa' })).toEqual(['Ajuste de existencia: uso en el taller', '−1 pieza · 3 → 2 · «rampa»'])
+    expect(ok('stock.adjusted', { ...base, reason: 'otro', note: 'x' })[0]).toBe('Ajuste de existencia: otro')
+    expect(ok('stock.adjusted', { unit: 'metro', reason: 'conteo', changeMilli: 0, beforeMilli: null, afterMilli: 0 })).toEqual(['Conteo de existencia', '0 metros · sin contar → 0'])
+  })
+
+  it('unidad y mínimo en alta y edición; los eventos anteriores se leen igual', () => {
+    expect(ok('product.created', { priceCents: 9500, costCents: null, universal: true, fitments: ['Universal'], unit: 'litro', minMilli: 2500 })[1]).toBe('precio $95.00 por litro · sin costo · mínimo 2.5 litros · le queda a: Universal')
+    expect(ok('product.created', { priceCents: 9500, costCents: null, universal: true, fitments: ['Universal'], unit: 'pieza', minMilli: null })[1]).toBe('precio $95.00 · sin costo · le queda a: Universal')
+    expect(ok('product.updated', { fields: ['unit', 'minimum'] })[1]).toBe('cambió: unidad, mínimo')
   })
 })

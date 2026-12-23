@@ -22,6 +22,7 @@ updated: 2026-12-22
 | Nombre o teléfono de cliente en una venta (opcional) | confidencial | SQLite | fuera de logs |
 | Número de operación de la Point | interna | SQLite | — |
 | Catálogo, precios y costos | interna | SQLite | empleado: lectura, también del **costo** (riesgo aceptado por el usuario, 2026-12-21, spec 003); solo el admin cambia |
+| Existencias y movimientos (con quién hizo cada uno) | interna | SQLite | empleado: ve cuánto hay; registrar y ver el historial, solo admin. Los movimientos no se editan ni se borran (spec 004) |
 | Respaldos `.sqlite` | confidencial | `%APPDATA%` y USB | permisos de Windows; ver RS1 |
 
 ## Autenticación y autorización
@@ -99,8 +100,8 @@ El empleado no debe ver nómina ni ganancias ni cambiar precios.
 **Estado: mitigado (v0.2.0)** — matriz y tests liberados en la spec 002; cada spec que añada canales (nómina, ganancias, precios) los registra en la matriz y en `access.test.ts`.
 
 Correcciones:
-- RS3.a Matriz de permisos por rol en `src/shared` usada por las guardas IPC — estado: mitigada (v0.2.0): `src/shared/access/policy.ts` en el registro IPC (spec 002); sigue mitigada con los 12 canales del catálogo (`catalog.read`, `catalog.manage`; spec 003)
-- RS3.b Tests de rechazo por canal IPC sin sesión o sin permiso (P9) — estado: mitigada (v0.2.0): matriz de `src/main/ipc/access.test.ts` y `e2e/access.e2e.ts` (spec 002); sigue mitigada: los canales del catálogo están en las dos (spec 003)
+- RS3.a Matriz de permisos por rol en `src/shared` usada por las guardas IPC — estado: mitigada (v0.2.0): `src/shared/access/policy.ts` en el registro IPC (spec 002); sigue mitigada con los 12 canales del catálogo (`catalog.read`, `catalog.manage`; spec 003) y los 2 de existencias (`stock.manage`; spec 004)
+- RS3.b Tests de rechazo por canal IPC sin sesión o sin permiso (P9) — estado: mitigada (v0.2.0): matriz de `src/main/ipc/access.test.ts` y `e2e/access.e2e.ts` (spec 002); sigue mitigada: los canales del catálogo (spec 003) y de existencias (spec 004) están en las dos
 
 ### RS4 · Alta — Renderer comprometido con acceso al sistema (A05/A08: configuración, integridad)
 Un XSS en el renderer con Electron mal configurado da acceso a archivos y procesos.

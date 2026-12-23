@@ -61,11 +61,12 @@
   --sheet-max: 56rem; /* hoja de una pantalla de gestión (spec 002) */
   --field-search: 52px; /* controles de la franja de búsqueda (spec 003) */
 
-  /* Columnas del renglón de pieza y filtros de la franja (spec 003) */
+  /* Columnas del renglón de pieza y filtros de la franja (specs 003 y 004) */
   --col-code: 4rem;
   --col-size: 9rem;
-  --col-years: 13rem;
+  --col-years: 11rem;
   --col-shelf: 5rem;
+  --col-stock: 8rem;
   --col-price: 7rem;
   --filter-vehicle: 20rem;
   --filter-category: 13rem;

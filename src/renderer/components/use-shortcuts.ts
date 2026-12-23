@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 
 /** Combinación de una pulsación como se escribe en los `<kbd>`: `Ctrl+Q`, `Alt+U`, `Ctrl+Shift+G`. */
 export function comboOf(event: KeyboardEvent): string {
@@ -30,7 +30,8 @@ export function useShortcuts(shortcuts: Record<string, (() => void) | undefined>
   useLayoutEffect(() => {
     current.current = shortcuts
   })
-  useEffect(() => {
+  // Con el dibujo, no después: una tecla pulsada justo al aparecer la pantalla se perdería.
+  useLayoutEffect(() => {
     if (!enabled) return
     const onKey = (event: KeyboardEvent) => {
       if (document.querySelector('dialog[open]')) return

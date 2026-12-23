@@ -316,7 +316,7 @@ test('motos y categorías: agregar, corregir una marca en todos, pasar un modelo
     await expect(events.filter({ hasText: title }).filter({ hasText: text }).first()).toBeVisible()
 })
 
-test('con 5,000 productos: «Ver más» de 50 en 50 y de la tecla al resultado p95 < 300 ms (CA1, CA2)', async () => {
+test('con 5,000 productos y 100,000 movimientos: «Ver más» de 50 en 50 y de la tecla al resultado p95 < 300 ms (CA1, CA2; 004 CA9)', async () => {
   const window = await start()
   seedLargeCatalog(launched!.userDataDir)
   await openSection(window, 'Alt+u', 'Usuarios')
@@ -330,31 +330,62 @@ test('con 5,000 productos: «Ver más» de 50 en 50 y de la tecla al resultado p
   await expect(pieces(window).nth(50)).toBeFocused()
   expect(new Set(await pieceNames(window)).size).toBe(100)
 
-  await window.keyboard.press('F2')
-  const times: number[] = []
-  for (let i = 0; i < 30; i++) {
-    const code = 1003 + i * 131
-    // Se mide dentro de la ventana, de la última tecla al renglón dibujado (incluye la espera al teclear).
-    const measured = window.evaluate(
-      (part) =>
-        new Promise<number>((resolve) => {
-          const box = document.querySelector<HTMLInputElement>('input[type="search"]')!
+  /** p95 de la tecla al resultado, medido dentro de la ventana (incluye la espera al teclear). */
+  async function measure(name: string, runs: number, step: (i: number) => { keys: () => Promise<void>; ready: string }) {
+    const times: number[] = []
+    for (let i = 0; i < runs; i++) {
+      const { keys, ready } = step(i)
+      // Primero se arma la medición y después se pulsa: una sola tecla podría adelantarse.
+      await window.evaluate((ready) => {
+        const page = globalThis as unknown as { measured: Promise<number> }
+        page.measured = new Promise<number>((resolve, reject) => {
+          const armed = performance.now()
           let last = 0
-          box.addEventListener('input', () => (last = performance.now()))
+          const pressed = () => (last = performance.now())
+          for (const event of ['keydown', 'input']) document.addEventListener(event, pressed, true)
+          const done = (action: () => void) => {
+            for (const event of ['keydown', 'input']) document.removeEventListener(event, pressed, true)
+            action()
+          }
           const check = () => {
-            const rows = document.querySelectorAll('.p__name')
-            if (box.value === part && rows.length > 0 && rows[0]!.closest('li')!.textContent!.includes(part)) requestAnimationFrame(() => resolve(performance.now() - last))
+            const text = [...document.querySelectorAll('h1, .p-summary')].map((e) => e.textContent).join(' | ')
+            if (last && text.includes(ready)) requestAnimationFrame(() => done(() => resolve(performance.now() - last)))
+            else if (performance.now() - armed > 10_000) done(() => reject(new Error(`no llegó «${ready}»: ${text}`)))
             else setTimeout(check, 4)
           }
           check()
-        }),
-      `NP-${code}`
-    )
-    await window.keyboard.press('Control+a')
-    await window.keyboard.type(`NP-${code}`)
-    times.push(await measured)
+        })
+      }, ready)
+      await keys()
+      times.push(await window.evaluate(() => (globalThis as unknown as { measured: Promise<number> }).measured))
+    }
+    times.sort((a, b) => a - b)
+    const p95 = times[Math.ceil(runs * 0.95) - 1]!
+    console.log(`${name}: p50 ${Math.round(times[Math.floor(runs / 2)]!)} ms · p95 ${Math.round(p95)} ms`)
+    expect(p95, name).toBeLessThan(process.env.CI ? 900 : 300)
   }
-  times.sort((a, b) => a - b)
-  console.log(`de la tecla al resultado: p50 ${Math.round(times[14]!)} ms · p95 ${Math.round(times[28]!)} ms`)
-  expect(times[28]!).toBeLessThan(process.env.CI ? 900 : 300)
+  const press = (key: string) => window.keyboard.press(key)
+  await press('F2')
+  await measure('buscar', 30, (i) => ({
+    keys: async () => {
+      await press('Control+a')
+      await window.keyboard.type(`NP-${1003 + i * 131}`)
+    },
+    ready: `con «NP-${1003 + i * 131}»`
+  }))
+  await press('Control+a')
+  await press('Delete')
+  await expect(window.getByRole('status').filter({ hasText: '5,000 productos' })).toBeVisible()
+  await press('F4')
+  const categories = await window.getByLabel(/^Categoría/).locator('option').allTextContents()
+  // La flecha baja por la lista y vuelve: cada pulsación es un cambio de categoría.
+  const last = categories.length - 1
+  await measure('categoría', 30, (i) => {
+    const down = Math.floor(i / last) % 2 === 0
+    const at = down ? (i % last) + 1 : last - 1 - (i % last)
+    return { keys: () => press(down ? 'ArrowDown' : 'ArrowUp'), ready: at === 0 ? '5,000 productos ·' : `en ${categories[at]}` }
+  })
+  await window.getByLabel(/^Categoría/).selectOption('')
+  await expect(window.getByRole('status').filter({ hasText: '5,000 productos' })).toBeVisible()
+  await measure('por surtir', 30, (i) => ({ keys: () => press('F6'), ready: i % 2 ? 'Catálogo' : 'Por surtir |' }))
 })

@@ -16,6 +16,7 @@ import type {
   SaveCategoryResult,
   SaveModelInput,
   SaveModelResult,
+  SearchInactiveInput,
   SearchInput,
   SearchResult,
   SetProductActiveInput,
@@ -23,6 +24,7 @@ import type {
   UpdateProductInput,
   UpdateProductResult
 } from '../schemas/catalog'
+import type { SaveMovementInput, SaveMovementResult, StockHistory, StockHistoryInput } from '../schemas/stock'
 import type {
   ChangeUserResult,
   CreateUserInput,
@@ -60,7 +62,9 @@ export const CHANNELS = [
   'catalog:save-model',
   'catalog:delete-model',
   'catalog:save-category',
-  'catalog:delete-category'
+  'catalog:delete-category',
+  'stock:save-movement',
+  'stock:history'
 ] as const
 export type ChannelName = (typeof CHANNELS)[number]
 
@@ -83,7 +87,7 @@ export interface Api {
   resetUserPassword(input: z.input<typeof ResetPasswordInput>): Promise<IpcResult<ResetPasswordResult>>
   listAudit(input: z.input<typeof AuditListInput>): Promise<IpcResult<AuditPage>>
   searchProducts(input: z.input<typeof SearchInput>): Promise<IpcResult<SearchResult>>
-  searchInactiveProducts(input: z.input<typeof SearchInput>): Promise<IpcResult<SearchResult>>
+  searchInactiveProducts(input: z.input<typeof SearchInactiveInput>): Promise<IpcResult<SearchResult>>
   getProduct(input: z.input<typeof ProductIdInput>): Promise<IpcResult<GetProductResult>>
   getCatalogOptions(): Promise<IpcResult<CatalogOptions>>
   getNextCode(): Promise<IpcResult<NextCode>>
@@ -94,4 +98,6 @@ export interface Api {
   deleteModel(input: z.input<typeof DeleteModelInput>): Promise<IpcResult<DeleteListResult>>
   saveCategory(input: z.input<typeof SaveCategoryInput>): Promise<IpcResult<SaveCategoryResult>>
   deleteCategory(input: z.input<typeof DeleteCategoryInput>): Promise<IpcResult<DeleteListResult>>
+  saveMovement(input: z.input<typeof SaveMovementInput>): Promise<IpcResult<SaveMovementResult>>
+  getStockHistory(input: z.input<typeof StockHistoryInput>): Promise<IpcResult<StockHistory>>
 }

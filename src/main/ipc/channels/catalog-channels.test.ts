@@ -10,7 +10,7 @@ let as: (role: 'admin' | 'empleado') => void
 
 beforeEach(async () => {
   base = await catalogBase()
-  const setup = buildChannels({ status: { version: '0.3.0', schemaVersion: 3, state: 'ready' }, db: base.db, logger: base.logger, quit: () => undefined })
+  const setup = buildChannels({ status: { version: '0.3.0', schemaVersion: 4, state: 'ready' }, db: base.db, logger: base.logger, quit: () => undefined })
   const handlers = new Map<string, (event: unknown, ...args: unknown[]) => unknown>()
   registerChannels(setup.definitions, {
     ipc: { handle: (name, listener) => void handlers.set(name, listener) },
@@ -67,6 +67,11 @@ describe('canales catalog:* (CA12, CA13)', () => {
       ['catalog:search', { offset: -1 }],
       ['catalog:search', { limit: 100000 }],
       ['catalog:search-inactive', { categoryId: 'no' }],
+      ['catalog:search-inactive', { low: true }],
+      ['catalog:search', { low: 1 }],
+      ['catalog:create-product', { product: { ...product, unit: 'kilo' }, accepted: false }],
+      ['catalog:create-product', { product: { ...product, minimum: 4 }, accepted: false }],
+      ['catalog:create-product', { product: { ...product, stockMilli: 5000 }, accepted: false }],
       ['catalog:get', { productId: '1; DROP TABLE products' }],
       ['catalog:get', {}],
       ['catalog:create-product', { product }],
@@ -125,5 +130,19 @@ describe('canales catalog:* (CA12, CA13)', () => {
       expect(await call(name, input), name).toMatchObject({ ok: false, error: { code: 'FORBIDDEN' } })
     expect(base.count('products')).toBe(before)
     expect((await call('catalog:get', { productId: product })).data).toMatchObject({ product: { priceCents: 18500, active: true } })
+  })
+
+  it('existencia, unidad y mínimo llegan a los dos roles; el último movimiento, solo al administrador (004 CA11, TM2)', async () => {
+    const product = await createProduct({ unit: 'litro', minimum: '2.5' })
+    base.stock(product, { stockMilli: 2000, kind: 'merma', at: 7 })
+    const shown = { id: product, unit: 'litro', minMilli: 2500, stockMilli: 2000 }
+    const read = async () => [(await call('catalog:search', { low: true })).data, (await call('catalog:get', { productId: product })).data] as [{ items: unknown[]; lowTotal: number }, { product: unknown }]
+    const [adminList, adminSheet] = await read()
+    expect(adminList).toMatchObject({ lowTotal: 1, items: [{ ...shown, lastMovement: { kind: 'merma', at: 7 } }] })
+    expect(adminSheet.product).toMatchObject({ ...shown, lastMovement: { kind: 'merma', at: 7 } })
+    as('empleado')
+    const [list, sheet] = await read()
+    expect(list).toMatchObject({ lowTotal: 1, items: [{ ...shown, lastMovement: null }] })
+    expect(sheet.product).toMatchObject({ ...shown, lastMovement: null })
   })
 })

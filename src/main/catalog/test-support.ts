@@ -39,8 +39,9 @@ export async function catalogBase() {
     db.prepare('INSERT INTO vehicle_models (id, kind, make, make_key, name, name_key, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 1, 1)').run(id, kind, make, lookupKey(make), name, lookupKey(name))
     return id
   }
+  // Por orden de inserción: con el reloj fijo de los tests, el id no distingue dos operaciones.
   const events = (): AuditRow[] =>
-    (db.prepare('SELECT operation_id, actor_user_id, actor_name, action, target_kind, target_id, target_name, result, detail FROM audit_events ORDER BY id').all() as unknown as (AuditRow & { detail: string | null })[]).map(
+    (db.prepare('SELECT operation_id, actor_user_id, actor_name, action, target_kind, target_id, target_name, result, detail FROM audit_events ORDER BY rowid').all() as unknown as (AuditRow & { detail: string | null })[]).map(
       (e) => ({ ...e, detail: e.detail === null ? null : (JSON.parse(e.detail) as unknown) })
     )
   const product = (over: Partial<ProductInput> = {}): ProductInput => ({
@@ -54,14 +55,26 @@ export async function catalogBase() {
     notes: '',
     price: '185',
     cost: '',
+    unit: 'pieza',
+    minimum: '',
     universal: false,
     fitments: [],
     ...over
   })
-  const count = (table: 'products' | 'product_fitments' | 'vehicle_models' | 'categories') => {
-    const sql = { products: 'SELECT COUNT(*) AS n FROM products', product_fitments: 'SELECT COUNT(*) AS n FROM product_fitments', vehicle_models: 'SELECT COUNT(*) AS n FROM vehicle_models', categories: 'SELECT COUNT(*) AS n FROM categories' }
+  /** Unidad, mínimo y existencia escritos con SQL: no dependen de los servicios que se prueban. */
+  const stock = (productId: string, over: { unit?: string; minMilli?: number | null; stockMilli?: number; kind?: string; at?: number }) => {
+    if (over.unit !== undefined) db.prepare('UPDATE products SET unit = ? WHERE id = ?').run(over.unit, productId)
+    if (over.minMilli !== undefined) db.prepare('UPDATE products SET min_milli = ? WHERE id = ?').run(over.minMilli, productId)
+    if (over.stockMilli !== undefined)
+      db.prepare(
+        `INSERT INTO stock_movements (id, product_id, kind, change_milli, before_milli, after_milli, actor_user_id, actor_name, occurred_at)
+         SELECT $id, id, $kind, $after - COALESCE(stock_milli, 0), COALESCE(stock_milli, 0), $after, $actor, 'Rosa', $at FROM products WHERE id = $product`
+      ).run({ $id: newId(), $kind: over.kind ?? 'conteo', $after: over.stockMilli, $actor: adminId, $at: over.at ?? NOW, $product: productId })
+  }
+  const count = (table: 'stock_movements' | 'products' | 'product_fitments' | 'vehicle_models' | 'categories') => {
+    const sql = { stock_movements: 'SELECT COUNT(*) AS n FROM stock_movements', products: 'SELECT COUNT(*) AS n FROM products', product_fitments: 'SELECT COUNT(*) AS n FROM product_fitments', vehicle_models: 'SELECT COUNT(*) AS n FROM vehicle_models', categories: 'SELECT COUNT(*) AS n FROM categories' }
     return (db.prepare(sql[table]).get() as { n: number }).n
   }
-  return { db, logger, logs, sessions, adminId, deps: { db, sessions, logger, clock: () => NOW }, categoryId, addModel, events, product, count }
+  return { db, logger, logs, sessions, adminId, deps: { db, sessions, logger, clock: () => NOW }, categoryId, addModel, events, product, stock, count }
 }
 export type CatalogBase = Awaited<ReturnType<typeof catalogBase>>
