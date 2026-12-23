@@ -159,9 +159,16 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
 - [x] T092 Marcar spec como `implemented`
 
 ## Despliegue (lo ejecuta `/release`)
-- [ ] T095 Desplegar a staging y verificar criterios de aceptación — la PC de prueba con Windows
+- [x] T095 Desplegar a staging y verificar criterios de aceptación — la PC de prueba con Windows
   - Instalar sobre v0.3.0 con perfiles, productos y bitácora: se conservan, existe el respaldo `esquema-3` y las piezas dicen «Sin contar».
   - Contar una pieza, registrar una entrada con otro costo y ver los tres eventos en «Bitácora».
+  - nota: prueba de entrega OK 2026-12-23 (agente, autorizada por el usuario) en esta PC, con `Refaccionaria Setup 0.4.0.exe` (SHA-256 bed2c995…0e72e, commit 95ae7c5) sobre `Refaccionaria Setup 0.3.0.exe` (c4f6e3b4…6f767), con la carpeta de datos real apartada antes y restaurada después:
+  - 0.3.0 con un administrador y un producto ficticios → 0.4.0 encima: respaldo `…-esquema-3.sqlite`, `db.migration.applied` versión 4; se conservan el perfil, su contraseña, el producto y la bitácora, y la pieza dice «Sin contar».
+  - Conteo de 12, «0,500» rechazado, entrada de 6 con otro costo: quedan 18 y el costo pasa de $120.00 a $130.00; los tres eventos en Bitácora.
+  - Log sin errores ni avisos, y sin nombres, contraseñas, piezas, costos ni notas.
+  - Rollback de ensayo: 0.4.0 desinstalada, 0.3.0 instalada y el respaldo copiado → entra el mismo administrador y sigue su producto.
+  - Desinstalación: borra solo `%LOCALAPPDATA%/Programs/Refaccionaria`; repos intactos y datos reales idénticos (lista, tamaño, fecha y hash).
+  - Método: teclado y UI Automation de Windows. Prueba **con red**; en el taller se prueba sin red (T097).
 - [ ] T096 Aprobación humana para producción
 - [ ] T097 Desplegar a producción y vigilar métricas del plan (Rollout)
 - [ ] T098 Marcar spec como `released`
