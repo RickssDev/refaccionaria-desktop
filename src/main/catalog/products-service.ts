@@ -2,6 +2,7 @@ import { checkProduct, type ProductProblems, type ProductValues } from '@shared/
 import { fitmentTexts, maxYear } from '@shared/domain/fitment'
 import { lookupKey } from '@shared/domain/lookup-key'
 import { comparableKey } from '@shared/domain/password-rules'
+import { formatQuantity } from '@shared/domain/quantity'
 import type {
   AuditedField,
   CatalogAuditDetail,
@@ -35,6 +36,20 @@ const sameFitments = (a: readonly { modelId: string; yearFrom: number | null; ye
   return key(a) === key(b)
 }
 const compatibilityTexts = (product: { universal: boolean; fitments: readonly Fitment[] }) => (product.universal ? ['Universal'] : fitmentTexts(product.fitments))
+
+/** Lo que decía cada campo auditado, legible en ese momento y sin ids (P15). */
+const auditedTexts = (p: NonNullable<ReturnType<ReturnType<typeof createCatalogQueries>['get']>>): Record<AuditedField, string | null> => ({
+  code: p.code,
+  name: p.name,
+  category: p.categoryName,
+  partNumber: p.partNumber,
+  brand: p.brand,
+  size: p.size,
+  location: p.location,
+  notes: p.notes,
+  unit: p.unit,
+  minimum: p.minMilli === null ? null : formatQuantity(p.minMilli, p.unit)
+})
 
 /**
  * Productos del catálogo (CA5–CA8, CA11). El main repite todas las reglas de la pantalla (TM5) y
@@ -149,19 +164,19 @@ export function createProductsService(deps: CatalogDeps): ProductsService {
           return checked.refused
         }
         const { values } = checked
-        const compared: [AuditedField, unknown, unknown][] = [
-          ['code', before.code, values.code],
-          ['name', before.name, values.name],
-          ['category', before.categoryId, values.categoryId],
-          ['partNumber', before.partNumber, values.partNumber],
-          ['brand', before.brand, values.brand],
-          ['size', before.size, values.size],
-          ['location', before.location, values.location],
-          ['notes', before.notes, values.notes],
-          ['unit', before.unit, values.unit],
-          ['minimum', before.minMilli, values.minMilli]
+        const compared: [AuditedField, boolean][] = [
+          ['code', before.code !== values.code],
+          ['name', before.name !== values.name],
+          ['category', before.categoryId !== values.categoryId],
+          ['partNumber', before.partNumber !== values.partNumber],
+          ['brand', before.brand !== values.brand],
+          ['size', before.size !== values.size],
+          ['location', before.location !== values.location],
+          ['notes', before.notes !== values.notes],
+          ['unit', before.unit !== values.unit],
+          ['minimum', before.minMilli !== values.minMilli]
         ]
-        const fields = compared.filter(([, from, to]) => from !== to).map(([field]) => field)
+        const fields = compared.filter(([, differs]) => differs).map(([field]) => field)
         const money: CatalogAuditDetail['product.price-changed'] = {
           ...(before.priceCents !== values.priceCents ? { price: { from: before.priceCents, to: values.priceCents } } : {}),
           ...(before.costCents !== values.costCents ? { cost: { from: before.costCents, to: values.costCents } } : {})
@@ -183,7 +198,9 @@ export function createProductsService(deps: CatalogDeps): ProductsService {
         if (moneyFields.length > 0) op.record('product.price-changed', target, money, { fields: moneyFields.join(',') })
         if (fields.length > 0 || compatibility) {
           const fitments = compatibility ? { fitments: { from: compatibilityTexts(before), to: compatibilityTexts(after) } } : {}
-          op.record('product.updated', target, { fields, ...fitments }, { fields: [...fields, ...(compatibility ? ['fitments'] : [])].join(',') })
+          const [from, to] = [auditedTexts(before), auditedTexts(after)]
+          const changes = fields.length > 0 ? { changes: Object.fromEntries(fields.map((field) => [field, { from: from[field], to: to[field] }])) } : {}
+          op.record('product.updated', target, { fields, ...changes, ...fitments }, { fields: [...fields, ...(compatibility ? ['fitments'] : [])].join(',') })
         }
         return { status: 'ok' }
       })

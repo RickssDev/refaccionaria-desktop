@@ -42,6 +42,25 @@ describe('textos de la bitácora · catálogo (CA14)', () => {
     )
   })
 
+  it('cada campo editado dice qué decía y qué dice (P15)', () => {
+    expect(
+      ok('product.updated', {
+        fields: ['code', 'name', 'partNumber', 'notes', 'unit', 'minimum'],
+        changes: {
+          code: { from: '0001', to: '0777' },
+          name: { from: 'Balatas delanteras', to: 'Otra cosa' },
+          partNumber: { from: null, to: 'BD-1' },
+          notes: { from: 'Lleva seguro.', to: null },
+          unit: { from: 'pieza', to: 'litro' },
+          minimum: { from: '4 piezas', to: '2.5 litros' }
+        }
+      })[1]
+    ).toBe(
+      'código «0001» → «0777» · nombre «Balatas delanteras» → «Otra cosa» · nº de parte vacío → «BD-1» · notas «Lleva seguro.» → vacío · unidad «pieza» → «litro» · mínimo «4 piezas» → «2.5 litros»'
+    )
+    expect(ok('product.updated', { fields: ['size'], changes: { size: { from: null, to: '62 mm' } }, fitments: { from: [], to: ['Universal'] } })[1]).toBe('medida vacío → «62 mm» · le queda a: sin registrar → Universal')
+  })
+
   it('motos y categorías; corregir una marca dice cuántos modelos cambiaron', () => {
     expect(ok('model.created', undefined)).toEqual(['Moto o cuatrimoto agregada', null])
     expect(ok('model.updated', { from: 'italika FT150', to: 'Italika FT150', models: 8 })).toEqual(['Moto o cuatrimoto corregida', 'italika FT150 → Italika FT150 · la marca cambió en 8 modelos'])

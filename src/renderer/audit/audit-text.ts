@@ -103,6 +103,13 @@ const stockChange = (d: Detail['stock.entry']) =>
     .filter(Boolean)
     .join(' · ')
 
+const fieldValue = (text: string | null) => (text === null ? 'vacío' : `«${text}»`)
+/** «nombre «Balata» → «Zapata»»; los eventos anteriores a la 0.4.1 solo traen los nombres de los campos. */
+const fieldChanges = ({ fields, changes }: Detail['product.updated']): string[] => {
+  if (!changes) return fields.length > 0 ? [`cambió: ${fields.map((f) => FIELD[f]).join(', ')}`] : []
+  return fields.map((f) => `${FIELD[f]} ${fieldValue(changes[f]?.from ?? null)} → ${fieldValue(changes[f]?.to ?? null)}`)
+}
+
 type DetailText = { [A in Action]?: (detail: NonNullable<Detail[A]>) => string }
 const DETAIL: DetailText = {
   'product.created': (d) =>
@@ -117,7 +124,7 @@ const DETAIL: DetailText = {
   'product.price-changed': (d) =>
     [d.price && `precio ${formatCents(d.price.from)} → ${formatCents(d.price.to)}`, d.cost && `costo ${cost(d.cost.from)} → ${cost(d.cost.to)}`].filter(Boolean).join(' · '),
   'product.updated': (d) =>
-    [d.fields.length > 0 && `cambió: ${d.fields.map((f) => FIELD[f]).join(', ')}`, d.fitments && `le queda a: ${vehicles(d.fitments.from)} → ${vehicles(d.fitments.to)}`]
+    [...fieldChanges(d), d.fitments && `le queda a: ${vehicles(d.fitments.from)} → ${vehicles(d.fitments.to)}`]
       .filter(Boolean)
       .join(' · '),
   'model.updated': (d) => `${d.from} → ${d.to}${d.models > 1 ? ` · la marca cambió en ${d.models} modelos` : ''}`,
