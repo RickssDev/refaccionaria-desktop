@@ -2,6 +2,7 @@
 spec: 005-respaldo-restauracion
 plan: plan.md
 status: approved
+impl_base: 1776ec1
 ---
 
 # Tareas · 005 Respaldo y restauración
@@ -18,6 +19,9 @@ Formato:
 - Los tests e2e y asíncronos nuevos se ejecutan dos veces antes de marcar su tarea; los controles de
   seguridad se comprueban además rompiendo lo que protegen.
 - Ningún test ni e2e abre `%APPDATA%/Refaccionaria`: todos usan carpetas temporales.
+
+## Línea base
+2026-12-23, antes de T001: 608/608 tests, lint y tipos limpios. Commits por grupo de tareas, como en la 004.
 
 ## Constitution Check
 Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constitución 1.0.0, en `draft`).
@@ -48,8 +52,10 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
 | P22 Solo el sistema de diseño | ✅ | T001 primero; stylelint y `evaluate.mjs` en T058 |
 
 ## Preparación
-- [ ] T001 Incorporar los «Cambios a incorporar al sistema» de `design.md`: separaciones de la Barra para cuatro secciones y los componentes «Renglón de respaldo» y «Cuenta de restauración» — `docs/design/system.md`, `docs/design/system.html`, `src/renderer/styles/base.css` — hecho cuando: la vista muestra los componentes, `pnpm lint` y `design-tokens.test.ts` pasan · verificación manual: Catálogo y Usuarios a 1366 y 1920 px, sin que la Barra se desborde
-- [ ] T002 [P] Crear la base de referencia de v0.4.1 (esquema 4) con perfiles, productos, movimientos y eventos ficticios, generada con las migraciones 0001 a 0004 — `test/fixtures/schema-4.sqlite` — hecho cuando: se abre, `schema_migrations` tiene las versiones 1 a 4 con sus checksums actuales y no contiene datos reales
+- [x] T001 Incorporar los «Cambios a incorporar al sistema» de `design.md`: separaciones de la Barra para cuatro secciones y los componentes «Renglón de respaldo» y «Cuenta de restauración» — `docs/design/system.md`, `docs/design/system.html`, `src/renderer/styles/base.css` — hecho cuando: la vista muestra los componentes, `pnpm lint` y `design-tokens.test.ts` pasan · verificación manual: Catálogo y Usuarios a 1366 y 1920 px, sin que la Barra se desborde
+  - nota: Catálogo y marco medidos a 1366 y 1920 px con una cuarta sección añadida a mano: sin desborde y en una línea. La sección real llega en T052
+- [x] T002 [P] Crear la base de referencia de v0.4.1 (esquema 4) con perfiles, productos, movimientos y eventos ficticios, generada con las migraciones 0001 a 0004 — `test/fixtures/schema-4.sqlite` — hecho cuando: se abre, `schema_migrations` tiene las versiones 1 a 4 con sus checksums actuales y no contiene datos reales
+  - nota: generada con node:sqlite desde schema-3 y la 0004: 3 movimientos y 6 eventos ficticios; integrity_check y claves foráneas limpios
 
 ## Tests (antes de implementar)
 - [ ] T010 [P] Test de los archivos de respaldo: nombre de cada tipo; lista que incluye los nombres antiguos e ignora cualquier otro archivo; copia con nombre `.parcial`, comprobada y renombrada, con `backup_created_at` dentro; si falla no queda archivo con nombre final ni se borra nada; la rotación deja 30 diarios y no toca los demás tipos; limpieza de `.parcial` — `src/main/db/backup.test.ts`, `src/main/db/backup.ts` (esqueleto) — hecho cuando: falla en sus aserciones y los casos anteriores siguen pasando — cubre: CA1, CA2, CA3
