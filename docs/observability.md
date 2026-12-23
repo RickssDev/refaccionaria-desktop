@@ -58,7 +58,7 @@ del usuario, 2026-12-03).
 |---|---|---|
 | Cambio de precio o costo | sí | actor, producto, antes → después, fecha |
 | Movimiento de inventario (entrada, ajuste, devolución) | sí | actor, producto, cantidad, motivo, existencia antes → después, fecha |
-| Alta, edición o baja de producto | sí | actor, producto, campos cambiados, fecha |
+| Alta, edición o baja de producto | sí | actor, producto, campos cambiados con antes → después (desde la 0.4.1; antes solo los nombres de los campos), fecha |
 | Venta | sí | actor, folio, total, método de pago, nº de operación, fecha |
 | Cancelación o devolución | sí | actor, folio, motivo, importe, fecha |
 | Pago de nómina semanal | sí | actor, empleado, periodo, importe, fecha |

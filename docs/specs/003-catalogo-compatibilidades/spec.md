@@ -1,7 +1,7 @@
 ---
 id: 003
 slug: catalogo-compatibilidades
-status: approved
+status: implemented
 released: v0.3.0 (2026-12-22)
 created: 2026-12-21
 extends: [002]
@@ -28,7 +28,7 @@ la relación entre ambos.
 - [x] CA2 · Dado el catálogo, cuando se busca un texto, entonces aparecen los productos cuyo código, nº de parte, medida, nombre o marca de la pieza contienen todas las palabras escritas, sin importar mayúsculas, acentos, guiones, diagonales ni espacios («bd ft150» encuentra BD-FT150; «909018» encuentra 90/90-18); primero va la coincidencia exacta de código, luego la de nº de parte y después el resto por nombre. Sin resultados se muestra «No encontramos «<texto>»»; al borrar el texto vuelve la lista completa.
 - [x] CA3 · Dada una moto o cuatrimoto elegida (marca, modelo y, si se sabe, año), cuando se filtra por ella, entonces se ven solo los productos registrados para ese modelo en ese año (en cualquier año si no se indica) más los universales, marcados como tales y al final; el filtro se combina con la búsqueda y con la categoría, siempre se ve cuál está puesto y se quita con teclado.
 - [x] CA4 · Dado un producto, cuando un usuario abre su ficha, entonces ve código, nombre, nº de parte, marca de la pieza, categoría, medida, ubicación, notas, precio, costo (o «Sin costo») y todas sus motos y cuatrimotos compatibles con sus años, o «Universal»; si no tiene compatibilidades ni es universal, dice «Compatibilidad sin registrar». El empleado ve lo mismo sin acciones para modificar.
-- [x] CA5 · Dado un administrador, cuando da de alta un producto, entonces son obligatorios nombre, categoría, código y precio; el programa propone un código consecutivo que se puede cambiar; al guardar, el producto aparece en el catálogo y se puede capturar otro enseguida. Un código ya usado, también por un producto inactivo o que solo difiera en mayúsculas, guiones o espacios, se rechaza diciendo qué producto lo tiene; un nº de parte repetido solo avisa y deja guardar.
+- [x] CA5 · Dado un administrador, cuando da de alta un producto, entonces son obligatorios nombre, categoría, código y precio; el programa propone un código consecutivo que se puede cambiar; al guardar, el producto aparece en el catálogo y se puede capturar otro enseguida. Un código ya usado, también por un producto inactivo o que solo difiera en mayúsculas, acentos, espacios o signos («1/2» y «12» cuentan como el mismo), se rechaza diciendo qué producto lo tiene; un nº de parte repetido solo avisa y deja guardar.
 - [x] CA6 · Dado un producto existente, cuando el administrador lo duplica, entonces se abre un alta con sus datos y compatibilidades copiados, un código nuevo propuesto y el nº de parte vacío, y nada se guarda hasta confirmar.
 - [x] CA7 · Dado un administrador, cuando escribe un dato inválido (campo obligatorio vacío, precio de 0 o menos, costo negativo, importe de más de dos decimales o mayor a $999,999.99, texto más largo que su límite), entonces no se guarda nada, cada error se indica junto a su campo y lo escrito se conserva; un precio menor que el costo muestra un aviso, pero se puede guardar. Todo importe se muestra exactamente como se registró, en pesos con separador de miles y dos decimales ($1,234.50).
 - [x] CA8 · Dado un administrador, cuando registra las compatibilidades de un producto, entonces puede marcarlo universal o agregar uno o más modelos, cada uno con «todos los años», un año o un rango (desde–hasta, o desde en adelante); un rango invertido, un año fuera de 1950 al año siguiente al actual, o un rango que se encime con otro del mismo modelo se rechaza; un producto universal no lleva modelos, y marcarlo como tal cuando los tiene pide confirmar que se quitarán.
@@ -73,7 +73,7 @@ RS3 ya está mitigado (v0.2.0); `docs/security.md` pide que cada spec con operac
 
 ## Auditoría
 `audit.required: true`. Eventos obligatorios según `docs/observability.md` y la constitución (P15).
-- [x] CA14 · Dada un alta, edición, desactivación o reactivación de un producto, un cambio de precio o costo, o un alta, cambio o eliminación de modelo o categoría, cuando ocurre, entonces queda en la bitácora quién, qué acción, sobre qué producto, modelo o categoría, con qué resultado y cuándo; las ediciones dicen qué campos cambiaron, y los cambios de precio, costo y compatibilidad muestran antes → después. Guardar sin cambios no genera evento; si el evento no puede registrarse, el cambio tampoco se guarda. El administrador los lee en «Bitácora» con textos comprensibles.
+- [x] CA14 · Dada un alta, edición, desactivación o reactivación de un producto, un cambio de precio o costo, o un alta, cambio o eliminación de modelo o categoría, cuando ocurre, entonces queda en la bitácora quién, qué acción, sobre qué producto, modelo o categoría, con qué resultado y cuándo; las ediciones dicen qué campos cambiaron y muestran antes → después de cada uno, también precio, costo y compatibilidad. Guardar sin cambios no genera evento; si el evento no puede registrarse, el cambio tampoco se guarda. El administrador los lee en «Bitácora» con textos comprensibles.
 
 ## Diseño
 El catálogo debe sentirse como la libreta de precios del mostrador: renglones densos que se leen de
@@ -166,3 +166,4 @@ Ninguna.
 | 2026-12-22 | Implementada y liberada en v0.3.0. **Sin `/review`** por decisión del usuario; el validador lo señala como error y no se creó una revisión que no existió | usuario |
 | 2026-12-23 | Comportamiento modificado por 004 en v0.4.0: existencia, unidad y «Por surtir» en el catálogo y la ficha (CA1, CA3, CA4), unidad y mínimo en la captura (CA5, CA6), cuánto queda al desactivar (CA11), eventos nuevos en la bitácora (CA14) e importes como «0,500» rechazados | /release |
 | 2026-12-23 | Vuelve a `approved` por la review posterior a v0.3.0: T066–T076 | /review |
+| 2026-12-23 | CA5: se aclara cuándo dos códigos son el mismo (decisión del usuario, R25); CA14: antes → después de cada campo editado, como pide P15 (R1) | /review |
