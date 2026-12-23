@@ -14,13 +14,14 @@ entrada que no es de confianza. Además, una copia en el mismo disco físico no 
 USB, y ni Node ni Electron dicen en qué disco está una carpeta (`D:` puede ser otra partición del mismo).
 
 ## Decisión
-- **Preparar aparte, publicar de una vez.** El archivo se copia a `data/`, se comprueba, se migra y
-  recibe ahí su evento de bitácora; al final se escribe sobre la base viva con la copia en línea de
+- **Preparar aparte, publicar de una vez.** El archivo se copia a `data/`, se comprueba y se migra;
+  con el resto del programa detenido recibe la bitácora actual y su evento, y al final se escribe sobre la base viva con la copia en línea de
   SQLite (`backup()` de `node:sqlite`), que es una sola transacción. La conexión no se cierra.
 - **Comprobar la estructura.** Se rechaza todo archivo cuya estructura (tablas, índices y triggers) no
   sea idéntica a la que producen las migraciones del programa hasta su versión.
 - **Reconocer el disco** con `powershell.exe` de Windows (ruta fija del sistema, sin shell, consulta fija
-  y solo la letra de unidad como dato). Si no responde en 5 s, se compara la letra de unidad.
+  y solo la letra de unidad como dato). Si no responde en 5 s, la copia se hace pero no cuenta como
+  copia en USB. Las unidades de red se reconocen por su ruta real, sin esta consulta.
 
 ## Alternativas consideradas
 - Sustituir el archivo y reiniciar la app — hay un instante sin base, deja `-wal` huérfanos y obliga a reabrir.
@@ -31,6 +32,6 @@ USB, y ni Node ni Electron dicen en qué disco está una carpeta (`D:` puede ser
 ## Consecuencias
 - Positivas: sin dependencias; probado el 2026-12-23 con Electron 45.5.0: 200,000 eventos (52 MB) en
   0.4 s, y con el proceso cortado en cinco momentos la base quedó siempre íntegra, la anterior o la nueva.
-- Negativas: hace falta espacio para unas tres veces la base; la app lanza un proceso de Windows
+- Negativas: hace falta espacio para unas dos veces el archivo más la base actual; la app lanza un proceso de Windows
   (cerca de 1 s) al copiar; un respaldo editado a mano se rechaza aunque sus datos sean buenos.
 - Actualizar `docs/architecture.md` (Main · datos, dispositivos locales) al implementar.

@@ -25,20 +25,20 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
 | Principio | Resultado | Cómo lo respetan las tareas |
 |---|---|---|
 | P1 Spec aprobada | ✅ | Todas salen del plan aprobado; commits `feat(005): T0xx …` |
-| P2 Test primero | ✅ | Fase Tests (T010–T026) antes de Implementación; cada implementación `depende:` de su test |
+| P2 Test primero | ✅ | Fase Tests (T010–T028) antes de Implementación; cada implementación `depende:` de su test |
 | P3 Dependencias verificadas | ✅ | Ninguna tarea añade dependencias |
 | P4 Secretos fuera | ✅ | Ninguna tarea maneja secretos; gitleaks en T062 y CI |
 | P5 ADR | ✅ | ADR 0009 aceptado; T090 actualiza la arquitectura |
 | P6 Entrega con aprobación | ✅ | T096 exige aprobación; T095 prueba la actualización desde 0.4.1 |
 | P7 Respaldo antes de cambiar la base | ✅ | T014 exige el respaldo previo comprobado antes de T035 |
-| P8 Migraciones versionadas | ✅ | Sin migración; T011 comprueba que migrar una copia no cambia el migrador normal |
+| P8 Migraciones versionadas | ✅ | Sin migración; T013 migra copias de los esquemas 1 a 4; T011 comprueba que migrar una copia no cambia el migrador normal |
 | P9 Autorización por canal | ✅ | T016 y T017 antes de T036 y T037; T025 antes de T052 |
 | P10 Entrada validada | ✅ | T017 antes de T037; ningún canal acepta rutas |
 | P11 Electron endurecido | ✅ | T026 comprueba la lista cerrada con los canales nuevos |
-| P12 Sin red | ✅ | T012 rechaza carpetas de red; T026 bloquea la red |
+| P12 Sin red | ✅ | T012 rechaza carpetas y unidades de red; T027 bloquea la red |
 | P13 Dinero en centavos | ➖ | No calcula importes |
 | P14 Existencias por movimientos | ✅ | T013 y T014 comprueban estructura y movimientos completos |
-| P15 Auditoría | ✅ | T014 y T015 exigen los eventos antes de T034 y T035 |
+| P15 Auditoría | ✅ | T014 y T015 exigen los eventos y la unión de la bitácora antes de T034 y T035 |
 | P16 Logs sin datos sensibles | ✅ | T018 antes de T034, T035 y T037 |
 | P17 Sin datos de tarjeta | ➖ | La spec no toca cobros |
 | P18 Costo cero | ✅ | Sin licencias ni servicios |
@@ -54,21 +54,23 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
 ## Tests (antes de implementar)
 - [ ] T010 [P] Test de los archivos de respaldo: nombre de cada tipo; lista que incluye los nombres antiguos e ignora cualquier otro archivo; copia con nombre `.parcial`, comprobada y renombrada, con `backup_created_at` dentro; si falla no queda archivo con nombre final ni se borra nada; la rotación deja 30 diarios y no toca los demás tipos; limpieza de `.parcial` — `src/main/db/backup.test.ts`, `src/main/db/backup.ts` (esqueleto) — hecho cuando: falla en sus aserciones y los casos anteriores siguen pasando — cubre: CA1, CA2, CA3
 - [ ] T011 [P] Test del migrador sin carpeta de respaldos: migra y no crea ningún archivo; con carpeta, respalda como hasta ahora — `src/main/db/migrator.test.ts` — hecho cuando: falla porque `backupsDir` es obligatorio — cubre: CA9
-- [ ] T012 [P] Test del disco: mismo disco físico con otra letra, disco distinto, consulta que falla, tarda más de 5 s o responde basura (se compara la letra); `\\servidor` y unidad de red rechazadas; solo una letra A–Z llega al proceso, con ruta fija y sin shell; espacio libre; motivo de cada código de error — `src/main/backups/disk.test.ts`, `src/main/backups/disk.ts` (esqueleto) — hecho cuando: falla en sus aserciones — cubre: CA4, CA5, TM6, TM11
-- [ ] T013 [P] Test del archivo a restaurar: esquemas 1 a 4 aceptados con su fecha, productos y perfiles; fecha tomada de la marca, del nombre y del último evento; rechazos con su motivo: más de 2 GB (archivo disperso), basura, truncado, `.parcial` a medias, trigger quitado, trigger o vista añadidos, tabla de más, huella de migración distinta, versión más nueva, sin administrador activo; un trigger del archivo no se ejecuta; el original no cambia y no queda nada en `data/` — `src/main/backups/backup-file.test.ts`, `src/main/backups/backup-file.ts` (esqueleto) — hecho cuando: falla en sus aserciones — cubre: CA5, CA7, CA9, CA12, TM4, TM6 — depende: T002
-- [ ] T014 Test de restaurar: queda exactamente lo del respaldo (esquemas 1 a 4) con la conexión abierta; respaldo previo comprobado antes de publicar y, si falla, nada cambia; `app_meta` según el plan, también en PC nueva; un restablecimiento de soporte usado antes sigue usado; evento dentro de lo restaurado y rechazos en la base actual, con el `detail` del plan; sesión cerrada; contraseña incorrecta, 5 fallos y espera que sigue al reabrir; PC nueva con nombre y contraseña de un administrador activo, inactivo, empleado y desconocido; `token` usado o vencido; perfiles creados entre abrir y restaurar — `src/main/backups/restore-service.test.ts`, `src/main/backups/restore-service.ts` (esqueleto) — hecho cuando: falla en sus aserciones — cubre: CA7, CA8, CA9, CA10, CA12, CA14, TM2, TM3, TM7, TM8 — depende: T013
-- [ ] T015 [P] Test del servicio de respaldos: diario solo con perfiles, uno por fecha local, al cambiar el día y sin repetir tras una falla; falla con motivo, evento y nada borrado; a USB: nombre, « (2)», comprobación, fecha y evento juntos, cancelado sin evento, mismo disco sin mover la fecha, falla a la mitad sin archivo final y con la base igual; un turno a la vez (`busy`) y el diario que espera; `due` a los 7 días exactos y pasados, nunca copiado y administrador reciente — `src/main/backups/backup-service.test.ts`, `src/main/backups/backup-service.ts` (esqueleto) — hecho cuando: falla en sus aserciones — cubre: CA1, CA2, CA3, CA4, CA5, CA6, CA14, TM6 — depende: T010, T012
-- [ ] T016 [P] Test de la matriz: los 7 canales nuevos con quién puede llamarlos y `backups.manage` por rol; con la pausa activa el registro rechaza sin llamar al handler ni escribir en la base — `src/main/ipc/access.test.ts`, `src/shared/access/policy.test.ts`, `src/main/ipc/registry.test.ts` — hecho cuando: falla porque los canales, el permiso y la pausa no existen — cubre: CA8, CA11, TM1
-- [ ] T017 [P] Test de los canales: entradas estrictas; `file` con ruta, `..` o fuera de la lista rechazado; ninguna salida ni entrada con rutas salvo la carpeta elegida al copiar; `setup:*` con perfiles creados responde `not-allowed` y queda en la bitácora; diálogo cancelado — `src/main/ipc/channels/backups-channels.test.ts`, `src/main/ipc/channels/backups.ts` (esqueleto) — hecho cuando: falla en sus aserciones — cubre: CA10, CA11, TM2, TM5 — depende: T014, T015
+- [ ] T012 [P] Test del disco: mismo disco físico con otra letra, disco distinto, consulta que falla, tarda más de 5 s o responde basura (desconocido, nunca «otro disco»); `\\servidor` y unidad de red con letra rechazadas, también con la consulta fallida; solo una letra A–Z llega al proceso, con ruta fija y sin shell; espacio libre; motivo de cada código de error — `src/main/backups/disk.test.ts`, `src/main/backups/disk.ts` (esqueleto) — hecho cuando: falla en sus aserciones — cubre: CA4, CA5, TM6, TM11
+- [ ] T013 [P] Test del archivo a restaurar: esquemas 2 a 4 aceptados con su fecha, productos (0 en el 2) y perfiles; esquema 1 rechazado por no tener administrador; fecha tomada de la marca, del nombre y del último evento; rechazos con su motivo: más de 2 GB (archivo disperso), basura, truncado, `.parcial` a medias, trigger quitado, trigger o vista añadidos, tabla de más, huella de migración distinta, versión más nueva, sin administrador activo; `CHECK` costoso, índice de expresión y `schema_migrations` como vista rechazados sin evaluarse y en menos de 2 s; archivo grande con base pequeña y poco espacio; el original no cambia y no queda nada en `data/` — `src/main/backups/backup-file.test.ts`, `src/main/backups/backup-file.ts` (esqueleto) — hecho cuando: falla en sus aserciones — cubre: CA5, CA7, CA9, CA12, TM4, TM6 — depende: T002
+- [ ] T014 Test de restaurar: queda exactamente lo del respaldo (esquemas 2 a 4) con la conexión abierta, y la bitácora es la unión de las dos sin repetidos más la restauración; respaldo previo comprobado antes de publicar y, si falla, nada cambia; una escritura intentada desde el respaldo previo hasta publicar se rechaza; `changePassword`, `users:create` y `setup-admin` detenidos en el cálculo de la contraseña no escriben en lo restaurado; `app_meta` según el plan, también en PC nueva y con una copia hecha por «Copiar a USB»; en PC nueva no se crea respaldo previo; un restablecimiento de soporte usado antes sigue usado; evento dentro de lo restaurado y rechazos en la base actual, con el `detail` del plan y `backupAt` en cada motivo que lo conoce; sesión cerrada; contraseña incorrecta, 5 fallos y espera que sigue al reabrir; PC nueva con nombre y contraseña de un administrador activo, inactivo, empleado y desconocido; `token` usado, descartado, sustituido por otro o de una sesión terminada; perfiles creados entre abrir y restaurar — `src/main/backups/restore-service.test.ts`, `src/main/backups/restore-service.ts` (esqueleto) — hecho cuando: falla en sus aserciones — cubre: CA7, CA8, CA9, CA10, CA12, CA14, TM2, TM3, TM7, TM8, TM12 — depende: T013
+- [ ] T015 [P] Test del servicio de respaldos: diario solo con perfiles, uno por fecha local, al cambiar el día y sin repetir tras una falla; falla con motivo, evento y nada borrado; a USB: nombre, « (2)», comprobación, fecha y evento juntos, cancelado sin evento, mismo disco y disco desconocido sin mover la fecha, falla a la mitad sin archivo final y con la base igual; un turno a la vez (`busy`) y el diario que espera; `due` a los 7 días exactos y pasados, nunca copiado y administrador reciente — `src/main/backups/backup-service.test.ts`, `src/main/backups/backup-service.ts` (esqueleto) — hecho cuando: falla en sus aserciones — cubre: CA1, CA2, CA3, CA4, CA5, CA6, CA14, TM6 — depende: T010, T012
+- [ ] T016 [P] Test de la matriz: los 7 canales nuevos con quién puede llamarlos y `backups.manage` por rol; el modo exclusivo espera a las llamadas en curso, responde `BUSY` a las nuevas sin llamar al handler ni escribir en la base, deja pasar `app:*` y se libera también si algo falla — `src/main/ipc/access.test.ts`, `src/shared/access/policy.test.ts`, `src/main/ipc/registry.test.ts` — hecho cuando: falla porque los canales, el permiso y el modo exclusivo no existen — cubre: CA8, CA11, TM1, TM12
+- [ ] T017 [P] Test de los canales: entradas estrictas; `file` con ruta, `..` o fuera de la lista rechazado; ninguna salida ni entrada con rutas salvo la carpeta elegida al copiar; `setup:*` con perfiles creados responde `not-allowed` y deja `access.denied` con `profiles-exist`; diálogo cancelado — `src/main/ipc/channels/backups-channels.test.ts`, `src/main/ipc/channels/backups.ts` (esqueleto) — hecho cuando: falla en sus aserciones — cubre: CA10, CA11, TM2, TM5 — depende: T014, T015
 - [ ] T018 [P] Test de privacidad: tras copiar, fallar, restaurar y rechazar, el log y la bitácora no contienen rutas elegidas, nombres de archivo de la USB ni contraseñas, y el log tampoco nombres — `src/main/privacy.test.ts` — hecho cuando: falla porque las operaciones no existen — cubre: CA14, TM10 — depende: T014, T015
-- [ ] T019 [P] Test de los textos: «Hace 9 días», «Hoy», «Ayer» y «Nunca»; tamaño; tipo; un texto para cada motivo de falla con qué pasó y qué hacer; eventos `backup.*` en la bitácora, también los fallidos y los de PC nueva — `src/renderer/backups/backup-text.test.ts`, `src/renderer/backups/backup-text.ts` (esqueleto), `src/renderer/audit/audit-text.test.ts` — hecho cuando: falla en sus aserciones — cubre: CA2, CA3, CA5, CA14
-- [ ] T020 [P] Test del corte a la mitad: un proceso hijo publica un respaldo sobre una base y se corta en varios momentos; al reabrir, `integrity_check` correcto y la información completa, la anterior o la nueva; al menos un corte cae antes y otro después de publicar — `src/main/backups/restore-crash.test.ts`, `src/main/backups/restore-crash-child.ts` — hecho cuando: falla porque publicar no existe — cubre: CA8 — depende: T014
+- [ ] T019 [P] Test de los textos: «Hace 9 días», «Hoy», «Ayer» y «Nunca»; tamaño; tipo; un texto para cada motivo de falla, `busy`, `BUSY`, `expired`, mismo disco y disco desconocido, con qué pasó y qué hacer; eventos `backup.*` y `profiles-exist` en la bitácora, también los fallidos, sin fecha conocida y los de PC nueva — `src/renderer/backups/backup-text.test.ts`, `src/renderer/backups/backup-text.ts` (esqueleto), `src/renderer/audit/audit-text.test.ts` — hecho cuando: falla en sus aserciones — cubre: CA2, CA3, CA5, CA14
+- [ ] T020 [P] Test del corte a la mitad: un proceso hijo ejecuta el mismo `publish.ts` de la app sobre una base y se corta en varios momentos; al reabrir, `integrity_check` correcto y la información completa, la anterior o la nueva; al menos un corte cae antes y otro después de publicar — `src/main/backups/restore-crash.test.ts`, `test/fixtures/publish-child.mjs`, `src/main/backups/publish.ts` (esqueleto) — hecho cuando: falla porque publicar no existe — cubre: CA8 — depende: T014
 - [ ] T021 [P] Test de tiempos con 5,000 productos y 100,000 movimientos: diario < 10 s, búsqueda p95 < 300 ms mientras corre y restaurar < 30 s (en CI, el triple) — `src/main/backups/backup-performance.test.ts` — hecho cuando: falla porque los servicios no existen — cubre: CA1, CA8 — depende: T014, T015
-- [ ] T022 E2E de respaldos sin ratón y con axe: diario al abrir y uno solo al reabrir; `Alt+P`, foco, lista y estados al día, vencida, nunca y sin respaldos; `Ctrl+U` con advertencia visible, copia terminada, cancelada, mismo disco y fallida; diario fallido y copia vencida avisados en el Catálogo — `e2e/backups.e2e.ts`, `e2e/helpers/backup-data.ts` — hecho cuando: falla porque la pantalla no existe — cubre: CA1, CA2, CA3, CA4, CA5, CA6, CA13, TM9
-- [ ] T023 E2E de restaurar sin ratón y con axe: desde la lista y desde un archivo; resumen; `Esc` al mismo renglón; contraseña incorrecta y espera; archivo rechazado; restaurado, sesión cerrada, mensaje al entrar, datos y bitácora de entonces, respaldo «antes de restaurar» en la lista — `e2e/backups.e2e.ts` — hecho cuando: falla porque la pantalla no existe — cubre: CA7, CA8, CA12, CA14 — depende: T022
+- [ ] T022 E2E de respaldos sin ratón y con axe: diario al abrir y uno solo al reabrir; `Alt+P`, foco, lista y estados al día, vencida, nunca y sin respaldos; `Ctrl+U` con la advertencia visible (sin cifrar, bajo llave, contraseña de Windows y cifrado del disco); copia terminada que cambia la fecha y quita el aviso; cancelada, mismo disco y fallida; diario fallido y copia vencida avisados en el Catálogo — `e2e/backups.e2e.ts`, `e2e/helpers/backup-data.ts` — hecho cuando: falla porque la pantalla no existe — cubre: CA1, CA2, CA3, CA4, CA5, CA6, CA13, TM9
+- [ ] T023 E2E de restaurar sin ratón y con axe: desde la lista y desde un archivo, con «Comprobando el respaldo…» anunciado; resumen; `Alt+T` y `Ctrl+Q` sin efecto mientras se restaura; `Esc` al mismo renglón; contraseña incorrecta y espera; archivo rechazado; restaurado, sesión cerrada, mensaje al entrar, datos y bitácora de entonces, respaldo «antes de restaurar» en la lista — `e2e/backups.e2e.ts` — hecho cuando: falla porque la pantalla no existe — cubre: CA7, CA8, CA12, CA14 — depende: T022
 - [ ] T024 E2E de PC nueva sin ratón y con axe: «Restaurar un respaldo» en el primer arranque, nombre o contraseña incorrectos, espera tras 5 fallos que sigue al reabrir, restaurar y entrar; con perfiles la opción no existe — `e2e/backups.e2e.ts` — hecho cuando: falla porque la opción no existe — cubre: CA10 — depende: T023
 - [ ] T025 [P] E2E del empleado: no ve «Respaldos» ni avisos, `Alt+P` no hace nada y los canales `backup:*` responden `FORBIDDEN` y quedan en la bitácora — `e2e/access.e2e.ts` — hecho cuando: falla porque los canales no existen — cubre: CA6, CA11, TM1
-- [ ] T026 [P] E2E de la lista cerrada con las 7 funciones nuevas, y sin red abriendo Respaldos y copiando — `e2e/security.e2e.ts`, `e2e/offline.e2e.ts` — hecho cuando: falla porque la API no las tiene — cubre: CA4
+- [ ] T026 [P] E2E de la lista cerrada con las 7 funciones nuevas — `e2e/security.e2e.ts` — hecho cuando: falla porque la API no las tiene — cubre: CA11
+- [ ] T027 [P] E2E sin red abriendo Respaldos y copiando — `e2e/offline.e2e.ts` — hecho cuando: falla porque la pantalla no existe — cubre: CA4
+- [ ] T028 [P] E2E empaquetado: `REFACCIONARIA_TEST_DISK` no cambia nada en la app de entrega — `e2e/packaged.e2e.ts` — hecho cuando: el caso queda escrito y falla con una app empaquetada que aceptara la variable (comprobado rompiendo en T061) — cubre: CA4
 
 ## Implementación
 - [ ] T030 Implementar tipos, lista, copia comprobada, rotación y limpieza — `src/main/db/backup.ts` — hecho cuando: T010 pasa — cubre: CA1, CA2, CA3 — depende: T010
@@ -76,27 +78,27 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
 - [ ] T032 [P] Implementar disco físico, red, espacio y motivos — `src/main/backups/disk.ts` — hecho cuando: T012 pasa · verificación manual: la consulta real en esta PC responde el disco de `C:` en menos de 5 s — cubre: CA4, CA5, TM6, TM11 — depende: T012
 - [ ] T033 Implementar copia aparte, validación y resumen de un archivo — `src/main/backups/backup-file.ts` — hecho cuando: T013 pasa y falla al quitar la comparación de estructura (comprobado rompiendo) — cubre: CA7, CA9, CA12, TM4, TM6 — depende: T013, T030, T031, T032
 - [ ] T034 Implementar diario, copia a USB, estado y turno único, y dar a los respaldos de soporte su propio tipo — `src/main/backups/backup-service.ts`, `src/main/support/support-reset.ts`, `src/main/support/support-reset.test.ts` — hecho cuando: T015 pasa y el test de soporte exige el nombre nuevo — cubre: CA1, CA2, CA3, CA4, CA5, CA6, CA14 — depende: T015, T030, T032
-- [ ] T035 Implementar la restauración: contraseña y espera, `app_meta`, evento, respaldo previo, pausa y publicación — `src/main/backups/restore-service.ts` — hecho cuando: T014 y T020 pasan, y fallan al quitar el respaldo previo, la unión de usados y la espera (comprobado rompiendo) — cubre: CA7, CA8, CA9, CA10, CA12, CA14, TM2, TM3, TM7, TM8 — depende: T014, T020, T033, T034
-- [ ] T036 Añadir `backups.manage`, los 7 canales con su API y sus esquemas — `src/shared/access/policy.ts`, `src/shared/ipc/channels.ts`, `src/shared/schemas/backups.ts` — hecho cuando: la parte de permisos de T016 pasa — cubre: CA11, TM1, TM5 — depende: T016
-- [ ] T037 Implementar los canales, con los diálogos inyectados, y la pausa del registro — `src/main/ipc/channels/backups.ts`, `src/main/ipc/registry.ts`, `src/main/bootstrap.ts` — hecho cuando: T016, T017 y T018 pasan — cubre: CA8, CA10, CA11, TM1, TM2, TM5, TM10 — depende: T017, T018, T034, T035, T036
-- [ ] T038 Conectar el preload, los diálogos de Windows, el diario tras abrir la ventana, el reloj de un minuto y la limpieza al abrir y al salir — `src/preload/index.ts`, `src/main/index.ts` — hecho cuando: `pnpm typecheck` pasa, T021 y T026 pasan, y cerrar durante un diario no deja errores en el log — cubre: CA1, CA4, CA7 — depende: T021, T026, T037
-- [ ] T050 Escribir los textos de respaldos y de la bitácora — `src/renderer/backups/backup-text.ts`, `src/renderer/audit/audit-text.ts` — hecho cuando: T019 pasa — cubre: CA2, CA3, CA5, CA14 — depende: T019, T036
-- [ ] T051 Construir «Respaldos» según c2 y las tres correcciones del acta, con todos sus estados — `src/renderer/backups/backups-screen.tsx`, `src/renderer/styles/base.css` — hecho cuando: compila y muestra cada estado con una API falsa en la vista de diseño (T057) — cubre: CA3, CA4, CA5, CA13, TM9 — depende: T001, T050
-- [ ] T052 Añadir la sección «Respaldos» `Alt+P` solo para el administrador — `src/renderer/components/app-bar.tsx`, `src/renderer/app/app-shell.tsx` — hecho cuando: T025 pasa — cubre: CA3, CA11 — depende: T025, T038, T051
+- [ ] T035 Implementar la restauración: contraseña y espera, modo exclusivo, respaldo previo, `app_meta`, unión de la bitácora, evento y publicación — `src/main/backups/restore-service.ts`, `src/main/backups/publish.ts` — hecho cuando: T014 y T020 pasan, y fallan al quitar el respaldo previo, el modo exclusivo, la unión de usados, la de la bitácora y la espera (comprobado rompiendo) — cubre: CA7, CA8, CA9, CA10, CA12, CA14, TM2, TM3, TM7, TM8, TM12 — depende: T014, T020, T033, T034
+- [ ] T036 Añadir `backups.manage`, los 7 canales con su API, `BUSY` y sus esquemas — `src/shared/access/policy.ts`, `src/shared/ipc/channels.ts`, `src/shared/schemas/backups.ts` — hecho cuando: la parte de permisos de T016 pasa — cubre: CA11, TM1, TM5 — depende: T016
+- [ ] T037 Implementar los canales, con los diálogos inyectados, y el modo exclusivo del registro — `src/main/ipc/channels/backups.ts`, `src/main/ipc/registry.ts`, `src/main/bootstrap.ts` — hecho cuando: T016, T017 y T018 pasan — cubre: CA8, CA10, CA11, TM1, TM2, TM5, TM10, TM12 — depende: T017, T018, T034, T035, T036
+- [ ] T038 Conectar el preload, los diálogos de Windows, el diario tras abrir la ventana, el reloj de un minuto, `REFACCIONARIA_TEST_DISK` solo sin empaquetar y la limpieza al abrir y al salir — `src/preload/index.ts`, `src/main/index.ts` — hecho cuando: `pnpm typecheck` pasa, T021 y T026 pasan, y cerrar durante un diario no deja errores en el log — cubre: CA1, CA4, CA7 — depende: T021, T026, T037
+- [ ] T050 Escribir los textos de respaldos, de `BUSY` y de la bitácora — `src/renderer/backups/backup-text.ts`, `src/renderer/audit/audit-text.ts`, `src/renderer/app/ipc.ts` — hecho cuando: T019 pasa — cubre: CA2, CA3, CA5, CA14 — depende: T019, T036
+- [ ] T051 Construir «Respaldos» según c2 y las tres correcciones del acta, con todos sus estados y sus vistas de diseño — `src/renderer/backups/backups-screen.tsx`, `src/renderer/styles/base.css`, `src/renderer/design-preview/main.tsx` — hecho cuando: la vista de diseño dibuja, sin errores en consola, vencida, al día, nunca, copiando, terminada, fallida y sin respaldos — cubre: CA3, CA4, CA5, CA13, TM9 — depende: T001, T050
+- [ ] T052 Añadir la sección «Respaldos» `Alt+P` solo para el administrador — `src/renderer/components/app-bar.tsx`, `src/renderer/app/app-shell.tsx` — hecho cuando: T025 y T027 pasan — cubre: CA3, CA4, CA11 — depende: T025, T027, T038, T051
 - [ ] T053 Construir «Restaurar» según c2, con sesión y para PC nueva — `src/renderer/backups/restore-screen.tsx`, `src/renderer/backups/backups-screen.tsx`, `src/renderer/styles/base.css` — hecho cuando: abre desde la lista y desde un archivo, y `Esc` vuelve al mismo renglón — cubre: CA7, CA12 — depende: T052
 - [ ] T054 Mostrar en el Catálogo el aviso de copia vencida y el de falla del diario — `src/renderer/backups/backup-notice.tsx`, `src/renderer/catalog/catalog-screen.tsx` — hecho cuando: T022 pasa — cubre: CA2, CA6 — depende: T022, T052
-- [ ] T055 Cerrar la sesión tras restaurar y decirlo en la Entrada — `src/renderer/app/app-shell.tsx`, `src/renderer/auth/login-screen.tsx` — hecho cuando: T023 pasa — cubre: CA8 — depende: T023, T053
+- [ ] T055 Detener la Barra y sus atajos mientras se restaura, cerrar la sesión al terminar y decirlo en la Entrada — `src/renderer/app/app-shell.tsx`, `src/renderer/auth/login-screen.tsx` — hecho cuando: T023 pasa — cubre: CA8 — depende: T023, T053
 - [ ] T056 Ofrecer «Restaurar un respaldo» en el primer arranque — `src/renderer/auth/setup-admin-screen.tsx`, `src/renderer/app/app-shell.tsx` — hecho cuando: T024 pasa y los casos de `auth.e2e.ts` siguen pasando — cubre: CA10 — depende: T024, T055
-- [ ] T057 Añadir a la vista de diseño: Respaldos (vencida, al día, nunca, copiando, terminada, fallida), Restaurar, PC nueva, primer arranque y Catálogo con aviso — `src/renderer/design-preview/main.tsx` — hecho cuando: cada `?pantalla=` se dibuja sin errores en consola — cubre: CA3, CA7, CA13 — depende: T054, T056
+- [ ] T057 Añadir a la vista de diseño: Restaurar, PC nueva, primer arranque y Catálogo con aviso — `src/renderer/design-preview/main.tsx` — hecho cuando: cada `?pantalla=` se dibuja sin errores en consola — cubre: CA6, CA7, CA10 — depende: T054, T056
 - [ ] T058 Medir las pantallas a 1366 y 1920 px y corregir lo que falle — `src/renderer/styles/base.css` — hecho cuando: `evaluate.mjs` pasa en Respaldos (`criterios.json`), Restaurar (`criterios-restaurar.json`), Catálogo (004) y Usuarios (002) · verificación manual: Respaldos contra `candidatos/c2-respaldos.html` más las tres correcciones del acta, y Restaurar contra `candidatos/c2-restaurar.html` — cubre: CA3, CA7, CA13 — depende: T057
 
 ## Integración y documentación
-- [ ] T060 Actualizar `docs/security.md` (respaldos como superficie validada; RS1.a mitigada en el programa; RS1.b sigue pendiente), `docs/roadmap.md` (la Barra no admite una quinta sección a 1366 px) y los eventos `backup_copy` y `backup_restore` — `docs/security.md`, `docs/roadmap.md`, `.ai/project.yaml` — hecho cuando: los estados cambian por corrección y `python .ai/bin/aidd.py validate` no añade errores — depende: T058
+- [ ] T060 Actualizar `docs/security.md` (respaldos como superficie validada; RS1.a en pantalla y pendiente su texto en el manual, objetivo 5; RS1.b sigue pendiente), `docs/roadmap.md` (la Barra no admite una quinta sección a 1366 px) y los eventos `backup_copy` y `backup_restore` — `docs/security.md`, `docs/roadmap.md`, `.ai/project.yaml` — hecho cuando: los estados cambian por corrección y `python .ai/bin/aidd.py validate` no añade errores — depende: T058
 - [ ] T061 Correr la suite completa: tests, lint y tipos; los e2e dos veces y los de la app empaquetada sobre un build actual sin generar ni ejecutar instaladores — `e2e/packaged.e2e.ts` — hecho cuando: todo en verde, ninguno omitido, los instaladores entregados siguen intactos y `%APPDATA%/Refaccionaria` queda idéntica (archivos, tamaño, fecha y hash) — cubre: CA8, CA11 — depende: T058
 - [ ] T062 Correr gitleaks, semgrep y SCA sobre lo tocado — `.ai/inspect/005-seguridad.md` — hecho cuando: sin hallazgos nuevos ni vulnerabilidades altas; lo que no esté instalado en local se anota y queda para el CI — depende: T058
-- [ ] T090 Actualizar `docs/architecture.md` según «Impacto en arquitectura» del plan — depende: T058
-- [ ] T091 Actualizar `docs/deployment.md` (RD1.b y RD2.a por corrección, rollback de 0.5.0 a 0.4.1, restaurar desde la pantalla) y `docs/observability.md` (eventos, logs y aviso de copia externa en uso) — depende: T058
-- [ ] T092 Marcar spec como `implemented`
+- [ ] T090 Actualizar `docs/architecture.md` según «Impacto en arquitectura» del plan — `docs/architecture.md` — hecho cuando: cada punto de esa sección está reflejado y los canales suman 34 — depende: T058
+- [ ] T091 Actualizar `docs/deployment.md` (RD1.b y RD2.a por corrección, rollback de 0.5.0 a 0.4.1, restaurar desde la pantalla) y `docs/observability.md` (eventos, logs y aviso de copia externa en uso) — `docs/deployment.md`, `docs/observability.md` — hecho cuando: los estados cambian por corrección y RD1.c y RD2.b siguen pendientes — depende: T058
+- [ ] T092 Marcar spec como `implemented` — `docs/specs/005-respaldo-restauracion/spec.md`, `docs/specs/README.md` — hecho cuando: todas las tareas anteriores están hechas y el validador no marca errores — depende: T060, T061, T062, T090, T091
 
 ## Despliegue (lo ejecuta `/release`)
 - [ ] T095 Desplegar a staging y verificar criterios de aceptación — la PC de prueba con Windows
@@ -114,17 +116,17 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
 |---|---|---|
 | CA1 | T010, T015, T021, T022 | T030, T034, T038 |
 | CA2 | T010, T015, T019, T022 | T030, T034, T050, T054 |
-| CA3 | T010, T015, T019, T022 | T030, T034, T050, T051, T052, T057, T058 |
-| CA4 | T012, T015, T022, T026 | T032, T034, T038, T051 |
+| CA3 | T010, T015, T019, T022 | T030, T034, T050, T051, T052, T058 |
+| CA4 | T012, T015, T022, T027, T028 | T032, T034, T038, T051, T052 |
 | CA5 | T012, T013, T015, T019, T022 | T032, T034, T050, T051 |
-| CA6 | T015, T022, T025 | T034, T054 |
+| CA6 | T015, T022, T025 | T034, T054, T057 |
 | CA7 | T013, T014, T023 | T033, T035, T038, T053, T057, T058 |
 | CA8 | T014, T016, T020, T021, T023, T061 | T035, T037, T055 |
 | CA9 | T011, T013, T014 | T031, T033, T035 |
-| CA10 | T014, T017, T024 | T035, T037, T056 |
-| CA11 | T016, T017, T025, T061 | T036, T037, T052 |
+| CA10 | T014, T017, T024 | T035, T037, T056, T057 |
+| CA11 | T016, T017, T025, T026, T061 | T036, T037, T052 |
 | CA12 | T013, T014, T023 | T033, T035, T053 |
-| CA13 | T022 | T051, T057, T058 |
+| CA13 | T022 | T051, T058 |
 | CA14 | T014, T015, T018, T019, T023 | T034, T035, T050 |
 
 | Amenaza (TM#) | Tarea(s) de control | Tarea(s) de test |
@@ -140,6 +142,7 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
 | TM9 | T051 | T022 |
 | TM10 | T037 | T018 |
 | TM11 | T032 | T012 |
+| TM12 | T035, T037 | T014, T016 |
 
 | Cambio del plan (módulo) | Tarea(s) |
 |---|---|
@@ -149,14 +152,15 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
 | src/main/support/support-reset.ts | T034 |
 | src/main/backups/backup-service.ts | T015, T021, T034 |
 | src/main/backups/backup-file.ts | T013, T033 |
-| src/main/backups/restore-service.ts | T014, T020, T021, T035 |
+| src/main/backups/restore-service.ts | T014, T021, T035 |
+| src/main/backups/publish.ts, test/fixtures/publish-child.mjs | T020, T035 |
 | src/main/backups/disk.ts | T012, T032 |
 | src/main/ipc/channels/backups.ts, src/main/ipc/registry.ts, src/main/bootstrap.ts, src/main/index.ts | T016, T017, T037, T038 |
 | src/shared/access/policy.ts, src/shared/ipc/channels.ts, src/shared/schemas/backups.ts, src/preload/index.ts | T016, T036, T038 |
 | src/renderer/backups/ | T019, T050, T051, T053, T054 |
-| src/renderer/app/app-shell.tsx, components/app-bar.tsx, auth/setup-admin-screen.tsx, auth/login-screen.tsx, catalog/catalog-screen.tsx | T052, T054, T055, T056 |
-| src/renderer/audit/audit-text.ts, src/renderer/design-preview/main.tsx | T019, T050, T057 |
-| e2e/, src/main/privacy.test.ts, test/fixtures/schema-4.sqlite | T002, T018, T022, T023, T024, T025, T026, T061 |
+| src/renderer/app/app-shell.tsx, src/renderer/app/ipc.ts, components/app-bar.tsx, auth/setup-admin-screen.tsx, auth/login-screen.tsx, catalog/catalog-screen.tsx | T050, T052, T054, T055, T056 |
+| src/renderer/audit/audit-text.ts, src/renderer/design-preview/main.tsx | T019, T050, T051, T057 |
+| e2e/, src/main/privacy.test.ts, test/fixtures/schema-4.sqlite | T002, T018, T022, T023, T024, T025, T026, T027, T028, T061 |
 | docs/architecture.md, docs/security.md, docs/observability.md, docs/deployment.md, docs/roadmap.md, .ai/project.yaml | T060, T090, T091 |
 
 | Requisito no funcional | Tarea(s) de test o verificación manual (T095) |
@@ -164,5 +168,5 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
 | Tiempos con 5,000 productos y 100,000 movimientos | T021 |
 | Avance visible y una operación a la vez | T015, T022, T023 |
 | WCAG 2.2 AA, teclado y anuncios | T022, T023, T024 |
-| Sin red | T012, T026 |
+| Sin red | T012, T027 |
 | Actualizar desde v0.4.1 conserva datos y respaldos | T010 · T095 |

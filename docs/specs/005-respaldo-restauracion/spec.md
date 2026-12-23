@@ -1,7 +1,7 @@
 ---
 id: 005
 slug: respaldo-restauracion
-status: approved
+status: draft
 created: 2026-12-23
 extends: [001, 002]
 ---
@@ -25,14 +25,14 @@ una PC nueva. Atiende RD1, RD2 y RS1 **parcialmente** (ver Cobertura de riesgos)
 ## Criterios de aceptación
 - [ ] CA1 · Dado que hoy no hay respaldo automático, cuando se abre el programa con información ya guardada, o cambia el día con el programa abierto, entonces se crea uno completo y con fecha en la PC, sin preguntar ni impedir trabajar. Hay como máximo uno automático por día y se conservan los 30 más recientes; los hechos antes de actualizar o de restaurar no cuentan en esos 30 ni se borran solos.
 - [ ] CA2 · Dado que el respaldo automático no se puede crear (p. ej. disco lleno), cuando falla, entonces se puede seguir trabajando, el administrador ve un aviso con el motivo en palabras sencillas, no se borra ningún respaldo anterior y se vuelve a intentar al abrir el programa otra vez.
-- [ ] CA3 · Dado un administrador, cuando abre «Respaldos», entonces ve la fecha de la última copia en USB (o «Nunca») y los respaldos guardados en la PC, del más reciente al más antiguo, con fecha, hora, tamaño y si fue diario, antes de actualizar o antes de restaurar. Sin respaldos dice «Aún no hay respaldos».
+- [ ] CA3 · Dado un administrador, cuando abre «Respaldos», entonces ve la fecha de la última copia en USB (o «Nunca») y los respaldos guardados en la PC, del más reciente al más antiguo, con fecha, hora, tamaño y si fue diario, antes de actualizar, antes de restaurar o antes de un restablecimiento de soporte. Sin respaldos dice «Aún no hay respaldos».
 - [ ] CA4 · Dado un administrador con una USB conectada, cuando elige «Copiar a USB» y dónde guardarla, entonces se guarda una copia con la información de ese momento, se comprueba que se puede leer completa y solo entonces se dice que terminó, con su nombre y lugar, y cambia la fecha de la última copia. Se puede guardar en otra carpeta, pero si está en el mismo disco que el programa se avisa que no protege si se descompone la PC y no cuenta como copia en USB. Nunca reemplaza una copia anterior.
 - [ ] CA5 · Dado que la copia no se puede completar (sin espacio, USB protegida o retirada a la mitad), cuando falla, entonces se dice qué pasó y qué hacer, no cambia la fecha de la última copia, no queda un archivo incompleto que parezca bueno (si se retiró la USB, el programa lo rechaza al intentar restaurarlo) y la información de la PC sigue igual.
 - [ ] CA6 · Dado que han pasado más de 7 días desde la última copia en USB, o que nunca se ha hecho y el primer administrador se creó hace más de 7 días, cuando un administrador está en el catálogo, entonces ve un aviso con esa fecha y la forma de hacerla; no impide trabajar y desaparece al completarla. El empleado no lo ve.
-- [ ] CA7 · Dado un administrador, cuando elige restaurar un respaldo de la lista o un archivo de una USB, entonces antes de cambiar nada ve de cuándo es, cuántos productos y perfiles trae, y que se perderá lo hecho después de esa fecha y se entrará con las contraseñas de entonces; para continuar escribe su contraseña actual. (abuso)
-- [ ] CA8 · Dada una restauración confirmada, cuando se realiza, entonces primero se respalda la información actual, después queda exactamente la del respaldo elegido, la sesión se cierra y se pide entrar de nuevo. Si no se puede hacer ese respaldo previo, no se restaura. Si algo falla o se apaga la PC a la mitad, al volver a abrir está completa la información anterior o la restaurada, nunca una mezcla.
-- [ ] CA9 · Dado un respaldo de una versión anterior del programa, cuando se restaura, entonces la información se actualiza a la versión instalada; si es de una versión más nueva, se rechaza y se indica instalar primero esa versión. (amplía 001 CA5)
-- [ ] CA10 · Dado un programa recién instalado y sin perfiles, cuando se abre, entonces además de crear el primer administrador se puede elegir «Restaurar un respaldo»; tras escoger el archivo pide el nombre y la contraseña de un administrador activo de ese respaldo y, si coinciden, restaura todo y pide entrar. Cinco fallos seguidos obligan a esperar 5 minutos, también si se cierra y abre el programa. Con perfiles ya creados, esta opción no existe. (amplía 002 CA1) (abuso)
+- [ ] CA7 · Dado un administrador, cuando elige restaurar un respaldo de la lista o un archivo de una USB, entonces antes de cambiar nada ve de cuándo es, cuántos productos y perfiles trae, y que se perderá lo hecho después de esa fecha (menos la bitácora) y se entrará con las contraseñas de entonces; para continuar escribe su contraseña actual. (abuso)
+- [ ] CA8 · Dada una restauración confirmada, cuando se realiza, entonces primero se respalda la información actual, después queda exactamente la del respaldo elegido —la bitácora conserva además lo ocurrido después—, la sesión se cierra y se pide entrar de nuevo. Si no se puede hacer ese respaldo previo, no se restaura. Si algo falla o se apaga la PC a la mitad, al volver a abrir está completa la información anterior o la restaurada, nunca una mezcla; y nada de lo guardado mientras se restaura se pierde sin aviso.
+- [ ] CA9 · Dado un respaldo de una versión anterior del programa, cuando se restaura, entonces la información se actualiza a la versión instalada; si es de una versión más nueva, se rechaza y se indica instalar primero esa versión. Un respaldo de la 0.1.0, de antes de que hubiera perfiles, se rechaza porque nadie podría entrar. (amplía 001 CA5)
+- [ ] CA10 · Dado un programa recién instalado y sin perfiles, cuando se abre, entonces además de crear el primer administrador se puede elegir «Restaurar un respaldo»; tras escoger el archivo pide el nombre y la contraseña de un administrador activo de ese respaldo y, si coinciden, restaura todo y pide entrar; sin perfiles no hay información que respaldar antes. Si el archivo es una copia en USB, esa cuenta como la última. Cinco fallos seguidos obligan a esperar 5 minutos, también si se cierra y abre el programa. Con perfiles ya creados, esta opción no existe. (amplía 002 CA1) (abuso)
 
 ## Fuera de alcance
 - Cifrar la información o sus copias (RS1.b): solo si el cliente lo pide, en una spec propia.
@@ -55,10 +55,10 @@ una PC nueva. Atiende RD1, RD2 y RS1 **parcialmente** (ver Cobertura de riesgos)
   - Como empleado, encuentro abierta la sesión del administrador e intento restaurar → me pide su contraseña (CA7).
   - Como alguien que encontró la USB, intento abrirla en otra PC con el programa → sin la contraseña de un administrador no entro (CA10).
   - Como atacante, entrego un archivo alterado o que no es un respaldo → se rechaza sin tocar la información (CA12).
-  - Como administrador, restauro para ocultar lo que hice → queda registrado, y la información previa sigue en el respaldo de antes de restaurar (CA8, CA14).
+  - Como administrador, restauro para ocultar lo que hice → la bitácora conserva todo lo anterior más la restauración, y la información previa sigue en el respaldo de antes de restaurar (CA8, CA14).
 - [ ] CA11 · Dado un empleado o alguien sin sesión, cuando intenta ver, copiar o restaurar respaldos, aunque sea sin pasar por la pantalla, entonces se rechaza sin hacer cambios y queda registrado; la única excepción es CA10. (abuso)
 - [ ] CA12 · Dado un archivo dañado, incompleto, alterado en su estructura, de otro programa o de más de 2 GB, cuando se intenta restaurar, entonces se rechaza con un mensaje claro, la información actual no cambia y nada de lo que contiene se ejecuta ni se muestra como error interno. Un restablecimiento de soporte ya usado no vuelve a servir por restaurar un respaldo anterior. (abuso)
-- [ ] CA13 · Dado un administrador en «Respaldos», cuando va a copiar a USB, entonces lee que la copia no va cifrada y cómo cuidarla, antes de elegir dónde guardarla.
+- [ ] CA13 · Dado un administrador en «Respaldos», cuando va a copiar a USB, entonces lee que la copia no va cifrada, que conviene guardarla bajo llave y proteger la PC con contraseña de Windows y cifrado del disco, antes de elegir dónde guardarla.
 
 ## Cobertura de riesgos
 | Corrección | Alcance | Criterios / motivo y destino |
@@ -73,7 +73,7 @@ una PC nueva. Atiende RD1, RD2 y RS1 **parcialmente** (ver Cobertura de riesgos)
 
 ## Auditoría
 `audit.required: true`.
-- [ ] CA14 · Dada una copia a USB o una restauración, completada, fallida o rechazada, cuando termina, entonces queda en la bitácora quién, qué hizo, de qué fecha era el respaldo, el resultado y cuándo. La restauración queda registrada **en la información ya restaurada**, con el administrador que la confirmó. El respaldo diario fallido también se registra. El administrador los lee en «Bitácora» con textos comprensibles, sin rutas ni contraseñas.
+- [ ] CA14 · Dada una copia a USB o una restauración, completada, fallida o rechazada, cuando termina, entonces queda en la bitácora quién, qué hizo, de qué fecha era el respaldo si se conoce, el resultado y cuándo. La restauración queda registrada **en la información ya restaurada**, con el administrador que la confirmó. El respaldo diario fallido también se registra. El administrador los lee en «Bitácora» con textos comprensibles, sin rutas ni contraseñas.
 
 ## Diseño
 Debe dar tranquilidad: en cinco segundos se sabe si la información está a salvo y qué falta hacer.
@@ -131,7 +131,10 @@ Ninguna.
 | 2026-12-23 | implícita | ¿Cada cuánto se recuerda la copia externa y dónde? | Más de 7 días, en la pantalla de inicio, que es el Catálogo | `docs/observability.md` → Métricas y alertas |
 | 2026-12-23 | implícita | ¿Se cifra la copia? | No; se advierte | `docs/security.md` RS1.b; 001 y 002, fuera de alcance |
 | 2026-12-23 | implícita | ¿Se puede copiar a una carpeta que no sea USB? | Sí | `docs/constitution.md` P7 |
-| 2026-12-23 | supuesto | La bitácora es solo anexada (P15), pero restaurar vuelve a la de esa fecha | Se restaura todo junto; queda el evento, y la bitácora previa sigue en el respaldo de antes de restaurar | /specify |
+| 2026-12-23 | contradicción | La bitácora es solo anexada (P15, 002 CA14), pero restaurar todo la haría volver a esa fecha | Se conserva completa: la del respaldo, más lo ocurrido después, más la restauración | usuario |
+| 2026-12-23 | implícita | Criterios de la 002 que cambian | CA1 (primer arranque) y CA12 (el administrador ve también «Respaldos»); al restaurar, la sesión termina y el evento de restauración vale como su salida (CA13) | `docs/specs/002-usuarios-sesion/spec.md` |
+| 2026-12-23 | supuesto | ¿Qué pasa si no se puede saber si la carpeta está en otro disco? | La copia se hace, se avisa y no cuenta como copia en USB | /analyze A10 |
+| 2026-12-23 | supuesto | Respaldos de soporte hechos hasta la 0.4.1 | Se muestran como «antes de actualizar»: su nombre no los distingue | /analyze A19 |
 | 2026-12-23 | supuesto | ¿En qué momento es el respaldo diario? | Al abrir el programa por primera vez en el día: no depende de que lo cierren bien | /specify |
 | 2026-12-23 | supuesto | ¿Cuántos se conservan? | 30 diarios; los de antes de actualizar o restaurar, siempre | /specify |
 | 2026-12-23 | supuesto | ¿Se pide la contraseña al restaurar con sesión abierta? | Sí: la sesión no expira y la acción deshace trabajo | /specify |
@@ -150,3 +153,4 @@ Ninguna.
 |---|---|---|
 | 2026-12-23 | Creación | /specify |
 | 2026-12-23 | Aprobada por RickssDev | usuario |
+| 2026-12-23 | CA3, CA7, CA8, CA9, CA10, CA13 y CA14 aclarados; la bitácora se conserva completa | /analyze A1, A2, A5, A6, A10, A15, A16, A18, A19, A20 |

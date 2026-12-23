@@ -71,9 +71,11 @@ Ninguna.
 | Respaldos · copia al día | igual, sin aviso ámbar: «Al día» en `--color-success` | — | CA3 |
 | Respaldos · nunca | «Nunca» en lugar de los días, con el aviso | — | CA3, CA6 |
 | Respaldos · copiando | botón en `aria-busy` con «Copiando…»; las demás acciones, deshabilitadas | — | CA4 |
-| Respaldos · terminada | mensaje de éxito con nombre y lugar de la copia y «Ya puedes retirar la USB» | — | CA4 |
+| Respaldos · terminada | mensaje de éxito con nombre y lugar de la copia y «Expulsa la USB desde Windows antes de retirarla» | — | CA4 |
 | Respaldos · fallida | aviso de error: qué pasó, qué hacer y que la información sigue igual | — | CA5 |
 | Respaldos · sin respaldos o con el diario fallido | «Aún no hay respaldos» · aviso ámbar con el motivo | — | CA2, CA3 |
+| Respaldos y primer arranque · comprobando el archivo | el botón pulsado en `aria-busy` con «Comprobando el respaldo…»; lo demás, deshabilitado | — | CA7, CA10 |
+| Marco · restaurando | la Barra y sus atajos no responden hasta terminar | — | CA8 |
 | Restaurar · contraseña incorrecta, archivo rechazado, en curso | error junto a su campo · aviso de error sin abrir la confirmación · «Restaurando…» sin poder cancelar | — | CA7, CA8, CA9, CA12 |
 | Primer arranque | «Crear administrador» conserva su hoja; al pie, tras una regla, «¿Ya usabas el programa en otra PC?» y el botón secundario «Restaurar un respaldo» `Alt+R` | — | CA10 |
 | Restaurar en PC nueva | la hoja de Restaurar sin «Hoy hay» ni aviso de pérdida; pide nombre y contraseña de un administrador del respaldo. La espera de 5 minutos, como en la Entrada | — | CA10 |
@@ -124,3 +126,4 @@ Ninguno nuevo. Solo la respuesta de los controles del sistema (`--duration-fast`
 | 2026-12-23 | diseño | Observaciones del evaluador sobre c2 | Se aplican al construir (ver "Pendiente del evaluador") | /design-spec 005 |
 | 2026-12-23 | supuesto | Fechas, personas y cantidades de los bocetos | Datos de ejemplo rotulados; no son del cliente | /design-spec |
 | 2026-12-23 | diseño | Aprobación del acta | `design.md` aprobado con `c2` y las correcciones de "Pendiente del evaluador" | usuario |
+| 2026-12-23 | refinado | Estados que faltaban y mensaje al terminar la copia | «Comprobando el respaldo…», marco en pausa y «Expulsa la USB…» | /analyze A12, A13 y plan |
