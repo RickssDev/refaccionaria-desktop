@@ -184,6 +184,8 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
 - [x] T086 Repetir la suite completa y los e2e dos veces sobre un build actual, sin generar instaladores — `e2e/packaged.e2e.ts` — hecho cuando: todo en verde y `%APPDATA%/Refaccionaria` e instaladores idénticos — cubre: CA8, CA11 — depende: T081, T083, T085
   - nota: 79/79 e2e dos veces, incluidos los empaquetados; 772 pruebas, lint y tipos; instaladores y datos reales idénticos
   - nota: añadida por /review
+- [x] T087 Dejar en verde la búsqueda de secretos del PR #7: huellas exactas de los dos falsos positivos — `.gitleaksignore` — hecho cuando: gitleaks 8.30.1 no encuentra fugas
+  - nota: añadida durante /release (2026-12-24), con permiso del usuario. Son `Temporal-2026`, contraseña inventada de los e2e, y un identificador inventado de la prueba de canales; ninguno se usa fuera de las pruebas. Solo esas dos huellas: cualquier otro hallazgo sigue fallando
 
 ## Integración y documentación
 - [x] T060 Actualizar `docs/security.md` (respaldos como superficie validada; RS1.a en pantalla y pendiente su texto en el manual, objetivo 5; RS1.b sigue pendiente), `docs/roadmap.md` (la Barra no admite una quinta sección a 1366 px) y los eventos `backup_copy` y `backup_restore` — `docs/security.md`, `docs/roadmap.md`, `.ai/project.yaml` — hecho cuando: los estados cambian por corrección y `python .ai/bin/aidd.py validate` no añade errores — depende: T058
