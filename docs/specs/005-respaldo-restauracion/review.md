@@ -5,7 +5,7 @@ round: 3
 date: 2026-12-24
 base: c6c9a07
 head: c491873
-human_signoff: pending
+human_signoff: RickssDev 2026-12-24
 ---
 
 # Review · 005 Respaldo y restauración
@@ -73,5 +73,5 @@ Ninguno nuevo.
 - Ninguna.
 
 ## Aceptados sin tarea
-Los de la ronda 1 (R19, R23–R28), aceptados el 2026-12-23, siguen en su archivo. Propuesto, a confirmar por el usuario al firmar:
+Los de la ronda 1 (R19, R23–R28), aceptados el 2026-12-23, siguen en su archivo. Aceptado por el usuario el 2026-12-24, al firmar:
 - **R37** → roadmap: «Cancelar» al restaurar en una PC nueva deja la copia preparada hasta crear un perfil, abrir otro respaldo o salir; quitarla antes exige un canal nuevo
