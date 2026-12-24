@@ -4,7 +4,7 @@ import type { AuthState } from '@shared/schemas/auth'
 import { EntryBar, ROLE_LABEL } from '../components/app-bar'
 import { Button } from '../components/button'
 import { SelectableRow } from '../components/selectable-row'
-import { StatusRegion } from '../components/notice'
+import { ArrivalStatus, StatusRegion } from '../components/notice'
 import { call, failureText } from '../app/ipc'
 
 type Profile = AuthState['profiles'][number]
@@ -15,7 +15,20 @@ const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds
  * contraseña; un perfil en espera queda deshabilitado con la cuenta atrás como metadato, fuera de
  * las regiones vivas (no se anuncia cada segundo).
  */
-export function LoginScreen({ api, profiles, receivedAt, onDone }: { api: Api; profiles: Profile[]; receivedAt: number; onDone: () => void }) {
+export function LoginScreen({
+  api,
+  profiles,
+  receivedAt,
+  notice,
+  onDone
+}: {
+  api: Api
+  profiles: Profile[]
+  receivedAt: number
+  /** Lo que acaba de pasar, p. ej. un respaldo restaurado (005 CA8). */
+  notice?: string
+  onDone: () => void
+}) {
   // Las esperas llegan del main en segundos; con la hora en que llegó la lista se convierten en
   // una hora límite local. La pantalla no se vuelve a montar al actualizarse (R4): conserva la
   // región de estado, el perfil elegido, lo escrito y el foco.
@@ -106,6 +119,7 @@ export function LoginScreen({ api, profiles, receivedAt, onDone }: { api: Api; p
               <kbd>↑</kbd> <kbd>↓</kbd> elegir
             </span>
           </div>
+          {notice && <ArrivalStatus>{notice}</ArrivalStatus>}
           <fieldset className="choices-group">
             <legend className="sr-only">Elige tu perfil</legend>
             <ul className="r-list">

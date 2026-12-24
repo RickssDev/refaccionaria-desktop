@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -127,4 +127,65 @@ describe('privacidad del log, la base y la bitácora (CA10, CA13, TM5)', () => {
     for (const secret of ['arcad', '7654', '765432', '6543', '654321', '8765', '876543', '1357', '1.357', '4321', '9876', '1234', '3087']) expect(log, secret).not.toContain(secret)
     expect(JSON.stringify(db.prepare('SELECT * FROM audit_events').all())).toContain('NombreMarcado')
   })
+
+  it('copiar, fallar, restaurar y rechazar no dejan rutas, archivos de la USB ni contraseñas (005 CA14, TM10)', async () => {
+    const logger = createLogger({ dir: join(dir, 'logs'), level: 'debug' })
+    const usb = join(dir, 'CarpetaMarcada')
+    mkdirSync(usb)
+    writeFileSync(join(usb, 'ArchivoMarcado.sqlite'), 'no es una base')
+    const network = { on: false }
+    const picked: { folder: string | null; file: string | null } = { folder: usb, file: join(usb, 'ArchivoMarcado.sqlite') }
+    db.exec('PRAGMA journal_mode = WAL')
+    const setup = buildChannels({
+      status: { version: '0.5.0', schemaVersion: 4, state: 'ready' },
+      db,
+      logger,
+      quit: () => undefined,
+      backups: {
+        dataDir: dir,
+        dbFile: join(dir, 'base.sqlite'),
+        backupsDir: join(dir, 'backups'),
+        disk: { compare: async () => 'other', isNetwork: () => network.on, freeBytes: () => 1e12 },
+        pickFolder: async () => picked.folder,
+        pickFile: async () => picked.file
+      }
+    })
+    const handlers = new Map<string, (event: unknown, ...args: unknown[]) => unknown>()
+    registerChannels(setup.definitions, {
+      ipc: { handle: (name, listener) => void handlers.set(name, listener) },
+      logger,
+      getSession: setup.getSession,
+      isTrustedSender: () => true,
+      onDenied: setup.onDenied,
+      gate: setup.gate
+    })
+    const call = async (name: string, input?: unknown) => {
+      const result = (await handlers.get(name)!({}, ...(input === undefined ? [] : [input]))) as { ok: boolean; data: Record<string, unknown> }
+      expect(result.ok, name).toBe(true)
+      return result.data
+    }
+
+    await call('auth:setup-admin', { name: ADMIN, password: ADMIN_PW, confirmation: ADMIN_PW })
+    expect(await setup.runDaily!()).toBe('done')
+    expect(await call('backup:copy')).toMatchObject({ status: 'ok' })
+    network.on = true
+    expect(await call('backup:copy')).toEqual({ status: 'failed', reason: 'network' })
+    expect(await call('backup:open', { from: 'file' })).toEqual({ status: 'rejected', reason: 'network' })
+    network.on = false
+    expect(await call('backup:open', { from: 'file' })).toEqual({ status: 'rejected', reason: 'not-backup' })
+    picked.file = join(usb, readdirSync(usb).find((f) => f.startsWith('Refaccionaria '))!)
+    const { token } = await call('backup:open', { from: 'file' })
+    expect(await call('backup:restore', { token, password: WRONG_PW })).toEqual({ status: 'wrong-password' })
+    expect(await call('backup:restore', { token, password: ADMIN_PW })).toEqual({ status: 'ok' })
+
+    const log = readFileSync(join(dir, 'logs', LOG_FILE), 'utf8')
+    for (const message of ['backup.created', 'backup.usb.created', 'backup.usb.failed', 'restore.rejected', 'restore.done']) expect(log).toContain(`"${message}"`)
+    const audit = JSON.stringify(db.prepare('SELECT * FROM audit_events').all())
+    for (const action of ['backup.usb-copied', 'backup.restored']) expect(audit).toContain(action)
+    for (const secret of ['CarpetaMarcada', 'ArchivoMarcado', 'Refaccionaria 20', '.sqlite', 'refaccionaria-privacidad-', ADMIN_PW, WRONG_PW]) {
+      expect(log, secret).not.toContain(secret)
+      expect(audit, secret).not.toContain(secret)
+    }
+    for (const secret of [ADMIN, 'Zacarías', 'Marcado']) expect(log, secret).not.toContain(secret)
+  }, 30_000)
 })

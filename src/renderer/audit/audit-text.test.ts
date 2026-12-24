@@ -131,3 +131,61 @@ describe('textos de la bitácora · existencias (004 CA13)', () => {
     expect(ok('product.updated', { fields: ['unit', 'minimum'] })[1]).toBe('cambió: unidad, mínimo')
   })
 })
+
+describe('textos de la bitácora · respaldos (005 CA14)', () => {
+  const backupAt = new Date(2026, 11, 20, 9, 3).getTime()
+  const of = (action: string, detail: object, result: AuditEvent['result'] = 'ok') => text(event(action, detail, result))
+
+  it('copias en USB', () => {
+    expect(of('backup.usb-copied', { backupAt, counts: 'yes' })).toEqual(['Copia en USB', '20 de diciembre de 2026, 9:03'])
+    expect(of('backup.usb-copied', { backupAt, counts: 'same-disk' })).toEqual(['Copia guardada, no cuenta como USB', '20 de diciembre de 2026, 9:03 · en el mismo disco que el programa'])
+    expect(of('backup.usb-copied', { backupAt, counts: 'unknown-disk' })).toEqual(['Copia guardada, no cuenta como USB', '20 de diciembre de 2026, 9:03 · Windows no dijo en qué disco'])
+    expect(of('backup.usb-copied', { reason: 'no-space', backupAt }, 'rechazado')).toEqual(['Copia en USB fallida', 'no hay espacio'])
+    expect(of('backup.daily', { reason: 'read-only' }, 'rechazado')).toEqual(['Respaldo diario fallido', 'no se puede escribir ahí'])
+  })
+
+  it('restauraciones, también rechazadas, sin fecha conocida y en una PC nueva', () => {
+    expect(of('backup.restored', { backupAt, kind: 'daily', from: 'pc' })).toEqual(['Respaldo restaurado', 'respaldo del 20 de diciembre de 2026, 9:03 · diario · de esta PC'])
+    expect(of('backup.restored', { backupAt, kind: 'usb', from: 'archivo', newEquipment: true })).toEqual(['Respaldo restaurado', 'respaldo del 20 de diciembre de 2026, 9:03 · copia en USB · de un archivo · en una PC nueva'])
+    const rejected = (detail: object) => of('backup.restored', detail, 'rechazado')
+    expect(rejected({ reason: 'wrong-password', backupAt })).toEqual(['Restauración rechazada', 'contraseña incorrecta · respaldo del 20 de diciembre de 2026, 9:03'])
+    expect(rejected({ reason: 'not-backup' })).toEqual(['Restauración rechazada', 'no es un respaldo del programa · respaldo de fecha desconocida'])
+  })
+
+  it.each([
+    ['no-space', 'no hay espacio'],
+    ['read-only', 'no se puede escribir ahí'],
+    ['disconnected', 'se desconectó el disco o la USB'],
+    ['network', 'está en la red'],
+    ['unknown', 'falla desconocida'],
+    ['too-big', 'pesa más de 2 GB'],
+    ['not-backup', 'no es un respaldo del programa'],
+    ['damaged', 'está dañado o incompleto'],
+    ['altered', 'fue modificado fuera del programa'],
+    ['newer', 'es de una versión más nueva'],
+    ['no-admin', 'no tiene un administrador activo'],
+    ['unreadable', 'no se pudo leer'],
+    ['wrong-password', 'contraseña incorrecta'],
+    ['locked', 'en espera tras 5 intentos']
+  ])('motivo «%s»: %s', (reason, expected) => {
+    expect(of('backup.restored', { reason }, 'rechazado')).toEqual(['Restauración rechazada', `${expected} · respaldo de fecha desconocida`])
+  })
+
+  it.each<[string, object, string]>([
+    ['product.created', {}, 'Producto agregado'],
+    ['product.updated', {}, 'Producto editado'],
+    ['product.price-changed', { price: {} }, 'Precio cambiado'],
+    ['model.updated', { from: { toString: null }, to: 1 }, 'Moto o cuatrimoto corregida'],
+    ['stock.entry', {}, 'Entrada de mercancía'],
+    ['stock.adjusted', { reason: 'constructor' }, 'Ajuste de existencia: constructor'],
+    ['backup.restored', { backupAt: 1e300 }, 'Respaldo restaurado'],
+    ['backup.restored', { backupAt, kind: 'toString', from: 'pc' }, 'Respaldo restaurado']
+  ])('un detalle con otra forma no impide ver la bitácora: %s %j (TM8)', (action, detail, label) => {
+    expect(of(action, detail)).toEqual([label, null])
+  })
+
+  it('un intento de restaurar con perfiles ya creados se entiende', () => {
+    expect(of('access.denied', { channel: 'setup:restore', reason: 'profiles-exist' }, 'rechazado')).toEqual(['Acceso denegado', 'restaurar como PC nueva: ya hay perfiles'])
+    expect(of('access.denied', { channel: 'users:list', reason: 'role' }, 'rechazado')).toEqual(['Acceso denegado', 'users:list'])
+  })
+})

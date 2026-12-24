@@ -76,6 +76,7 @@ Cada token de tamaño declara su **modo**: `fijo`, `fluido` o `corte N px`. `--s
 - Bordes: `--border-width` 1px; regla de encabezado y total: 2 px sólida o 3 px doble de `--color-text`.
 - Sombras: `--shadow-1` = `0 1px 0 --color-rule, 0 2px 6px` tinta al 8 % (solo la hoja).
 - Desplazamiento del botón activo: `--press-offset` 1px.
+- Botón deshabilitado: `--opacity-disabled` 50%.
 - Objetivo de toque mínimo: `--touch-min` 44px; controles de la franja de búsqueda: `--field-search` 52px.
 - Medida de texto: `--measure` 34rem; ancho máximo de página `--page-max` 1200px; ancho máximo de
   la hoja de una pantalla de gestión `--sheet-max` 56rem (spec 002).
@@ -114,6 +115,11 @@ la sección actual en `--color-primary` con subrayado de 3 px (`aria-current="pa
 nombre y rol, «Mi contraseña» (botón callado) y «Salir» (secundario). En la Entrada solo lleva la
 marca y la fecha en mono.
 
+Con las cuatro secciones del administrador cabe en una línea a 1366 px (spec 005): separación entre
+grupos `--space-4`, enlaces con `--space-2` a los lados, `<kbd>` con `--space-1`, botones con
+`--space-3` y el nombre en una sola línea. No admite una quinta sección: la siguiente debe replantear
+la navegación.
+
 ### Renglón elegible (spec 002)
 Renglón de una hoja con el nombre en negrita y los metadatos debajo en `--text-small` (rol ·
 **estado** · nota). El elegido lleva un filete `--color-primary` de 3 px a la izquierda y se **abre**
@@ -147,6 +153,17 @@ el resultado es «—». Se anuncia al cambiar (`aria-live="polite"`).
 Fecha y hora · qué pasó, con persona, costo y nota debajo · cambio con signo · había → quedó. Es
 información secundaria: peso normal. Los datos se cortan entre uno y otro completos, sin «·» suelto.
 «3 → 2» se lee «había 3, quedó 2».
+
+### Renglón de respaldo (spec 005)
+Variante del Renglón elegible: fecha y hora (la hora en mono) · tipo · tamaño en mono a la derecha,
+bajo los encabezados «Fecha», «Tipo» y «Tamaño» en `--text-small`. El elegido lleva el filete azul,
+la fecha en negrita y se abre con «Restaurar este respaldo». Se recorre con ↑ ↓ con radios en un
+`fieldset`.
+
+### Cuenta de restauración (spec 005)
+Tabla de tres columnas: qué trae · Hoy hay · Quedarán. Hermana de la Cuenta del movimiento: la última
+columna, a `--text-h2` y en la letra de datos; las demás, en peso normal. En una PC nueva no lleva
+«Hoy hay».
 
 ### Franja de búsqueda (spec 003)
 `role="search"` sobre la hoja: buscador, moto y categoría en una fila, cada uno con su etiqueta y su
@@ -292,3 +309,4 @@ sistema; peso ≤ 300 kB.
 | 2026-12-14 | diseño | Cambios de la spec 002 (candidato c6) | Token `--sheet-max` 56rem; componentes «Barra de la app» y «Renglón elegible»; variante «Botón de renglón»; regla «los estados se escriben» | /design-spec 002 · docs/specs/002-usuarios-sesion/design.md |
 | 2026-12-21 | diseño | Cambios de la spec 003 (candidato c2) | Tokens `--field-search`, `--col-*` y `--filter-*`; componentes «Renglón de pieza» y «Franja de búsqueda» | /design-spec 003 · docs/specs/003-catalogo-compatibilidades/design.md |
 | 2026-12-22 | diseño | Cambios de la spec 004 (candidato c2) | Token `--col-stock` 8rem y `--col-years` de 13rem a 11rem; un rango de años no se parte; «Renglón de pieza» con existencia y dos grupos de acciones; componentes «Existencia», «Cuenta del movimiento» y «Renglón de movimiento» | /design-spec 004 · docs/specs/004-existencias/design.md |
+| 2026-12-23 | diseño | Cambios de la spec 005 (candidato c2) | Barra compacta para cuatro secciones a 1366 px; componentes «Renglón de respaldo» y «Cuenta de restauración»; sin tokens nuevos | /design-spec 005 · docs/specs/005-respaldo-restauracion/design.md |

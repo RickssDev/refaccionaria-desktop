@@ -5,6 +5,7 @@ import { vehicleLabel, type VehicleOption } from '@shared/domain/fitment'
 import type { Api } from '@shared/ipc/channels'
 import type { CatalogItem, CatalogOptions } from '@shared/schemas/catalog'
 import { call, failureText } from '../app/ipc'
+import { BackupNotice, useBackupNotice } from '../backups/backup-notice'
 import { Button } from '../components/button'
 import { AlertRegion, StatusRegion } from '../components/notice'
 import { useShortcuts } from '../components/use-shortcuts'
@@ -48,8 +49,9 @@ const toInput = ({ text, vehicle, categoryId, low }: Query) => ({
 })
 
 /** Catálogo (003, candidato c2): buscar, filtrar por moto y elegir una pieza, todo con teclado. */
-export function CatalogScreen({ api, role, guard }: { api: Api; role: Role; guard: LeaveGuard }) {
+export function CatalogScreen({ api, role, guard, onBackups }: { api: Api; role: Role; guard: LeaveGuard; onBackups: () => void }) {
   const manage = can(role, 'catalog.manage')
+  const backupTexts = useBackupNotice(api, can(role, 'backups.manage'))
   const [query, setQuery] = useState(NO_FILTER)
   const [found, setFound] = useState<Found | null>(null)
   const [options, setOptions] = useState<CatalogOptions>({ categories: [], models: [] })
@@ -358,7 +360,8 @@ export function CatalogScreen({ api, role, guard }: { api: Api; role: Role; guar
         onCategory={(categoryId) => change({ categoryId })}
         onEnterList={enterList}
       />
-      <section className="nota nota--wide" aria-labelledby="catalogo-titulo" aria-busy={found === null || undefined}>
+      {can(role, 'backups.manage') && <BackupNotice texts={backupTexts ?? []} onOpen={onBackups} />}
+      <section className={`nota nota--wide${backupTexts ? '' : ' nota--pending'}`} aria-labelledby="catalogo-titulo" aria-busy={found === null || undefined}>
         <div className="nota__head">
           <div>
             <h1 id="catalogo-titulo">{shown.inactive ? 'Productos inactivos' : shown.low ? 'Por surtir' : (shown.vehicle?.label ?? 'Catálogo')}</h1>

@@ -1,6 +1,6 @@
 ---
 status: accepted
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # Arquitectura de Refaccionaria Escritorio
@@ -32,13 +32,14 @@ flowchart LR
 | Dominio | `src/shared/domain/` | Reglas sin E/S que comparten main y renderer. Hoy: contraseñas, importes en centavos (`money.ts`, único lugar que los lee y escribe), clave normalizada para buscar y comparar (`lookup-key.ts`), años de compatibilidad (`fitment.ts`), límites del catálogo (`catalog-rules.ts`), cantidades en milésimas enteras (`quantity.ts`, único lugar que las lee y escribe) y reglas de un movimiento (`stock-rules.ts`). Llegarán ventas, gastos, ganancias y nómina | — |
 | Main · arranque | `src/main/index.ts`, `src/main/bootstrap.ts` | Instancia única, carpeta de datos, log y guardián de red; `bootstrap` hace base → canales → ventana y, si algo falla, registra `app.fatal` y sale con 1 | todos los de main |
 | Main · ventana | `src/main/window/` | Ventana endurecida (sandbox, aislamiento, sin DevTools en entrega, solo navega a su `index.html`, ventanas bloqueadas), guardián de red (solo archivos de la carpeta del renderer) y registro de violaciones de CSP (`csp.blocked`) | Electron |
-| Main · IPC | `src/main/ipc/registry.ts`, `src/main/ipc/channels/` | Registro de canales: regla de acceso obligatoria → zod → handler; errores con código fijo y `operation_id` | Contrato, log |
+| Main · IPC | `src/main/ipc/registry.ts`, `src/main/ipc/channels/` | Registro de canales: regla de acceso obligatoria → zod → handler; errores con código fijo y `operation_id`. Modo exclusivo (`createExclusiveGate`): mientras se restaura espera a las llamadas en curso (30 s como máximo) y responde `BUSY` a las nuevas, salvo `app:*` | Contrato, log |
 | Main · autenticación | `src/main/auth/` | Contraseñas scrypt, sesión en memoria del main, primer admin, entrada con espera tras 5 fallos, cambio de contraseña (ADR 0007) | Main · datos, auditoría |
 | Main · usuarios | `src/main/users/` | Alta, rol, activar/desactivar y restablecer con contraseña temporal; límites de 3 activos y 2 administradores; nunca deja sin administrador | Main · datos, auditoría |
 | Main · catálogo | `src/main/catalog/` | Búsqueda, ficha, opciones y código propuesto (`catalog-queries.ts`); alta, edición, activar y desactivar (`products-service.ts`); motos y categorías (`lists-service.ts`). Cada cambio y su evento van en la misma transacción | Dominio, Main · datos, auditoría |
 | Main · existencias | `src/main/stock/` | Entradas y ajustes (`stock-service.ts`): movimiento, costo y eventos en la misma transacción; el `id` de la captura evita duplicados. Historial paginado por orden real (`stock-queries.ts`) | Dominio, Main · datos, catálogo, auditoría |
 | Main · auditoría | `src/main/audit/` | Escribe y pagina la bitácora (`audit_events`) con nombres resueltos y detalle saneado | Main · datos |
 | Main · soporte | `src/main/support/`, `scripts/support/` | Código del equipo (`install_id`) y restablecimiento del admin con un archivo firmado Ed25519 al arrancar; la clave privada y el script de firma viven fuera del instalador (ADR 0007) | Main · datos, auditoría |
+| Main · respaldos | `src/main/backups/` | Diario, copia a USB, estado y turno único (`backup-service.ts`); validación de un archivo por estructura completa (`backup-file.ts`); restauración (`restore-service.ts`) publicada en caliente (`publish.ts`), con la bitácora unida; disco físico, red y espacio (`disk.ts`); limpieza al abrir, reloj del diario y espera al salir (`lifecycle.ts`) (ADR 0009) | Main · datos, IPC, autenticación, auditoría |
 | Main · datos | `src/main/db/` | Conexión `node:sqlite` (WAL), respaldo en caliente, migrador con checksum y transacción, `inTransaction` para todos los servicios, arranque de datos | `node:sqlite` |
 | Main · log | `src/main/logging/logger.ts` | Log JSON por línea con rotación, niveles y redacción de claves sensibles | — |
 | Preload | `src/preload/index.ts` | `window.api` con la lista cerrada de funciones (`contextBridge`), compilado a CommonJS | Contrato |
@@ -58,14 +59,15 @@ agrega a la nota → cobra:
 ## Datos
 - Motor: SQLite 3.54 con el módulo integrado `node:sqlite` de Electron/Node 24, sin driver nativo ni query builder (ADR 0005). Modo WAL, claves foráneas activas.
 - Ubicación: `app.getPath('userData')` = `%APPDATA%/Refaccionaria` (nunca junto al ejecutable):
-  `data/refaccionaria.sqlite`, `backups/refaccionaria-AAAAMMDD-HHmmss-esquema-N.sqlite`, `logs/app.log` (+ `app.1…4.log`).
+  `data/refaccionaria.sqlite`, `backups/refaccionaria-AAAAMMDD-HHmmss-esquema-N[-diario|-antes-de-restaurar|-antes-de-soporte].sqlite` (sin sufijo, antes de actualizar), `logs/app.log` (+ `app.1…4.log`).
+- Respaldos: se escriben como `.parcial`, se comprueban y se renombran. Solo los diarios se borran solos (quedan 30). En USB: `Refaccionaria AAAA-MM-DD HHmmss.sqlite`, en la carpeta elegida. `data/restaurar.tmp` es la copia preparada; se quita al terminar, al salir y al abrir.
 - Acceso: SQL siempre parametrizado en módulos de `src/main/db/`; ESLint rechaza plantillas con expresiones y concatenación en `prepare`/`exec` (P10).
 - Migraciones: archivos `migrations/NNNN-nombre.sql` incluidos en el bundle del main; tabla `schema_migrations(version, name, checksum, applied_at)` con SHA-256 del SQL. Al arrancar: verificar checksums → respaldar si hay pendientes sobre una base con esquema → aplicar todas las pendientes en una sola transacción. Una migración editada o fallida deja la base como estaba y la app en `migration-failed`; la pantalla solo indica la carpeta de respaldos si el respaldo existe (P7, P8).
 - Entidades: Producto (código, nº de parte, marca, categoría, medidas, ubicación en anaquel,
   precio y costo en centavos), Compatibilidad (marca/modelo/año), Proveedor, Movimiento de
   inventario, Venta y líneas (folio, método, nº de operación), Gasto, Empleado, Periodo y pago de
   nómina semanal, Usuario (máx. 3), Sesión local, Evento de auditoría. Existen hoy: `app_meta`
-  (incluye `install_id` y los nonces de soporte usados), `users` (nombre único sin distinguir
+  (incluye `install_id`, los nonces de soporte usados, `usb_copy_last`, `restore_attempts` y, dentro de cada copia, `backup_created_at`, `backup_kind` y `backup_by`), `users` (nombre único sin distinguir
   mayúsculas ni acentos, rol, activo, hash, contraseña pendiente, intentos y espera) y
   `audit_events` (quién, qué, sobre quién o sobre qué producto, modelo o categoría, resultado, detalle JSON y `operation_id`; solo anexada, con triggers que rechazan UPDATE y DELETE; migración
   `0002-usuarios-y-bitacora.sql`). Desde la migración `0003-catalogo.sql`: `categories`,
@@ -83,12 +85,13 @@ Ninguna en tiempo de ejecución (P12). Dispositivos locales:
 | Dispositivo | Uso | Notas |
 |---|---|---|
 | Impresora térmica 58/80 mm (ESC/POS) | Nota de venta en efectivo y copia | modelo por confirmar; librería y ADR en su spec |
+| Discos y USB | Copias y restauración | `powershell.exe` de Windows, con ruta fija y solo una letra de unidad, dice si es otro disco físico; 5 s de tope y, si no responde, la copia no cuenta como externa |
 | Point Smart de Mercado Pago | Cobro con tarjeta | sin integración: captura manual del nº de operación |
 
 ## Frontend
 - Componentes y organización: React + TSX con Vite; componentes propios sobre tokens.
 - Estado: llamadas al preload con una librería de *queries* (por decidir en spec 001).
-- Routing: sin router (ADR 0008): una máquina de estados en `app/app-shell.tsx` (arranque → Crear administrador → Entrada → Contraseña nueva → Marco) y secciones del Marco filtradas con `can()`: Catálogo (`Alt+T`, inicial para los dos roles), Usuarios, Bitácora y Mi contraseña. Una captura con cambios registra una guarda y el marco pregunta antes de salir de ella; atajos con `<kbd>` visible (`components/use-shortcuts.ts`).
+- Routing: sin router (ADR 0008): una máquina de estados en `app/app-shell.tsx` (arranque → Crear administrador → Entrada → Contraseña nueva → Marco) y secciones del Marco filtradas con `can()`: Catálogo (`Alt+T`, inicial para los dos roles), Usuarios, Respaldos (`Alt+P`, solo admin), Bitácora y Mi contraseña. Una captura con cambios registra una guarda y el marco pregunta antes de salir de ella; atajos con `<kbd>` visible (`components/use-shortcuts.ts`).
 - Design tokens / sistema de diseño: [docs/design/system.md](design/system.md).
 - Accesibilidad: WCAG 2.2 AA y flujos completos con teclado (P21).
 
@@ -103,7 +106,7 @@ Ninguna en tiempo de ejecución (P12). Dispositivos locales:
 
 ## Contrato entre capas
 - Fuente de verdad: `src/shared/ipc/channels.ts` (`CHANNELS`, `Api`, `IpcResult`) y `src/shared/schemas/` (zod). Main, preload y renderer los importan; nadie los redefine (P20).
-- Canales actuales (27): `app:get-status`, `app:quit`; `auth:get-state`, `auth:setup-admin`, `auth:login`, `auth:logout`, `auth:change-password`; `users:list`, `users:create`, `users:set-role`, `users:set-active`, `users:reset-password` (solo admin); `audit:list` (solo admin); `catalog:search`, `catalog:get`, `catalog:options` (los dos roles); `catalog:search-inactive`, `catalog:next-code`, `catalog:create-product`, `catalog:update-product`, `catalog:set-active`, `catalog:save-model`, `catalog:delete-model`, `catalog:save-category`, `catalog:delete-category` (solo admin); `stock:save-movement`, `stock:history` (solo admin). El último movimiento de cada pieza llega vacío a quien no puede ver el historial. Un canal fuera de `CHANNELS` o sin regla de acceso impide arrancar.
+- Canales actuales (34): `app:get-status`, `app:quit`; `auth:get-state`, `auth:setup-admin`, `auth:login`, `auth:logout`, `auth:change-password`; `users:list`, `users:create`, `users:set-role`, `users:set-active`, `users:reset-password` (solo admin); `audit:list` (solo admin); `catalog:search`, `catalog:get`, `catalog:options` (los dos roles); `catalog:search-inactive`, `catalog:next-code`, `catalog:create-product`, `catalog:update-product`, `catalog:set-active`, `catalog:save-model`, `catalog:delete-model`, `catalog:save-category`, `catalog:delete-category` (solo admin); `stock:save-movement`, `stock:history` (solo admin); `backup:overview`, `backup:copy`, `backup:open`, `backup:restore`, `backup:discard` (solo admin) y `setup:open-backup`, `setup:restore` (sin sesión y solo sin perfiles). El último movimiento de cada pieza llega vacío a quien no puede ver el historial. Un canal fuera de `CHANNELS` o sin regla de acceso impide arrancar.
 - Registro: emisor confiable (la ventana principal y su URL de la app) → regla de acceso de `src/shared/access/policy.ts` (un rechazo queda en el log y en la bitácora como `access.denied`) → bloqueo mientras la contraseña es temporal → zod de entrada → handler → zod de salida, que descarta campos de más.
 - Versionado: mismo repo y mismo instalador; un cambio incompatible actualiza main, preload y renderer juntos.
 - Cómo se verifica: `pnpm typecheck` (sin generación de código) y el e2e de seguridad, que compara `window.api` y los canales registrados con `CHANNELS`.

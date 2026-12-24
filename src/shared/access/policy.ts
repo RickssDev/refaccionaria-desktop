@@ -22,7 +22,8 @@ export const PERMISSIONS = {
   'audit.read': ['admin'],
   'catalog.read': ['admin', 'empleado'],
   'catalog.manage': ['admin'],
-  'stock.manage': ['admin']
+  'stock.manage': ['admin'],
+  'backups.manage': ['admin']
 } as const satisfies Record<string, readonly Role[]>
 
 export type Action = keyof typeof PERMISSIONS

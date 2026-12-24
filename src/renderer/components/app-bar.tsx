@@ -2,12 +2,13 @@ import { can, type Role } from '@shared/access/policy'
 import { Button } from './button'
 import { Monogram } from './monogram'
 
-export type Section = 'catalog' | 'users' | 'audit' | 'account'
+export type Section = 'catalog' | 'users' | 'backups' | 'audit' | 'account'
 export const ROLE_LABEL: Record<Role, string> = { admin: 'Administrador', empleado: 'Empleado' }
 
 const SECTIONS: { id: Section; label: string; shortcut: string; allowed: (role: Role) => boolean }[] = [
   { id: 'catalog', label: 'Catálogo', shortcut: 'Alt+T', allowed: (role) => can(role, 'catalog.read') },
   { id: 'users', label: 'Usuarios', shortcut: 'Alt+U', allowed: (role) => can(role, 'users.manage') },
+  { id: 'backups', label: 'Respaldos', shortcut: 'Alt+P', allowed: (role) => can(role, 'backups.manage') },
   { id: 'audit', label: 'Bitácora', shortcut: 'Alt+B', allowed: (role) => can(role, 'audit.read') }
 ]
 
@@ -47,6 +48,7 @@ export function AppBar({
   role,
   current,
   pending,
+  paused,
   onNavigate,
   onLogout
 }: {
@@ -54,6 +56,8 @@ export function AppBar({
   role: Role
   current?: Section
   pending?: boolean
+  /** Mientras se restaura un respaldo no responde ni recibe el foco (005 CA8). */
+  paused?: boolean
   onNavigate: (section: Section) => void
   onLogout: () => void
 }) {
@@ -62,7 +66,7 @@ export function AppBar({
     onNavigate(section)
   }
   return (
-    <header className="bar">
+    <header className="bar" inert={paused}>
       <Brand />
       {!pending && sectionsFor(role).length > 0 && (
         <nav className="nav" aria-label="Secciones">

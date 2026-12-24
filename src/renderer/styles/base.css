@@ -163,6 +163,17 @@ body {
   transform: translateY(var(--press-offset));
 }
 
+/* Deshabilitado (50 %) y en curso: ninguno responde al puntero */
+.button:disabled,
+.button[aria-disabled="true"] {
+  pointer-events: none;
+}
+
+.button:disabled,
+.button[aria-disabled="true"]:not([aria-busy="true"]) {
+  opacity: var(--opacity-disabled);
+}
+
 kbd {
   padding-inline: var(--space-2);
   border-width: var(--border-width);
@@ -241,7 +252,7 @@ p {
 .bar {
   display: flex;
   align-items: center;
-  gap: var(--space-5);
+  gap: var(--space-4);
   padding-block: var(--space-3);
   padding-inline: var(--space-gutter);
   background-color: var(--color-surface);
@@ -272,7 +283,7 @@ p {
   align-items: center;
   gap: var(--space-2);
   min-height: var(--touch-min);
-  padding-inline: var(--space-3);
+  padding-inline: var(--space-2);
   border-radius: var(--radius-md);
   border-bottom-width: var(--focus-width);
   border-bottom-style: solid;
@@ -290,7 +301,7 @@ p {
 .who {
   display: flex;
   align-items: center;
-  gap: var(--space-4);
+  gap: var(--space-3);
   margin-left: auto;
 }
 
@@ -858,9 +869,18 @@ p {
   align-items: center;
 }
 
-/* La barra cabe en una línea a 1366 px con las tres secciones */
+/* La barra cabe en una línea a 1366 px con las cuatro secciones (spec 005) */
 .bar :is(.button, .who__name, a) {
   white-space: nowrap;
+}
+
+.bar .button {
+  gap: var(--space-2);
+  padding-inline: var(--space-3);
+}
+
+.bar kbd {
+  padding-inline: var(--space-1);
 }
 
 /* Ficha y captura de un producto: dos columnas y las acciones al pie */
@@ -1222,4 +1242,235 @@ p {
   position: absolute;
   right: calc(100% + var(--space-2) - var(--border-width-rule));
   content: "·";
+}
+
+/* ---------- Spec 005: respaldos y restauración (design.md, candidato c2) ---------- */
+.notice--warning {
+  background-color: var(--color-warning-bg);
+  border-color: var(--color-warning);
+}
+
+.backup-notice {
+  margin-bottom: var(--space-4);
+}
+
+.backup-notice__line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.bk {
+  padding-block: var(--space-5);
+  padding-inline: var(--space-6);
+}
+
+/* Un solo dato manda: hace cuánto fue la última copia */
+.bk h1,
+.bk h2 {
+  font-size: var(--text-h2);
+  line-height: var(--leading-h2);
+}
+
+.bk--restore h1 {
+  font-size: var(--text-h1);
+  line-height: var(--leading-h1);
+}
+
+.bk > .notice {
+  margin-top: var(--space-4);
+}
+
+.usb {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: start;
+  padding-block: var(--space-5);
+}
+
+.usb__last {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.usb__when {
+  font-size: var(--text-h1);
+  line-height: var(--leading-h1);
+  font-weight: var(--weight-bold);
+}
+
+.usb__due {
+  color: var(--color-warning);
+  font-weight: var(--weight-bold);
+}
+
+.usb__ok {
+  color: var(--color-success);
+  font-weight: var(--weight-bold);
+}
+
+.usb__do {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+}
+
+.usb__do .button {
+  min-height: var(--field-search);
+}
+
+.sec {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-bottom: var(--space-2);
+  border-bottom: var(--border-width) solid var(--color-text);
+}
+
+/* Renglón de respaldo: el radio (`p__radio`) ocupa todo el renglón */
+.b {
+  border-bottom: var(--border-width) solid var(--color-rule);
+  border-left-width: var(--focus-width);
+  border-left-style: solid;
+  border-left-color: transparent;
+}
+
+.b--open {
+  border-left-color: var(--color-primary);
+}
+
+.b-cols,
+.b__data {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) var(--col-price);
+  gap: var(--space-4);
+  align-items: center;
+  padding-block: var(--space-2);
+  padding-inline: var(--space-3);
+}
+
+.b-cols {
+  border-bottom: var(--border-width) solid var(--color-rule);
+  border-left-width: var(--focus-width);
+  border-left-style: solid;
+  border-left-color: transparent;
+  color: var(--color-text-muted);
+  font-size: var(--text-small);
+  font-weight: var(--weight-bold);
+}
+
+.b__data {
+  min-height: var(--touch-min);
+}
+
+.b__facts {
+  display: contents;
+}
+
+.b-cols > :last-child,
+.b__facts > :last-child {
+  text-align: right;
+}
+
+.b--open .b__day {
+  font-weight: var(--weight-bold);
+}
+
+.b__body {
+  display: flex;
+  padding-inline: var(--space-3);
+  padding-bottom: var(--space-3);
+}
+
+.b-empty {
+  padding-block: var(--space-5);
+  color: var(--color-text-muted);
+}
+
+.more {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-top: var(--space-4);
+}
+
+/* Confirmar una restauración: a la izquierda qué cambia, a la derecha qué se hace */
+.rs {
+  display: grid;
+  grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+  gap: var(--space-7);
+  padding-block: var(--space-5);
+}
+
+.rs__col {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+}
+
+.rs__col h2 {
+  display: flex;
+  align-items: end;
+  min-height: var(--space-6);
+  padding-bottom: var(--space-1);
+}
+
+.cmp {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.cmp :is(th, td) {
+  padding: var(--space-3);
+  border-bottom: var(--border-width) solid var(--color-rule);
+  font-weight: var(--weight-regular);
+  text-align: right;
+}
+
+.cmp th:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+.cmp thead th {
+  height: var(--space-6);
+  padding-top: 0;
+  border-bottom-color: var(--color-text);
+  font-size: var(--text-small);
+  font-weight: var(--weight-bold);
+  vertical-align: bottom;
+}
+
+.cmp td:last-child {
+  font-size: var(--text-h2);
+  font-weight: var(--weight-mono-strong);
+}
+
+.warn {
+  padding: var(--space-4);
+  background-color: var(--color-warning-bg);
+  border-left: var(--focus-width) solid var(--color-warning);
+}
+
+/* Primer arranque: traer la información de otra PC */
+.other-pc {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: var(--border-width) solid var(--color-rule);
+}
+
+.other-pc ~ .notice {
+  margin-top: var(--space-4);
+}
+
+/* Se sabe enseguida si hay aviso de respaldo; mientras, la lista no se dibuja para no saltar. */
+.nota--pending {
+  visibility: hidden;
 }

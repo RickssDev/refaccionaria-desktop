@@ -31,6 +31,12 @@ describe('bitácora (CA13, CA14, TM6)', () => {
     expect(JSON.parse(row.detail as string)).toEqual({ from: 'empleado', to: 'admin' })
   })
 
+  it('un detalle ilegible no impide abrir la bitácora (005 TM8)', () => {
+    db.prepare("INSERT INTO audit_events (id, occurred_at, actor_name, action, result, detail) VALUES ('roto', 5, 'X', 'user.created', 'ok', '{roto'), ('lista', 6, 'X', 'user.created', 'ok', '[1]')").run()
+    appendAudit(db, { ...base, detail: { to: 'admin' } }, 7)
+    expect(listAudit(db).events.map((e) => e.detail)).toEqual([{ to: 'admin' }, null, null])
+  })
+
   it('guarda el tipo y el id del producto, modelo o categoría (CA14, TM4)', () => {
     const id = appendAudit(db, { actorUserId: 'u-admin', actorName: 'Rosa', action: 'product.created', targetKind: 'producto', targetId: 'p-1', targetName: '0001 · Balata', result: 'ok' })
     expect(db.prepare('SELECT target_kind, target_id, target_user_id, target_name FROM audit_events WHERE id = ?').get(id)).toEqual({

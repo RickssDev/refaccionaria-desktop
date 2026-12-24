@@ -17,7 +17,7 @@ cubierta. Desde la spec 001 el log local y la correlación están en uso; la aud
 | Registro de auditoría | tabla `audit_events` solo anexada en SQLite | en uso | `src/main/audit/audit-log.ts`, `audit-log.test.ts` |
 | Métricas | No aplica: sin servidor | — | — |
 | Trazas distribuidas | No aplica | — | — |
-| Alertas | No aplica; avisos en la propia app (existencias bajas: en uso desde la spec 004, «Por surtir»; respaldo antiguo: propuesta) | en parte | — |
+| Alertas | No aplica; avisos en la propia app (existencias bajas: en uso desde la spec 004, «Por surtir»; respaldo externo antiguo o diario fallido: en uso desde la spec 005) | en uso | — |
 
 ## Logs
 - Formato: JSON por línea; campos: `timestamp`, `level`, `operation_id`, `actor_id` (si hay sesión), `message`, `context`.
@@ -46,6 +46,10 @@ cubierta. Desde la spec 001 el log local y la correlación están en uso; la aud
   (warn, con `reason`: `duplicate`, `in-use`).
 - Eventos de la spec 004 (con `actor_id`, `targetId` y `kind`, el tipo de movimiento; nunca cantidades,
   costos ni notas): `stock.entry`, `stock.adjusted`.
+- Eventos de la spec 005 (con `actor_id` si hay sesión, `kind`, `reason` y `schemaVersion`; nunca rutas
+  elegidas, nombres de archivo de la USB ni contraseñas): `backup.created`, `backup.failed`,
+  `backup.usb.created`, `backup.usb.failed`, `backup.rotated`, `backup.audit-failed`, `backup.clean-failed`, `restore.done`, `restore.rejected`,
+  `restore.failed`, `restore.audit-failed`, `restore.locked`.
 
 ## Correlación
 - No hay peticiones HTTP. Cada llamada IPC genera un `operation_id` que acompaña sus logs y su evento de auditoría.
@@ -68,6 +72,8 @@ del usuario, 2026-12-03).
 | Alta, rol, desactivación, reactivación y restablecimiento de un perfil | sí (spec 002) | actor, perfil, antes → después (rol), resultado (rechazo por límite), fecha |
 | Alta, cambio o eliminación de una moto o categoría (`catalog_list_write`; también el rechazo por repetida o en uso) | sí (spec 003) | actor, moto o categoría, antes → después y cuántos modelos cambiaron, resultado, fecha |
 | Acceso denegado a un canal | sí (spec 002) | actor o «sin sesión», canal, motivo, fecha |
+| Copia en USB, completada o fallida (`backup_copy`) y falla del respaldo diario | sí (spec 005) | actor o «programa», fecha del respaldo, cuenta o no como externa, motivo, fecha |
+| Restauración, completada, rechazada o fallida (`backup_restore`) | sí (spec 005) | actor, fecha y tipo del respaldo, de esta PC o de un archivo, equipo nuevo, motivo, fecha. Al restaurar se conserva la bitácora completa |
 | Restablecimiento de soporte (aplicado o rechazado) | sí (spec 002) | «soporte», administrador, motivo del rechazo, fecha |
 
 - Estado: **en uso** desde la spec 002 (antes solo presente).
@@ -80,7 +86,8 @@ No aplica como servicio. Avisos dentro de la app:
 | Aviso | Umbral | Canal |
 |---|---|---|
 | Existencia baja | mínimo por producto, o agotado | pantalla de inicio: texto «Por surtir», total y filtro `F6` (spec 004) |
-| Último respaldo externo | > 7 días | pantalla de inicio |
+| Último respaldo externo | > 7 días, o nunca y el primer administrador tiene más de 7 días | Catálogo, solo para el administrador (spec 005) |
+| Respaldo diario fallido | el de hoy no se pudo hacer | Catálogo y «Respaldos» (spec 005) |
 
 ## Sin servidor
 - Fallos y bloqueos: errores no controlados al log local; el cliente lo envía a mano al reportar un problema.

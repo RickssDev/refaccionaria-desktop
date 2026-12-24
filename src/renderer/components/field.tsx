@@ -28,6 +28,7 @@ export function Field({
   warning,
   numeric,
   readOnly,
+  describedBy,
   errorId: sharedErrorId
 }: {
   label: string
@@ -47,6 +48,8 @@ export function Field({
   numeric?: boolean
   /** Se lee y se enfoca, pero no se cambia; el motivo va en `hint`. */
   readOnly?: boolean
+  /** Un texto de la pantalla que hay que oír antes de escribir aquí. */
+  describedBy?: string
   /** El error se escribe en otro elemento, común a varios campos. */
   errorId?: string
 }) {
@@ -69,7 +72,7 @@ export function Field({
         autoComplete={autoComplete}
         spellCheck={false}
         aria-invalid={error ? true : undefined}
-        aria-describedby={[hint && hintId, warning !== undefined && warningId, errorId].filter(Boolean).join(' ')}
+        aria-describedby={[describedBy, hint && hintId, warning !== undefined && warningId, errorId].filter(Boolean).join(' ')}
         onChange={(event) => onChange(event.target.value)}
       />
       {hint && (

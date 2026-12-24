@@ -169,7 +169,7 @@
     --font-sans: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
     --font-mono: 'Atkinson Hyperlegible Mono', ui-monospace, monospace;
     --text-h1: 28px; --text-h2: 22px; --text-body: 17px; --text-small: 15px;
-    --weight-regular: 400; --weight-strong: 700;
+    --weight-regular: 400; --weight-strong: 700; --weight-mono-strong: 600;
 
     --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
     --space-5: 24px; --space-6: 32px; --space-7: 48px; --space-8: 64px;
@@ -309,6 +309,18 @@
   .opt .c-moves li > :nth-child(n+3) { text-align: right; }
   .opt .c-moves small { display: block; color: var(--color-text-muted); font-size: var(--text-small); }
   .opt .c-piece-body { display: flex; flex-direction: column; gap: var(--space-3); padding: 0 var(--space-3) var(--space-3) calc(var(--col-code) + var(--space-4) + var(--space-3)); }
+  .opt .c-backup-cols, .opt .c-backups li > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) var(--col-price); gap: var(--space-4); align-items: center; padding: var(--space-2) var(--space-3); }
+  .opt .c-backup-cols { max-width: var(--sheet-max); font-size: var(--text-small); font-weight: var(--weight-strong); color: var(--color-text-muted); border-bottom: var(--border-width) solid var(--color-text); }
+  .opt .c-backup-cols > :last-child, .opt .c-backups li > div > :last-child { text-align: right; }
+  .opt .c-backups { list-style: none; margin: 0; padding: 0; max-width: var(--sheet-max); }
+  .opt .c-backups li { border-bottom: var(--border-width) solid var(--color-rule); }
+  .opt .c-backups li[aria-current="true"] { box-shadow: inset 3px 0 0 var(--color-primary); padding-bottom: var(--space-3); }
+  .opt .c-backups li > button { margin-left: var(--space-3); }
+  .opt .c-compare { width: 100%; border-collapse: collapse; }
+  .opt .c-compare :is(th, td) { padding: var(--space-3); text-align: right; font-weight: var(--weight-regular); border-bottom: var(--border-width) solid var(--color-rule); }
+  .opt .c-compare th:first-child { text-align: left; padding-left: 0; }
+  .opt .c-compare thead th { font-size: var(--text-small); font-weight: var(--weight-strong); border-bottom-color: var(--color-text); }
+  .opt .c-compare td:last-child { font-size: var(--text-h2); font-weight: var(--weight-mono-strong); }
   .opt .c-pick { list-style: none; margin: 0; padding: 0; max-width: var(--sheet-max); background: var(--color-surface); border: var(--border-width) solid var(--color-border); }
   .opt .c-pick > li { border-bottom: var(--border-width) solid var(--color-rule); padding: var(--space-3); }
   .opt .c-pick > li[aria-selected="true"] { box-shadow: inset 3px 0 0 var(--color-primary); }
@@ -547,6 +559,15 @@
         <div>
           <span class="v-label">Renglón de movimiento (spec 004) · datos de ejemplo</span>
           <ul class="c-moves"><li><span class="mono t-small">18 dic<br>17:40</span><span>Uso en el taller<small>Persona de ejemplo · «moto en rampa»</small></span><span class="mono">−1</span><span class="mono">3 → 2</span></li><li><span class="mono t-small">4 dic<br>12:20</span><span>Entrada<small>Persona de ejemplo · costo <span class="mono">$90.00</span></small></span><span class="mono">+3</span><span class="mono">0 → 3</span></li></ul>
+        </div>
+        <div style="grid-column:1/-1">
+          <span class="v-label">Renglón de respaldo: encabezados, normal y elegido (spec 005) · datos de ejemplo</span>
+          <div class="c-backup-cols"><span>Fecha</span><span>Tipo</span><span>Tamaño</span></div>
+          <ul class="c-backups"><li><div><span>Hoy, 23 de diciembre · <span class="mono">8:52</span></span><span class="t-small">Diario</span><span class="mono">4.1 MB</span></div></li><li aria-current="true"><div><strong>Domingo 20 de diciembre · <span class="mono">9:03</span></strong><span class="t-small">Diario</span><span class="mono">4.0 MB</span></div><button class="c-btn c-btn--row" type="button">Restaurar este respaldo <kbd>Alt+R</kbd></button></li></ul>
+        </div>
+        <div>
+          <span class="v-label">Cuenta de restauración (spec 005) · datos de ejemplo</span>
+          <table class="c-compare"><thead><tr><th scope="col">Qué trae</th><th scope="col">Hoy hay</th><th scope="col">Quedarán</th></tr></thead><tbody><tr><th scope="row">Productos</th><td class="mono">412</td><td class="mono">398</td></tr><tr><th scope="row">Perfiles</th><td class="mono">3</td><td class="mono">3</td></tr></tbody></table>
         </div>
         <div>
           <span class="v-label">Estados de pantalla: vacío, cargando, error</span>
