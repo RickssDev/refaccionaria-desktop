@@ -1,7 +1,7 @@
 ---
 id: 005
 slug: respaldo-restauracion
-status: approved
+status: implemented
 created: 2026-12-23
 extends: [001, 002]
 ---
