@@ -1,7 +1,7 @@
 {
   "name": "refaccionaria-escritorio",
   "productName": "Refaccionaria",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "Inventario, mostrador, gastos y nómina para el taller, sin conexión.",
   "author": "Refaccionaria",
   "private": true,
