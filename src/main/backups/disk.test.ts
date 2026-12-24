@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createDisk, failureReason, testDiskIsOther, type DiskDeps } from './disk'
+import { createDisk, failureReason, runProcess, testDiskIsOther, type DiskDeps } from './disk'
 
 const answer = (map: Record<string, string>) => vi.fn(async (_file: string, args: string[]) => {
   const letters = /'([A-Z,]+)'/.exec(args.at(-1)!)![1]!.split(',')
@@ -12,6 +12,20 @@ describe('¿la carpeta está en otro disco? (005 CA4, TM11)', () => {
     expect(await disk({}).compare('C:\\datos', 'E:\\')).toBe('other')
     expect(await disk({}).compare('C:\\datos', 'D:\\respaldos')).toBe('same')
   })
+
+  it.runIf(process.platform === 'win32')('la consulta de verdad a Windows dice en qué disco está esta PC', async () => {
+    const letter = process.env.SystemDrive![0]!
+    const answers: string[] = []
+    // Sin el tope de 5 s: aquí se prueba la respuesta, no la prisa de la máquina.
+    const run: DiskDeps['run'] = async (file, args) => {
+      answers.push(await runProcess(file, args, 45_000))
+      return answers[0]!
+    }
+    const compared = await createDisk({ realpath: (p) => p, run }).compare(`${letter}:\\datos`, letter === 'B' ? 'A:\\' : 'B:\\')
+    expect(answers[0]).toMatch(new RegExp(`^${letter}=\\d+(?: \\d+)*\\s*$`, 'm'))
+    // B: no existe en una PC de hoy: Windows no dice dónde está.
+    expect(compared).toBe('unknown')
+  }, 60_000)
 
   it('con la misma letra no pregunta a Windows', async () => {
     const run = answer({})

@@ -170,7 +170,9 @@ describe('privacidad del log, la base y la bitácora (CA10, CA13, TM5)', () => {
     expect(await call('backup:copy')).toMatchObject({ status: 'ok' })
     network.on = true
     expect(await call('backup:copy')).toEqual({ status: 'failed', reason: 'network' })
-    expect(await call('backup:open', { from: 'file' })).toMatchObject({ status: 'rejected' })
+    expect(await call('backup:open', { from: 'file' })).toEqual({ status: 'rejected', reason: 'network' })
+    network.on = false
+    expect(await call('backup:open', { from: 'file' })).toEqual({ status: 'rejected', reason: 'not-backup' })
     picked.file = join(usb, readdirSync(usb).find((f) => f.startsWith('Refaccionaria '))!)
     const { token } = await call('backup:open', { from: 'file' })
     expect(await call('backup:restore', { token, password: WRONG_PW })).toEqual({ status: 'wrong-password' })

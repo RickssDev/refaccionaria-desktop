@@ -91,10 +91,20 @@ export function createRestoreService(deps: RestoreServiceDeps): RestoreService {
   const preparedFile = join(dataDir, PREPARED_FILE)
   let opened: Opened | null = null
 
+  /** Nunca falla: con el archivo ocupado, cerrar sesión o una restauración ya hecha no se pierden por eso. */
   const forget = () => {
     opened = null
-    cleanPrepared(dataDir)
+    try {
+      cleanPrepared(dataDir)
+    } catch (error) {
+      // Se vuelve a intentar al abrir otro respaldo, al salir y al abrir el programa.
+      logger.warn('backup.clean-failed', { context: { error: error instanceof Error ? error.name : 'desconocido' } })
+    }
   }
+  // Es una copia completa y sin cifrar: no se queda al cerrar la sesión ni al crear el primer perfil.
+  sessions.onChange(() => {
+    if (opened) forget()
+  })
   const hasProfiles = () => db.prepare('SELECT 1 FROM users LIMIT 1').get() !== undefined
   const currentPerson = (): Person | undefined => {
     const session = sessions.get()
@@ -104,7 +114,7 @@ export function createRestoreService(deps: RestoreServiceDeps): RestoreService {
   /** Rechazos y fallas, en la base actual, con la fecha del respaldo si se conoce (CA14). */
   function reject(ctx: OperationContext, reason: string, backupAt?: number): void {
     const person = currentPerson()
-    inTransaction(db, () =>
+    const write = () =>
       appendAudit(
         db,
         {
@@ -117,18 +127,27 @@ export function createRestoreService(deps: RestoreServiceDeps): RestoreService {
         },
         clock()
       )
-    )
+    try {
+      inTransaction(db, write)
+    } catch {
+      // Con el disco lleno no hay dónde anotarlo: queda en el log y el motivo llega a la pantalla.
+      logger.error('restore.audit-failed', { operationId: ctx.operationId, actorId: person?.id, context: { reason } })
+    }
   }
 
-  async function prepare(source: string | null, from: Opened['from'], ctx: OperationContext) {
+  /** `generation`: la sesión que lo pidió; puede terminar mientras se elige o se comprueba el archivo. */
+  async function prepare(source: string | null, from: Opened['from'], generation: number, ctx: OperationContext) {
     forget()
-    const generation = sessions.generation()
-    const result = source === null ? ({ status: 'rejected', reason: 'unreadable' } as const) : await prepareBackup({ source, dataDir, db, migrations, freeBytes: disk.freeBytes })
+    const result = source === null ? ({ status: 'rejected', reason: 'unreadable' } as const) : from === 'archivo' && disk.isNetwork(source) ? ({ status: 'rejected', reason: 'network' } as const) : await prepareBackup({ source, dataDir, db, migrations, freeBytes: disk.freeBytes })
     if (result.status === 'rejected') {
       const { reason, backupAt } = result as { reason: RejectReason; backupAt?: number }
       logger.warn('restore.rejected', { operationId: ctx.operationId, actorId: sessions.get()?.userId, context: { reason } })
       reject(ctx, reason, backupAt)
       return { status: 'rejected' as const, reason }
+    }
+    if (sessions.generation() !== generation) {
+      forget()
+      return { status: 'cancelled' as const }
     }
     const backup: PreparedBackup = result
     opened = { token: randomUUID(), backup, from, generation }
@@ -248,8 +267,9 @@ export function createRestoreService(deps: RestoreServiceDeps): RestoreService {
   const valid = (token: string): Opened | null => (opened && opened.token === token && opened.generation === sessions.generation() ? opened : null)
 
   return {
-    open: (input, pickFile, ctx) =>
-      turn.tryRun(async (): Promise<OpenBackupResult> => {
+    open(input, pickFile, ctx) {
+      const generation = sessions.generation()
+      return turn.tryRun(async (): Promise<OpenBackupResult> => {
         let source: string | null
         if (input.from === 'list') {
           // Solo un nombre que el main ve en su carpeta: nunca una ruta del renderer (TM5).
@@ -258,9 +278,10 @@ export function createRestoreService(deps: RestoreServiceDeps): RestoreService {
           source = await pickFile()
           if (source === null) return { status: 'cancelled' }
         }
-        const result = await prepare(source, input.from === 'list' ? 'pc' : 'archivo', ctx)
+        const result = await prepare(source, input.from === 'list' ? 'pc' : 'archivo', generation, ctx)
         return result.status === 'ready' ? { ...result, now: contents(db) } : result
-      }),
+      })
+    },
 
     restore: (input, ctx) =>
       turn.tryRun(async (): Promise<RestoreResult> => {
@@ -277,12 +298,14 @@ export function createRestoreService(deps: RestoreServiceDeps): RestoreService {
       if (opened?.token === token) forget()
     },
 
-    openOnSetup: (pickFile, ctx) =>
-      turn.tryRun(async (): Promise<SetupOpenResult> => {
+    openOnSetup(pickFile, ctx) {
+      const generation = sessions.generation()
+      return turn.tryRun(async (): Promise<SetupOpenResult> => {
         if (hasProfiles()) return { status: 'not-allowed' }
         const source = await pickFile()
-        return source === null ? { status: 'cancelled' } : prepare(source, 'archivo', ctx)
-      }),
+        return source === null ? { status: 'cancelled' } : prepare(source, 'archivo', generation, ctx)
+      })
+    },
 
     restoreOnSetup: (input, ctx) =>
       turn.tryRun(async (): Promise<SetupRestoreResult> => {

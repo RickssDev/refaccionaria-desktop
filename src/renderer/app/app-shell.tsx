@@ -6,6 +6,7 @@ import { MyPasswordScreen } from '../account/my-password-screen'
 import { AuditScreen } from '../audit/audit-screen'
 import { restoredText } from '../backups/backup-text'
 import { BackupsScreen } from '../backups/backups-screen'
+import { useBackupWork } from '../backups/use-backup-work'
 import { CatalogScreen } from '../catalog/catalog-screen'
 import type { CaptureState, LeaveGuard } from '../catalog/product-form'
 import { LoginScreen } from '../auth/login-screen'
@@ -112,8 +113,11 @@ function Frame({
   )
   /** Mientras se restaura, ni la Barra ni los atajos responden (005 CA8). */
   const [restoring, setRestoring] = useState(false)
+  /** Vive aquí para que una copia en curso no se pierda de vista al cambiar de sección (005 CA4). */
+  const backupWork = useBackupWork(api)
   const go = (next: Section) =>
     guard.leave(() => {
+      if (section === 'backups') backupWork.leave()
       setSection(next)
       setVisit((n) => n + 1)
     })
@@ -132,7 +136,7 @@ function Frame({
       <main className="page">
         {section === 'catalog' && <CatalogScreen key={visit} api={api} role={session.role} guard={guard} onBackups={() => go('backups')} />}
         {section === 'users' && can(session.role, 'users.manage') && <UsersScreen api={api} />}
-        {section === 'backups' && can(session.role, 'backups.manage') && <BackupsScreen key={visit} api={api} onRestoring={setRestoring} onRestored={onRestored} />}
+        {section === 'backups' && can(session.role, 'backups.manage') && <BackupsScreen key={visit} api={api} work={backupWork} onRestoring={setRestoring} onRestored={onRestored} />}
         {section === 'audit' && can(session.role, 'audit.read') && <AuditScreen api={api} />}
         {section === 'account' && <MyPasswordScreen api={api} />}
       </main>

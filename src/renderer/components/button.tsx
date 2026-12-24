@@ -10,6 +10,7 @@ export function Button({
   type = 'button',
   disabled,
   busy,
+  paused,
   id
 }: {
   children: ReactNode
@@ -21,6 +22,8 @@ export function Button({
   disabled?: boolean
   /** Acción en curso: conserva el foco, lo dice al lector de pantalla y no vuelve a actuar. */
   busy?: boolean
+  /** Espera a que termine otra acción: se ve deshabilitado, pero no pierde el foco. */
+  paused?: boolean
   id?: string
 }) {
   return (
@@ -29,10 +32,10 @@ export function Button({
       id={id}
       type={type}
       className={`button button--${variant}`}
-      onClick={busy ? undefined : onClick}
+      onClick={busy || paused ? undefined : onClick}
       aria-keyshortcuts={shortcut}
       aria-busy={busy || undefined}
-      aria-disabled={busy || undefined}
+      aria-disabled={busy || paused || undefined}
       disabled={disabled}
     >
       <span>{children}</span>

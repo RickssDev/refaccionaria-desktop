@@ -48,8 +48,8 @@ cubierta. Desde la spec 001 el log local y la correlación están en uso; la aud
   costos ni notas): `stock.entry`, `stock.adjusted`.
 - Eventos de la spec 005 (con `actor_id` si hay sesión, `kind`, `reason` y `schemaVersion`; nunca rutas
   elegidas, nombres de archivo de la USB ni contraseñas): `backup.created`, `backup.failed`,
-  `backup.usb.created`, `backup.usb.failed`, `backup.rotated`, `restore.done`, `restore.rejected`,
-  `restore.failed`, `restore.locked`.
+  `backup.usb.created`, `backup.usb.failed`, `backup.rotated`, `backup.audit-failed`, `backup.clean-failed`, `restore.done`, `restore.rejected`,
+  `restore.failed`, `restore.audit-failed`, `restore.locked`.
 
 ## Correlación
 - No hay peticiones HTTP. Cada llamada IPC genera un `operation_id` que acompaña sus logs y su evento de auditoría.

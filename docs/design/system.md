@@ -76,6 +76,7 @@ Cada token de tamaño declara su **modo**: `fijo`, `fluido` o `corte N px`. `--s
 - Bordes: `--border-width` 1px; regla de encabezado y total: 2 px sólida o 3 px doble de `--color-text`.
 - Sombras: `--shadow-1` = `0 1px 0 --color-rule, 0 2px 6px` tinta al 8 % (solo la hoja).
 - Desplazamiento del botón activo: `--press-offset` 1px.
+- Botón deshabilitado: `--opacity-disabled` 50%.
 - Objetivo de toque mínimo: `--touch-min` 44px; controles de la franja de búsqueda: `--field-search` 52px.
 - Medida de texto: `--measure` 34rem; ancho máximo de página `--page-max` 1200px; ancho máximo de
   la hoja de una pantalla de gestión `--sheet-max` 56rem (spec 002).

@@ -1,4 +1,4 @@
-import type { AnyBackupKind, BackupFailure, BackupOverview, CopyResult, RejectReason } from '@shared/schemas/backups'
+import { CLOCK_TOLERANCE_MS, type AnyBackupKind, type BackupFailure, type BackupOverview, type CopyResult, type RejectReason } from '@shared/schemas/backups'
 
 // Textos de Respaldos (005): fechas, tamaños y, para cada falla, qué pasó y qué hacer.
 
@@ -18,6 +18,9 @@ export function agoText(at: number | null, now: number): string {
   const days = daysAgo(at, now)
   return days === 0 ? 'Hoy' : days === 1 ? 'Ayer' : `Hace ${days} días`
 }
+
+/** La copia dice ser de un día que no ha llegado: se hizo, o se mira, con el reloj mal. */
+export const isAhead = (at: number, now: number): boolean => at - now > CLOCK_TOLERANCE_MS
 
 /** «9:03», en 24 horas. */
 export function timeText(at: number): string {
@@ -47,6 +50,7 @@ export function copiedText({ name, folder, counts }: Pick<Extract<CopyResult, { 
   const saved = `Copia guardada: ${name} en ${folder}.`
   if (counts === 'same-disk') return `${saved} Está en el mismo disco que el programa: no protege si se descompone esta PC y no cuenta como copia en USB.`
   if (counts === 'unknown-disk') return `${saved} Windows no dijo en qué disco está, así que no cuenta como copia en USB. Prueba con otra USB.`
+  if (counts === 'not-noted') return `${saved} El programa no pudo anotarla y la seguirá pidiendo: revisa el espacio en el disco de esta PC. Expulsa la USB desde Windows antes de retirarla.`
   return `${saved} Expulsa la USB desde Windows antes de retirarla.`
 }
 
@@ -77,7 +81,8 @@ const REJECTED: Record<RejectReason, string> = {
   newer: 'Ese respaldo es de una versión más nueva del programa. Instala primero esa versión.',
   'no-admin': 'Ese respaldo no tiene un administrador activo y nadie podría entrar. Elige otro.',
   'no-space': 'No hay espacio en el disco de esta PC para abrirlo. Libera espacio e inténtalo de nuevo.',
-  unreadable: 'No se pudo leer ese archivo. Revisa que la USB siga conectada y vuelve a elegirlo.'
+  unreadable: 'No se pudo leer ese archivo. Revisa que la USB siga conectada y vuelve a elegirlo.',
+  network: 'Ese archivo está en la red. Cópialo a esta PC o a una USB y elígelo desde ahí.'
 }
 export const rejectedText = (reason: RejectReason): string => REJECTED[reason]
 
@@ -88,6 +93,7 @@ export const restoredText = (at: number, now: number): string => `Se restauró e
 /** Avisos del catálogo: falla del diario y copia en USB vencida (CA2, CA6). */
 export function noticeText({ usb, due, dailyFailure }: BackupOverview, now: number): string[] {
   const texts = dailyFailure ? [dailyFailedText(dailyFailure)] : []
-  if (due) texts.push(usb ? `La última copia en USB se hizo ${agoText(usb.at, now).toLowerCase()}, el ${weekdayText(usb.at)} ${titleDay(usb.at, now)}.` : 'Nunca se ha hecho una copia en USB.')
+  if (due && usb && isAhead(usb.at, now)) texts.push(`La última copia en USB tiene una fecha que no ha llegado, el ${titleDay(usb.at, now)}. Revisa la fecha de Windows y haz otra copia.`)
+  else if (due) texts.push(usb ? `La última copia en USB se hizo ${agoText(usb.at, now).toLowerCase()}, el ${weekdayText(usb.at)} ${titleDay(usb.at, now)}.` : 'Nunca se ha hecho una copia en USB.')
   return texts
 }

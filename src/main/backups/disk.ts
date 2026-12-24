@@ -1,10 +1,10 @@
 import { execFile } from 'node:child_process'
 import { realpathSync, statfsSync } from 'node:fs'
 import { join, win32 } from 'node:path'
+import type { BackupFailure } from '@shared/schemas/backups'
 
 /** ¿La carpeta está en otro disco físico que los datos? `unknown` si Windows no lo dice (ADR 0009). */
 export type DiskAnswer = 'other' | 'same' | 'unknown'
-export type CopyFailure = 'no-space' | 'read-only' | 'disconnected' | 'network' | 'unknown'
 
 export interface DiskDeps {
   run: (file: string, args: string[], timeoutMs: number) => Promise<string>
@@ -15,13 +15,13 @@ export interface DiskDeps {
 
 export interface Disk {
   compare(dataDir: string, folder: string): Promise<DiskAnswer>
-  isNetwork(folder: string): boolean
+  isNetwork(path: string): boolean
   freeBytes(folder: string): number
 }
 
 export const DISK_TIMEOUT_MS = 5000
 
-const run: DiskDeps['run'] = (file, args, timeoutMs) =>
+export const runProcess: DiskDeps['run'] = (file, args, timeoutMs) =>
   new Promise((resolve, reject) => {
     // Sin shell: los argumentos llegan tal cual al proceso (TM11).
     execFile(file, args, { timeout: timeoutMs, windowsHide: true, maxBuffer: 64 * 1024 }, (error, stdout) => (error ? reject(error) : resolve(stdout)))
@@ -34,7 +34,7 @@ const script = (letters: string[]) =>
   '"$l=$($d -join \' \')" }'
 
 export function createDisk(over: Partial<DiskDeps> = {}): Disk {
-  const deps: DiskDeps = { run, realpath: (p) => realpathSync.native(p), systemRoot: process.env.SystemRoot ?? 'C:\\Windows', ...over }
+  const deps: DiskDeps = { run: runProcess, realpath: (p) => realpathSync.native(p), systemRoot: process.env.SystemRoot ?? 'C:\\Windows', ...over }
   const real = (path: string) => {
     try {
       return deps.realpath(path)
@@ -67,7 +67,8 @@ export function createDisk(over: Partial<DiskDeps> = {}): Disk {
         return 'unknown'
       }
     },
-    isNetwork: (folder) => [folder, real(folder)].some((path) => plain(path).startsWith('\\\\')),
+    // La ruta real solo se pregunta si hace falta: preguntarla por un `\\servidor` ya es usar la red.
+    isNetwork: (path) => plain(path).startsWith('\\\\') || plain(real(path)).startsWith('\\\\'),
     freeBytes(folder) {
       const { bavail, bsize } = statfsSync(folder)
       return bavail * bsize
@@ -76,7 +77,7 @@ export function createDisk(over: Partial<DiskDeps> = {}): Disk {
 }
 
 /** Motivo de una copia fallida para la pantalla y la bitácora, sin rutas ni detalles (CA5, TM10). */
-export function failureReason(error: unknown, folderExists: boolean): CopyFailure {
+export function failureReason(error: unknown, folderExists: boolean): BackupFailure {
   if (!folderExists) return 'disconnected'
   const { code, errcode } = (typeof error === 'object' && error !== null ? error : {}) as { code?: string; errcode?: number }
   const sqlite = errcode === undefined ? null : errcode & 0xff

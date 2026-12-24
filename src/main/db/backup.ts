@@ -1,9 +1,9 @@
 import { closeSync, existsSync, fsyncSync, mkdirSync, openSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { backup, DatabaseSync } from 'node:sqlite'
+import type { BackupKind } from '@shared/schemas/backups'
 
-/** Tipos de respaldo de la carpeta de la app (005 CA3). `update` es el que hace el migrador. */
-export type BackupKind = 'daily' | 'update' | 'before-restore' | 'support'
+/** Los de la carpeta de la app son los del contrato (005 CA3); `update` es el que hace el migrador. */
 export type CopyKind = BackupKind | 'usb'
 export interface BackupItem {
   file: string
@@ -147,11 +147,14 @@ export async function backupDatabase(
   return file
 }
 
-/** Borra los diarios que pasan de `keep`; los demás tipos nunca se borran solos (005 CA1). */
-export function rotateDaily(dir: string, keep = DAILY_KEEP): string[] {
+/**
+ * Borra los diarios que pasan de 30; los demás tipos nunca se borran solos (005 CA1). `made`, el
+ * recién hecho, se conserva siempre: con el reloj atrasado parecería el más viejo.
+ */
+export function rotateDaily(dir: string, made?: string): string[] {
   const extra = listBackups(dir)
-    .filter((b) => b.kind === 'daily')
-    .slice(keep)
+    .filter((b) => b.kind === 'daily' && b.file !== made)
+    .slice(made === undefined ? DAILY_KEEP : DAILY_KEEP - 1)
     .map((b) => b.file)
   for (const file of extra) rmSync(join(dir, file), { force: true })
   return extra

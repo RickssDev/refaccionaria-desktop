@@ -126,6 +126,42 @@ describe('archivos que se rechazan (CA5, CA12, TM4, TM6)', () => {
     await rejects(copyOf(4, 'alterado.sqlite', (db) => db.exec(sql)), 'altered')
   })
 
+  /** Cambia el SQL guardado de una tabla o trigger, como haría quien edita el archivo por fuera. */
+  const rewrite = (name: string, change: (sql: string) => string) =>
+    copyOf(4, 'comentado.sqlite', (db) => {
+      const { sql } = db.prepare('SELECT sql FROM sqlite_schema WHERE name = ?').get(name) as { sql: string }
+      const changed = change(sql)
+      expect(changed).not.toBe(sql)
+      db.enableDefensive(false)
+      db.exec('PRAGMA writable_schema = ON')
+      db.prepare('UPDATE sqlite_schema SET sql = ? WHERE name = ?').run(changed, name)
+      db.exec('PRAGMA writable_schema = OFF')
+    })
+
+  it.each<[string, string, (sql: string) => string]>([
+    ['una protección que un comentario de la migración se traga', 'products_insert_check', (sql) => sql.replace(/(--[^\n]*)\n\s*(SELECT[^;]*?)\n\s*(WHERE[^;]*;)/, '$1 $2 $3')],
+    ['una protección dentro de un comentario de bloque', 'audit_events_no_delete', (sql) => sql.replace(/(SELECT RAISE[^;]*;)/, 'SELECT 1; /* $1 */')],
+    ['una columna que un comentario de la migración se traga', 'users', (sql) => sql.replace(/(--[^\n]*)\n/, '$1 ')],
+    ['un texto con otros espacios', 'audit_events_no_delete', (sql) => sql.replace(/RAISE\(ABORT, '([^' ]+) /, "RAISE(ABORT, '$1  ")]
+  ])('la estructura no es la del programa: %s (TM4)', async (_name, object, change) => {
+    await rejects(rewrite(object, change), 'altered')
+  })
+
+  it('otros espacios o comentarios, sin cambiar lo que hace, siguen siendo la misma estructura', async () => {
+    const same = rewrite('audit_events_no_delete', (sql) => sql.replace('BEGIN SELECT', 'BEGIN\n\n   -- nota\n SELECT'))
+    expect(await prepare(same)).toMatchObject({ status: 'ready' })
+  })
+
+  it.each([
+    ['un detalle que no es JSON', '{roto', 1798041600000],
+    ['un detalle que no es un objeto', '[1]', 1798041600000],
+    ['una fecha imposible', null, 9000000000000000]
+  ])('un evento ilegible dejaría la Bitácora sin abrir: %s (TM8)', async (_name, detail, at) => {
+    const insert = "INSERT INTO audit_events (id, occurred_at, actor_name, action, result, detail) VALUES ('019b4000-0000-7000-8000-0000000000ee', ?, 'X', 'user.created', 'ok', ?)"
+    const bad = copyOf(4, 'evento.sqlite', (db) => void db.prepare(insert).run(at, detail))
+    await rejects(bad, 'altered')
+  })
+
   it('una tabla con CHECK costoso o schema_migrations como vista se rechazan sin evaluarlos', async () => {
     const view = copyOf(4, 'vista.sqlite', (db) => {
       db.exec(`ALTER TABLE schema_migrations RENAME TO m; CREATE VIEW schema_migrations AS SELECT version, checksum FROM m

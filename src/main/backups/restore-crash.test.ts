@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process'
-import { copyFileSync, mkdtempSync, rmSync } from 'node:fs'
+import { copyFileSync, mkdtempSync, rmSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -22,8 +22,18 @@ beforeAll(() => {
 })
 afterAll(() => rmSync(dir, { recursive: true, force: true }))
 
-/** Publica en otro proceso y lo mata `delay` ms después de empezar (o tras publicar, con `null`). */
-async function publishAndKill(name: string, delay: number | null): Promise<{ finished: boolean; mark: string }> {
+type Cut = { afterMs: number } | { afterBytes: number } | null
+/** Lo que ya se escribió de la nueva: con WAL, los cambios van a este archivo antes de aplicarse. */
+const written = (live: string) => {
+  try {
+    return statSync(live + '-wal').size
+  } catch {
+    return 0
+  }
+}
+
+/** Publica en otro proceso y lo mata tras un tiempo, en cuanto escribió algo, o al terminar (`null`). */
+async function publishAndKill(name: string, cut: Cut): Promise<{ finished: boolean; mark: string; written: number }> {
   const live = join(dir, `${name}.sqlite`)
   copyFileSync(join(dir, 'anterior.sqlite'), live)
   const proc = spawn(process.execPath, [child, join(dir, 'nueva.sqlite'), live], { stdio: ['ignore', 'pipe', 'pipe'] })
@@ -42,18 +52,27 @@ async function publishAndKill(name: string, delay: number | null): Promise<{ fin
       out += d.toString()
       if (out.includes('listo') && !armed) {
         armed = true
-        if (delay !== null) setTimeout(kill, delay)
+        if (cut && 'afterMs' in cut) setTimeout(kill, cut.afterMs)
+        if (cut && 'afterBytes' in cut) {
+          const start = written(live)
+          const watch = () => {
+            if (written(live) - start > cut.afterBytes || out.includes('publicado')) kill()
+            else setImmediate(watch)
+          }
+          watch()
+        }
       }
-      if (delay === null && out.includes('publicado')) kill()
+      if (cut === null && out.includes('publicado')) kill()
     })
   })
+  const bytes = written(live)
   // Como al volver a abrir el programa: SQLite se recupera solo.
   const db = new DatabaseSync(live)
   try {
     expect(db.prepare('PRAGMA integrity_check').get()).toEqual({ integrity_check: 'ok' })
     const marks = db.prepare('SELECT mark, COUNT(*) AS n FROM t GROUP BY mark').all() as { mark: string; n: number }[]
     expect(marks, `${name}: mezcla o faltan renglones`).toEqual([{ mark: marks[0]?.mark, n: ROWS }])
-    return { finished: out.includes('publicado'), mark: marks[0]!.mark }
+    return { finished: out.includes('publicado'), mark: marks[0]!.mark, written: bytes }
   } finally {
     db.close()
   }
@@ -61,10 +80,17 @@ async function publishAndKill(name: string, delay: number | null): Promise<{ fin
 
 describe('un corte a la mitad de restaurar (005 CA8)', () => {
   it('al reabrir está completa la anterior o la nueva, nunca una mezcla', async () => {
-    const cuts = await Promise.all([0, 5, 20, 40, 80].map((ms) => publishAndKill(`corte-${ms}`, ms)))
+    const cuts = await Promise.all([0, 5, 20, 40, 80].map((ms) => publishAndKill(`corte-${ms}`, { afterMs: ms })))
     const done = await publishAndKill('terminada', null)
     expect(cuts.some((c) => !c.finished && c.mark === 'anterior'), JSON.stringify(cuts)).toBe(true)
-    expect(done).toEqual({ finished: true, mark: 'nueva' })
+    expect(done).toMatchObject({ finished: true, mark: 'nueva' })
     for (const c of cuts) if (c.finished) expect(c.mark).toBe('nueva')
+  }, 60_000)
+
+  it('cortado a media escritura, con parte de la nueva ya en el disco, queda la anterior completa', async () => {
+    const cuts = []
+    for (const mb of [0, 2, 6]) cuts.push(await publishAndKill(`escribiendo-${mb}`, { afterBytes: mb * 1024 * 1024 }))
+    const halfway = cuts.filter((c) => !c.finished && c.written > 0 && c.mark === 'anterior')
+    expect(halfway.length, JSON.stringify(cuts)).toBeGreaterThan(0)
   }, 60_000)
 })

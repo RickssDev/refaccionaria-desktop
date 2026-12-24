@@ -4,6 +4,7 @@ import type { AppStatus } from '@shared/schemas/app-status'
 import type { DatabaseSync } from 'node:sqlite'
 import { cleanPrepared } from './backups/backup-file'
 import { createDisk, testDiskIsOther } from './backups/disk'
+import { createBackupLifecycle } from './backups/lifecycle'
 import { bootstrap, buildChannels, type ChannelSetup } from './bootstrap'
 import { cleanPartials } from './db/backup'
 import { backupsDir, dataFile, startDatabase } from './db/startup'
@@ -16,10 +17,6 @@ import { applySupportReset, ensureInstallId } from './support/support-reset'
 
 // Pruebas y desarrollo: carpeta de datos aislada. La versión de entrega nunca la acepta.
 if (!app.isPackaged && process.env.REFACCIONARIA_USER_DATA) app.setPath('userData', process.env.REFACCIONARIA_USER_DATA)
-
-const DAILY_CHECK_MS = 60_000
-/** Lo más que se espera, al salir, a una copia o restauración en curso. */
-const QUIT_WAIT_MS = 30_000
 
 // El candado se toma por carpeta de datos: va después de fijarla (CA6, TM10).
 if (!app.requestSingleInstanceLock()) {
@@ -36,6 +33,7 @@ if (!app.requestSingleInstanceLock()) {
 
   app.on('second-instance', () => {
     logger.info('app.second-instance')
+    backups.reopened()
     if (!mainWindow) return
     if (mainWindow.isMinimized()) mainWindow.restore()
     mainWindow.show()
@@ -51,33 +49,24 @@ if (!app.requestSingleInstanceLock()) {
 
   app.on('window-all-closed', () => app.quit())
 
-  /** Copias a medias y el respaldo preparado para restaurar no sobreviven al programa (005). */
-  const cleanLeftovers = () => {
-    const userDataDir = app.getPath('userData')
-    try {
+  /** Copias a medias, el respaldo diario y la espera al salir (005). */
+  const backups = createBackupLifecycle({
+    logger,
+    runDaily: () => setup?.runDaily?.(),
+    idle: () => setup?.idle?.() ?? null,
+    clean: () => {
+      const userDataDir = app.getPath('userData')
       cleanPartials(backupsDir(userDataDir))
       cleanPrepared(dirname(dataFile(userDataDir)))
-    } catch (error) {
-      logger.warn('backup.clean-failed', { context: { error: error instanceof Error ? error.name : 'desconocido' } })
-    }
-  }
-
-  // Cerrar la base a media copia la dejaría fallida: se espera a que termine, con un tope.
-  let dailyTimer: NodeJS.Timeout | undefined
-  let waited = false
-  app.on('will-quit', (event) => {
-    clearInterval(dailyTimer)
-    const running = waited ? null : (setup?.idle?.() ?? null)
-    if (running) {
-      event.preventDefault()
-      waited = true
-      void Promise.race([running, new Promise((resolve) => setTimeout(resolve, QUIT_WAIT_MS))]).then(() => app.quit())
-      return
-    }
-    closeDatabase()
-    closeDatabase = () => undefined
-    cleanLeftovers()
+    },
+    closeDatabase: () => {
+      closeDatabase()
+      closeDatabase = () => undefined
+    },
+    quit: () => app.quit(),
+    relaunch: () => app.relaunch()
   })
+  app.on('will-quit', (event) => backups.willQuit(event))
 
   const pick = async (options: OpenDialogOptions): Promise<string | null> => {
     const result = mainWindow ? await dialog.showOpenDialog(mainWindow, options) : null
@@ -87,7 +76,7 @@ if (!app.requestSingleInstanceLock()) {
   void app.whenReady().then(async () => {
     logger.info('app.start', { context: { version: app.getVersion(), packaged: app.isPackaged } })
     installNetworkGuard(session.defaultSession, logger)
-    cleanLeftovers()
+    backups.clean()
 
     const started = await bootstrap({
       logger,
@@ -137,10 +126,6 @@ if (!app.requestSingleInstanceLock()) {
     })
     if (!started) return
     closeDatabase = started.close
-    // Respaldo diario (005 CA1): con la ventana ya abierta, y cada minuto por si cambia el día.
-    const daily = () =>
-      void setup?.runDaily?.().catch((error: unknown) => logger.error('backup.failed', { context: { kind: 'daily', error: error instanceof Error ? error.name : 'desconocido' } }))
-    daily()
-    dailyTimer = setInterval(daily, DAILY_CHECK_MS)
+    backups.start()
   })
 }

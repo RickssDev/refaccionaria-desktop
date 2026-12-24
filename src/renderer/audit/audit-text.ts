@@ -59,7 +59,7 @@ const BACKUP_REASON: Record<string, string> = {
   'no-space': 'no hay espacio',
   'read-only': 'no se puede escribir ahí',
   disconnected: 'se desconectó el disco o la USB',
-  network: 'carpeta de red',
+  network: 'está en la red',
   unknown: 'falla desconocida',
   'too-big': 'pesa más de 2 GB',
   'not-backup': 'no es un respaldo del programa',

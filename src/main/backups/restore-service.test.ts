@@ -62,6 +62,7 @@ const later = () => {
   pc.db.exec("UPDATE products SET price_cents = 777 WHERE code = '0001'")
   pc.db.prepare("INSERT INTO audit_events (id, occurred_at, actor_name, action, result) VALUES (?, ?, 'Admin Prueba', 'user.created', 'ok')").run(NEW_ID, pc.time.now - 5)
 }
+const prepared = () => readdirSync(pc.dataDir).filter((f) => f.startsWith('restaurar'))
 const restored = () => pc.events('backup.restored')
 
 describe('abrir un respaldo (005 CA7)', () => {
@@ -91,6 +92,48 @@ describe('abrir un respaldo (005 CA7)', () => {
       { actor_user_id: ADMIN_ID, actor_name: 'Admin Prueba', action: 'backup.restored', result: 'rechazado', detail: { reason: 'newer', backupAt } },
       { actor_user_id: ADMIN_ID, actor_name: 'Admin Prueba', action: 'backup.restored', result: 'rechazado', detail: { reason: 'unreadable' } }
     ])
+  })
+
+  it('un archivo de la red se rechaza sin leerlo (P12)', async () => {
+    const file = join(pc.usb, 'Refaccionaria 2026-12-20 090300.sqlite')
+    copyFileSync(fixture(4), file)
+    pc.disk.network = true
+    const read = vi.spyOn(pc.disk, 'freeBytes')
+    expect(await service().open({ from: 'file' }, async () => file, {})).toEqual({ status: 'rejected', reason: 'network' })
+    expect(read).not.toHaveBeenCalled()
+    expect(prepared()).toEqual([])
+    expect(restored()).toMatchObject([{ result: 'rechazado', detail: { reason: 'network' } }])
+  })
+
+  it('la copia preparada no sobrevive a la sesión ni al primer perfil (TM9)', async () => {
+    const s = service()
+    await openList(s, listed())
+    expect(prepared()).not.toEqual([])
+    pc.sessions.end()
+    expect(prepared()).toEqual([])
+    pc.login()
+    // La sesión termina mientras se comprueba: tampoco queda.
+    const opening = s.open({ from: 'list', file: listed() }, noDialog, {})
+    pc.sessions.end()
+    expect(await opening).toEqual({ status: 'cancelled' })
+    expect(prepared()).toEqual([])
+  })
+
+  it('si Windows tiene ocupada la copia preparada, ni cerrar sesión, ni entrar, ni restaurar fallan', async () => {
+    const s = service()
+    await openList(s, listed())
+    const inUse = new DatabaseSync(join(pc.dataDir, 'restaurar.tmp'), { readOnly: true })
+    inUse.prepare('SELECT 1 FROM users').get()
+    expect(() => pc.sessions.end()).not.toThrow()
+    expect(() => pc.login()).not.toThrow()
+    inUse.close()
+    // Lo que no se pudo borrar entonces se borra al abrir otro.
+    const { token } = await openList(s, listed())
+    const again = new DatabaseSync(join(pc.dataDir, 'restaurar.tmp'), { readOnly: true })
+    again.prepare('SELECT 1 FROM users').get()
+    expect(await s.restore({ token, password: PW }, {})).toEqual({ status: 'ok' })
+    again.close()
+    expect(pc.logs.filter((l) => l.message === 'backup.clean-failed')).not.toEqual([])
   })
 
   it('de la lista solo acepta nombres que están en la lista (TM5)', async () => {
@@ -197,6 +240,14 @@ describe('todo o nada (005 CA8, TM12)', () => {
     expect(restored()).toEqual([expect.objectContaining({ result: 'rechazado', detail: { reason: 'no-space', backupAt } })])
     expect(await s.restore({ token, password: PW }, {})).toEqual({ status: 'expired' })
     expect(readdirSync(pc.dataDir).filter((f) => f.startsWith('restaurar'))).toEqual([])
+  })
+
+  it('con el disco lleno tampoco se puede anotar, pero dice por qué falló', async () => {
+    const s = service({ copy: async () => { throw full } })
+    const { token } = await openList(s, listed())
+    pc.db.exec("CREATE TEMP TRIGGER lleno BEFORE INSERT ON main.audit_events BEGIN SELECT RAISE(ABORT, 'lleno'); END")
+    expect(await s.restore({ token, password: PW }, {})).toEqual({ status: 'failed', reason: 'no-space' })
+    expect(pc.logs.some((l) => l.message === 'restore.audit-failed')).toBe(true)
   })
 
   it('el respaldo previo está hecho y comprobado antes de publicar', async () => {

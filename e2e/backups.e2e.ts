@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 import type { Api } from '../src/shared/ipc/channels'
-import { DAY, pickNext, setMeta, withDatabase } from './helpers/backup-data'
+import { DAY, holdChannel, holdPicker, pickerIsOpen, pickNext, releaseChannel, releasePicker, setMeta, withDatabase } from './helpers/backup-data'
 import { ADMIN, ADMIN_PW, heading, main, openSection, pieces, seedCatalog } from './helpers/catalog-data'
 import { createAdmin, launchApp, loginAs, readLog, seriousA11yViolations, type LaunchedApp } from './helpers/launch'
 
@@ -21,6 +21,7 @@ test.afterEach(async () => {
   for (const d of [usb, dir]) if (d) rmSync(d, { recursive: true, force: true })
 })
 
+const EMPTY_CATALOG = 'Aún no hay productos'
 const OTHER_DISK = { REFACCIONARIA_TEST_DISK: 'other' }
 const start = async (options: { userDataDir?: string; env?: Record<string, string> } = {}) => (launched = await launchApp({ ...options, keepData: true }))
 /** Cierra y vuelve a abrir con los mismos datos. */
@@ -53,7 +54,9 @@ test('respaldo diario, copia a USB, cancelada y fallida (CA1, CA3–CA5, CA13, T
   await dailyDone()
   await loginAs(window, ADMIN, ADMIN_PW)
   await expect(heading(window)).toHaveText('Catálogo')
-  // Administrador de hoy: todavía no toca copiar.
+  // Administrador de hoy: todavía no toca copiar. Con la lista a la vista ya se sabe si hay aviso.
+  await expect(window.locator('.nota--pending')).toHaveCount(0)
+  await expect(main(window)).toContainText(EMPTY_CATALOG)
   await expect(main(window)).not.toContainText('copia en USB')
   await openSection(window, 'Alt+p', 'Respaldos')
   await expect(heading(window)).toBeFocused()
@@ -67,8 +70,11 @@ test('respaldo diario, copia a USB, cancelada y fallida (CA1, CA3–CA5, CA13, T
   expect(await seriousA11yViolations(window)).toEqual([])
 
   const { app } = launched!
-  await pickNext(app, null)
+  await holdPicker(app, null)
   await window.keyboard.press('Control+u')
+  await expect.poll(() => pickerIsOpen(app)).toBe(true)
+  await expect(window.getByRole('button', { name: /Copiando…/ })).toHaveAttribute('aria-busy', 'true')
+  await releasePicker(app)
   await expect(window.getByRole('button', { name: /Copiar a USB/ })).toBeVisible()
   await expect(main(window)).toContainText('Nunca')
   await pickNext(app, join(usb, 'retirada'))
@@ -121,7 +127,8 @@ test('avisos del catálogo: copia vencida y diario fallido; en el mismo disco no
   await expect(main(window)).toContainText('Ya toca otra copia: si esta PC se descompone')
   await expect(main(window)).toContainText('No se pudo hacer el respaldo de hoy')
 
-  // Consulta real del disco: la carpeta temporal está en esta misma PC.
+  // La carpeta temporal está en la misma letra que los datos: no hace falta preguntar a Windows
+  // (la consulta de verdad se prueba en `disk.test.ts`).
   await pickNext(launched!.app, usb)
   await window.keyboard.press('Control+u')
   await expect(status(window, 'Copia guardada')).toContainText('no cuenta como copia en USB')
@@ -144,6 +151,8 @@ test('avisos del catálogo: copia vencida y diario fallido; en el mismo disco no
   await window.keyboard.press('Control+u')
   await expect(main(window)).toContainText('Al día')
   await openSection(window, 'Alt+t', 'Catálogo')
+  await expect(window.locator('.nota--pending')).toHaveCount(0)
+  await expect(main(window)).toContainText(EMPTY_CATALOG)
   await expect(pieces(window)).toHaveCount(0)
   await expect(main(window)).not.toContainText('copia en USB')
 })
@@ -189,13 +198,18 @@ test('restaurar desde la lista y desde un archivo: resumen, contraseña, bitáco
   await expect(alert(window, 'Contraseña incorrecta')).toBeVisible()
   await expect(password).toBeFocused()
 
+  await holdChannel(launched!.app, 'backup:restore')
+  const title = await heading(window).textContent()
   await window.keyboard.type(ADMIN_PW)
   await window.keyboard.press('Enter')
   await expect(window.getByRole('button', { name: /Restaurando…/ })).toBeVisible()
+  await expect(window.locator('[inert]').getByText(ADMIN)).toHaveCount(1)
   await window.keyboard.press('Alt+t')
   await window.keyboard.press('Control+q')
   await window.keyboard.press('Escape')
-  expect(await heading(window).textContent()).toMatch(/^Volver al|Quién atiende/)
+  await expect(window.getByRole('button', { name: /Restaurando…/ })).toBeVisible()
+  await expect(heading(window)).toHaveText(title!)
+  await releaseChannel(launched!.app)
   await expect(heading(window)).toHaveText('¿Quién atiende?')
   await expect(status(window, 'Se restauró el respaldo del')).toContainText('Entra con la contraseña que tenías ese día.')
   expect(await window.evaluate(() => (globalThis as unknown as { seen: string[] }).seen)).toEqual(expect.arrayContaining(['Comprobando el respaldo…', 'Restaurando…']))
@@ -237,11 +251,78 @@ test('restaurar desde la lista y desde un archivo: resumen, contraseña, bitáco
   await window.keyboard.type('mala')
   await window.keyboard.press('Enter')
   await expect(alert(window, 'Demasiados intentos')).toBeVisible()
+  await expect(password).toBeFocused()
   await expect(main(window)).toContainText(/En espera \d:\d\d/)
   await expect(window.getByRole('button', { name: /^Restaurar/ })).toBeDisabled()
   expect(await seriousA11yViolations(window)).toEqual([])
   await window.keyboard.press('Escape')
   await expect(window.getByRole('button', { name: /Restaurar desde un archivo/ })).toBeFocused()
+})
+
+test('una copia en curso no se pierde de vista al cambiar de sección, ni quita el foco (CA4, CA5, TM9)', async () => {
+  let { window } = await start()
+  await createAdmin(window, ADMIN, ADMIN_PW)
+  ;({ window } = await reopen({ env: OTHER_DISK }))
+  await dailyDone()
+  const { app, userDataDir } = launched!
+  const prepared = () => readdirSync(join(userDataDir, 'data')).filter((f) => f.startsWith('restaurar'))
+  await loginAs(window, ADMIN, ADMIN_PW)
+  await openSection(window, 'Alt+p', 'Respaldos')
+  await tabTo(window, rows(window))
+
+  await holdPicker(app, usb)
+  await window.keyboard.press('Control+u')
+  await expect.poll(() => pickerIsOpen(app)).toBe(true)
+  await expect(rows(window)).toBeFocused()
+  await openSection(window, 'Alt+t', 'Catálogo')
+  await openSection(window, 'Alt+p', 'Respaldos')
+  await expect(window.getByRole('button', { name: /Copiando…/ })).toHaveAttribute('aria-busy', 'true')
+  await openSection(window, 'Alt+t', 'Catálogo')
+  await releasePicker(app)
+  await expect.poll(() => readLog(userDataDir).some((e) => e.message === 'backup.usb.created')).toBe(true)
+  await openSection(window, 'Alt+p', 'Respaldos')
+  await expect(status(window, 'Copia guardada')).toBeVisible()
+  await expect(main(window)).toContainText('Al día')
+  // Ya visto, no vuelve a aparecer.
+  await openSection(window, 'Alt+t', 'Catálogo')
+  await openSection(window, 'Alt+p', 'Respaldos')
+  await expect(main(window)).toContainText('Al día')
+  await expect(status(window, 'Copia guardada')).toHaveCount(0)
+
+  // Un respaldo abierto se descarta al cambiar de sección y al cerrar la sesión.
+  for (const go of [() => openSection(window, 'Alt+t', 'Catálogo'), () => window.keyboard.press('Control+q')]) {
+    await openSection(window, 'Alt+p', 'Respaldos')
+    await tabTo(window, rows(window))
+    await window.keyboard.press('Alt+r')
+    await expect(heading(window)).toHaveText(/^Volver al/)
+    expect(prepared()).not.toEqual([])
+    await go()
+    await expect.poll(prepared).toEqual([])
+  }
+  await expect(heading(window)).toHaveText('¿Quién atiende?')
+  await loginAs(window, ADMIN, ADMIN_PW)
+
+  // Si al restaurar ya venció, vuelve a la lista, lo dice y el foco queda en el renglón.
+  await openSection(window, 'Alt+p', 'Respaldos')
+  await tabTo(window, rows(window))
+  await window.keyboard.press('Alt+r')
+  await expect(heading(window)).toHaveText(/^Volver al/)
+  await window.evaluate(() => (globalThis as unknown as { api: Api }).api.openBackup({ from: 'list', file: 'no-esta.sqlite' }))
+  await window.evaluate(() => {
+    const texts: string[] = []
+    Object.assign(globalThis, { alerts: texts })
+    new MutationObserver((changes) => {
+      // Solo cuenta lo que entra en una región que ya estaba: es lo que se anuncia.
+      for (const { target } of changes) if (target instanceof Element && target.matches('[role="alert"]') && target.textContent) texts.push(target.textContent)
+    }).observe(document.body, { subtree: true, childList: true })
+  })
+  await window.keyboard.type(ADMIN_PW)
+  await window.keyboard.press('Enter')
+  await expect(alert(window, 'Vuelve a elegir el respaldo.')).toBeVisible()
+  await expect(rows(window)).toBeFocused()
+  expect(await window.evaluate(() => (globalThis as unknown as { alerts: string[] }).alerts)).toEqual(['Vuelve a elegir el respaldo.'])
+  await openSection(window, 'Alt+b', 'Bitácora')
+  await expect(main(window).getByRole('listitem').filter({ hasText: 'Acceso denegado' })).toHaveCount(0)
 })
 
 test('PC nueva: restaurar en el primer arranque con un administrador del respaldo (CA10, TM2)', async () => {

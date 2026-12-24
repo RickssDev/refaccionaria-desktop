@@ -2,6 +2,9 @@ import { closeSync, openSync, readSync, rmSync, statSync } from 'node:fs'
 import { copyFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
+import { AuditEvent } from '@shared/schemas/audit'
+import type { RejectReason } from '@shared/schemas/backups'
+import { toAuditEvent, type AuditRow } from '../audit/audit-log'
 import { localTime, parseBackupName, type CopyKind } from '../db/backup'
 import { checksum, createMigrationsTable, migrate, type Migration } from '../db/migrator'
 
@@ -9,7 +12,6 @@ import { checksum, createMigrationsTable, migrate, type Migration } from '../db/
 export const PREPARED_FILE = 'restaurar.tmp'
 export const MAX_BYTES = 2 * 1024 ** 3
 
-export type RejectReason = 'too-big' | 'not-backup' | 'damaged' | 'altered' | 'newer' | 'no-admin' | 'no-space' | 'unreadable'
 export interface PreparedBackup {
   at: number
   kind: CopyKind | 'other'
@@ -60,9 +62,28 @@ interface SchemaRow {
   sql: string | null
 }
 const schemaOf = (db: DatabaseSync) => db.prepare('SELECT type, name, tbl_name, sql FROM sqlite_schema').all() as unknown as SchemaRow[]
-/** El mismo SQL con otros espacios es la misma estructura (`ALTER TABLE` los cambia). */
-const normalize = (row: SchemaRow) =>
-  [row.type, row.name, row.tbl_name, (row.sql ?? '').replace(/\s+/g, ' ').replace(/ ?([(),;]) ?/g, '$1').trim()].join('\n')
+const TOKENS = /'(?:[^']|'')*'|"(?:[^"]|"")*"|`[^`]*`|\[[^\]]*\]|--[^\n]*|\/\*[\s\S]*?(?:\*\/|$)|[ \t\n\f\r]+|[(),;]|[\s\S]/g
+/**
+ * El mismo SQL con otros espacios o comentarios es la misma estructura (`ALTER TABLE` los cambia).
+ * Los comentarios se quitan como los lee SQLite, antes de juntar líneas: si no, mover un salto de
+ * línea escondería lo que sigue dentro de un comentario. Los textos y nombres quedan tal cual.
+ */
+function sameSql(sql: string): string {
+  let out = ''
+  let gap = false
+  for (const [token] of sql.matchAll(TOKENS)) {
+    if (/^(?:[ \t\n\f\r]|--|\/\*)/.test(token)) {
+      gap = true
+      continue
+    }
+    const mark = /^[(),;]$/.test(token)
+    if (gap && !mark && out !== '' && !/[(),;]$/.test(out)) out += ' '
+    gap = false
+    out += token
+  }
+  return out
+}
+const normalize = (row: SchemaRow) => [row.type, row.name, row.tbl_name, sameSql(row.sql ?? '')].join('\n')
 
 /** Estructura que dejan las migraciones hasta `version` en una base nueva. */
 function expectedSchema(migrations: Migration[], version: number): string[] {
@@ -99,10 +120,16 @@ function markOf(db: DatabaseSync): { at: number | null; kind: CopyKind | null; b
   }
 }
 
-/** Un evento con el identificador de uno actual y otro contenido solo existe si alguien lo cambió. */
+const MAX_DATE = 8.64e15
+/**
+ * Un evento que la app no podría mostrar, o con el identificador de uno actual y otro contenido,
+ * solo existe si alguien lo cambió. La bitácora no se puede corregir después: no debe entrar.
+ */
 function hasForgedEvent(prepared: DatabaseSync, current: DatabaseSync): boolean {
   const find = current.prepare('SELECT * FROM audit_events WHERE id = ?')
   for (const event of prepared.prepare('SELECT * FROM audit_events').iterate()) {
+    const shown = toAuditEvent(event as unknown as AuditRow)
+    if (!AuditEvent.safeParse(shown).success || Math.abs(shown.occurredAt) > MAX_DATE || (shown.detail === null && event.detail !== null)) return true
     const mine = find.get(event.id as string)
     if (mine && JSON.stringify(mine) !== JSON.stringify(event)) return true
   }

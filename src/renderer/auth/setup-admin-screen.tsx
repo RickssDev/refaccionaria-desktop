@@ -5,7 +5,7 @@ import { RestoreScreen, type OpenedBackup } from '../backups/restore-screen'
 import { EntryBar } from '../components/app-bar'
 import { Button } from '../components/button'
 import { Field } from '../components/field'
-import { AlertRegion } from '../components/notice'
+import { AlertRegion, ArrivalAlert } from '../components/notice'
 import { useShortcuts } from '../components/use-shortcuts'
 import { call, failureText } from '../app/ipc'
 
@@ -120,7 +120,7 @@ export function SetupAdminScreen({ api, onDone, onRestored }: { api: Api; onDone
               <p role="status" className="sr-only">
                 {checking ? 'Comprobando el respaldo…' : ''}
               </p>
-              <AlertRegion>{restoreProblem || undefined}</AlertRegion>
+              <ArrivalAlert>{restoreProblem || undefined}</ArrivalAlert>
             </div>
           </div>
         </form>

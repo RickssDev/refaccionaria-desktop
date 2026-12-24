@@ -13,14 +13,20 @@ export function StatusRegion({ tone, children }: { tone: 'info' | 'success' | 'w
   )
 }
 
-/** Aviso que ya existe al abrir la pantalla: la región se monta vacía y se llena después, para que se anuncie. */
-export function ArrivalStatus({ children }: { children: ReactNode }) {
+/** Lo que ya existe al abrir la pantalla: la región se monta vacía y se llena después, para que se anuncie. */
+function useArrived(): boolean {
   const [ready, setReady] = useState(false)
   useEffect(() => {
     const timer = window.setTimeout(() => setReady(true), 100)
     return () => window.clearTimeout(timer)
   }, [])
-  return <StatusRegion tone="success">{ready && children}</StatusRegion>
+  return ready
+}
+export function ArrivalStatus({ tone = 'success', children }: { tone?: 'success' | 'warning'; children?: ReactNode }) {
+  return <StatusRegion tone={tone}>{useArrived() && children}</StatusRegion>
+}
+export function ArrivalAlert({ children }: { children?: ReactNode }) {
+  return <AlertRegion>{useArrived() && children}</AlertRegion>
 }
 
 /** Región de error (`alert`). El título va dentro del contenido con `NoticeTitle`. */

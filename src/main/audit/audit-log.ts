@@ -69,7 +69,7 @@ export function appendAudit(db: DatabaseSync, entry: AuditEntry, now: number = D
   return id
 }
 
-interface AuditRow {
+export interface AuditRow {
   id: string
   occurred_at: number
   actor_name: string
@@ -78,6 +78,26 @@ interface AuditRow {
   result: 'ok' | 'rechazado'
   detail: string | null
 }
+
+/** Un detalle ilegible se muestra sin detalle: uno solo no puede impedir abrir la bitácora. */
+function readDetail(detail: string | null): Record<string, unknown> | null {
+  try {
+    const value = JSON.parse(detail ?? 'null') as unknown
+    return typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown> | null) : null
+  } catch {
+    return null
+  }
+}
+
+export const toAuditEvent = (r: AuditRow): AuditEvent => ({
+  id: r.id,
+  occurredAt: r.occurred_at,
+  actorName: r.actor_name,
+  action: r.action,
+  targetName: r.target_name,
+  result: r.result,
+  detail: readDetail(r.detail)
+})
 
 /** Eventos del más reciente al más antiguo, paginados por id (`next` = último id de la página). */
 export function listAudit(db: DatabaseSync, options: { before?: string; limit?: number } = {}): { events: AuditEvent[]; next: string | null } {
@@ -97,15 +117,7 @@ export function listAudit(db: DatabaseSync, options: { before?: string; limit?: 
   ) as unknown as AuditRow[]
   const page = rows.slice(0, limit)
   return {
-    events: page.map((r) => ({
-      id: r.id,
-      occurredAt: r.occurred_at,
-      actorName: r.actor_name,
-      action: r.action,
-      targetName: r.target_name,
-      result: r.result,
-      detail: r.detail ? (JSON.parse(r.detail) as Record<string, unknown>) : null
-    })),
+    events: page.map(toAuditEvent),
     next: rows.length > limit ? page.at(-1)!.id : null
   }
 }

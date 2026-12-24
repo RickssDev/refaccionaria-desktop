@@ -123,7 +123,17 @@ Conteo: bloqueante 2 · importante 12 · menor 15
 - Pendiente antes de entregar: CI (secretos y SAST) y una USB real en otro disco físico (T095).
 
 ## Tareas añadidas
-- Pendientes de la decisión del usuario.
+Decisión del usuario (2026-12-23): corregir R1–R14 y los menores que se notan, más R18.
+- T063, T064 ← R1, R29 · T065 ← R2 · T066, T067 ← R3, R4 · T066, T068 ← R5
+- T069, T070 ← R6, R8, R15 · T069, T071 ← R15, R16 · T072 ← R11 · T073 ← R14 · T074 ← R18
+- T075, T076 ← R7, R9, R12, R13, R16, R17 · T075, T077 ← R10, R20, R21 · T078 ← R22 · T079 ← verificación
 
 ## Aceptados sin tarea
-- Ninguno todavía.
+Aceptados por el usuario el 2026-12-23:
+- **R19** → roadmap: registrar el nombre de un error inesperado al abrir o copiar
+- **R23** → roadmap: expresiones de `backup-text.test.ts` que no exigen todas las frases
+- **R24** → roadmap: limitar el costo de la huella que trae un archivo en una PC nueva
+- **R25** → roadmap: endurecer la lectura del archivo (`cell_size_check`, `mmap_size`)
+- **R26** → roadmap: columnas de la bitácora escritas a mano al unirla
+- **R27** → roadmap: carpeta de respaldos del migrador opcional sin aviso
+- **R28** → roadmap: accesos a `app_meta` repetidos y código muerto en un test

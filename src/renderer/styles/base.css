@@ -163,6 +163,17 @@ body {
   transform: translateY(var(--press-offset));
 }
 
+/* Deshabilitado (50 %) y en curso: ninguno responde al puntero */
+.button:disabled,
+.button[aria-disabled="true"] {
+  pointer-events: none;
+}
+
+.button:disabled,
+.button[aria-disabled="true"]:not([aria-busy="true"]) {
+  opacity: var(--opacity-disabled);
+}
+
 kbd {
   padding-inline: var(--space-2);
   border-width: var(--border-width);
@@ -1265,17 +1276,6 @@ p {
 .bk--restore h1 {
   font-size: var(--text-h1);
   line-height: var(--leading-h1);
-}
-
-.bk .button:disabled {
-  background-color: transparent;
-  color: var(--color-text-muted);
-  border-color: var(--color-rule);
-  cursor: default;
-}
-
-.bk .button[aria-busy="true"] {
-  cursor: default;
 }
 
 .bk > .notice {

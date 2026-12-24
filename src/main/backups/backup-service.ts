@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import type { DatabaseSync } from 'node:sqlite'
-import type { BackupFailure, BackupOverview, CopyResult } from '@shared/schemas/backups'
+import { CLOCK_TOLERANCE_MS, type BackupFailure, type BackupOverview, type CopyResult } from '@shared/schemas/backups'
 import { appendAudit } from '../audit/audit-log'
 import type { SessionStore } from '../auth/session'
 import { backupDatabase, createCopy, listBackups, rotateDaily } from '../db/backup'
@@ -61,7 +61,8 @@ export interface BackupService {
   copyToUsb(pickFolder: () => Promise<string | null>, ctx: OperationContext): Promise<CopyResult>
 }
 
-const COUNTS: Record<DiskAnswer, 'yes' | 'same-disk' | 'unknown-disk'> = { other: 'yes', same: 'same-disk', unknown: 'unknown-disk' }
+type Counts = Extract<CopyResult, { status: 'ok' }>['counts']
+const COUNTS: Record<DiskAnswer, Counts> = { other: 'yes', same: 'same-disk', unknown: 'unknown-disk' }
 const pad = (n: number) => String(n).padStart(2, '0')
 const localDay = (ms: number) => new Date(ms).toDateString()
 
@@ -116,10 +117,11 @@ export function createBackupService(deps: BackupServiceDeps): BackupService {
   async function daily(): Promise<'done' | 'not-needed' | 'failed'> {
     if (!needsDaily()) return 'not-needed'
     const now = clock()
+    let made: string
     try {
       assertSpace(dataDir)
       const schemaVersion = schemaVersionOf(db)
-      await backupDatabase(db, backupsDir, schemaVersion, new Date(now), 'daily', copy)
+      made = basename(await backupDatabase(db, backupsDir, schemaVersion, new Date(now), 'daily', copy))
       dailyFailure = null
       logger.info('backup.created', { context: { kind: 'daily', schemaVersion } })
     } catch (error) {
@@ -135,7 +137,7 @@ export function createBackupService(deps: BackupServiceDeps): BackupService {
       return 'failed'
     }
     try {
-      const removed = rotateDaily(backupsDir).length
+      const removed = rotateDaily(backupsDir, made).length
       if (removed > 0) logger.info('backup.rotated', { context: { removed } })
     } catch {
       logger.warn('backup.rotate-failed')
@@ -153,7 +155,8 @@ export function createBackupService(deps: BackupServiceDeps): BackupService {
       const today = todays(now)
       return {
         usb,
-        due: now - (usb?.at ?? oldestAdmin ?? now) > COPY_DUE_MS,
+        // Una copia de una fecha que no ha llegado se hizo con el reloj mal: no puede callar el aviso.
+        due: now - (usb?.at ?? oldestAdmin ?? now) > COPY_DUE_MS || (usb !== null && usb.at - now > CLOCK_TOLERANCE_MS),
         today: today ? { at: today.at } : null,
         dailyFailure: today ? null : (dailyFailure?.reason ?? null),
         items: saved()
@@ -171,15 +174,25 @@ export function createBackupService(deps: BackupServiceDeps): BackupService {
         const at = clock()
         const record = (result: 'ok' | 'rechazado', detail: Record<string, unknown>) =>
           appendAudit(db, { operationId: ctx.operationId, actorUserId: actor.id, actorName: actor.name, action: 'backup.usb-copied', result, detail }, clock())
+        /** Con el disco de la PC lleno no hay dónde anotar: el resultado de la copia no se pierde por eso. */
+        const note = (write: () => void): boolean => {
+          try {
+            inTransaction(db, write)
+            return true
+          } catch {
+            logger.error('backup.audit-failed', { operationId: ctx.operationId, actorId: actor.id, context: { kind: 'usb' } })
+            return false
+          }
+        }
         const failed = (reason: BackupFailure): CopyResult => {
           logger.warn('backup.usb.failed', { operationId: ctx.operationId, actorId: actor.id, context: { reason } })
-          inTransaction(db, () => record('rechazado', { reason, backupAt: at }))
+          note(() => record('rechazado', { reason, backupAt: at }))
           return { status: 'failed', reason }
         }
         if (disk.isNetwork(folder)) return failed('network')
 
         let name: string
-        let counts: 'yes' | 'same-disk' | 'unknown-disk'
+        let counts: Counts
         try {
           if (!existsSync(folder)) return failed('disconnected')
           assertSpace(folder)
@@ -189,12 +202,12 @@ export function createBackupService(deps: BackupServiceDeps): BackupService {
         } catch (error) {
           return failed(failureReason(error, existsSync(folder)))
         }
-        inTransaction(db, () => {
+        const noted = note(() => {
           if (counts === 'yes') db.prepare('INSERT INTO app_meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(USB_COPY_KEY, JSON.stringify({ at, by: actor.name }))
           record('ok', { backupAt: at, counts })
         })
         logger.info('backup.usb.created', { operationId: ctx.operationId, actorId: actor.id, context: { counts, schemaVersion: schemaVersionOf(db) } })
-        return { status: 'ok', name, folder, counts }
+        return { status: 'ok', name, folder, counts: counts === 'yes' && !noted ? 'not-noted' : counts }
       })
   }
 }

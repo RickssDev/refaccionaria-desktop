@@ -1,16 +1,17 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Api } from '@shared/ipc/channels'
-import type { BackupOverview, OpenBackupInput } from '@shared/schemas/backups'
-import { call, failureText } from '../app/ipc'
+import type { OpenBackupInput } from '@shared/schemas/backups'
 import { Button } from '../components/button'
-import { AlertRegion, StatusRegion } from '../components/notice'
+import { ArrivalAlert, ArrivalStatus } from '../components/notice'
 import { useShortcuts } from '../components/use-shortcuts'
-import { agoText, BUSY_TEXT, copiedText, copyFailedText, dailyFailedText, dayText, EXPIRED_TEXT, KIND_NAME, rejectedText, sizeText, timeText, titleDay, weekdayText } from './backup-text'
-import { RestoreScreen, type OpenedBackup } from './restore-screen'
+import { agoText, dailyFailedText, dayText, EXPIRED_TEXT, isAhead, KIND_NAME, sizeText, timeText, titleDay, weekdayText } from './backup-text'
+import { RestoreScreen } from './restore-screen'
+import type { BackupWork } from './use-backup-work'
 
-type Working = 'copy' | 'list' | 'file'
+const REFRESH_MS = 60_000
 const FILE_BUTTON = 'respaldo-desde-archivo'
 const rowId = (file: string) => `respaldo-${file}`
+const originOf = (input: OpenBackupInput) => (input.from === 'list' ? rowId(input.file) : FILE_BUTTON)
 
 /**
  * Respaldos (005, candidato c2): cuándo fue la última copia en USB, hacer otra, y los respaldos de
@@ -18,76 +19,39 @@ const rowId = (file: string) => `respaldo-${file}`
  */
 export function BackupsScreen({
   api,
+  work,
   onRestoring,
   onRestored
 }: {
   api: Api
+  work: BackupWork
   /** El marco no responde mientras se restaura (CA8). */
   onRestoring: (restoring: boolean) => void
   onRestored: (at: number) => void
 }) {
-  const [overview, setOverview] = useState<BackupOverview | null>(null)
-  const [now, setNow] = useState(() => Date.now())
+  const { overview, now, working, result, alert, opened, load, copy, open, enter } = work
   const [selected, setSelected] = useState<string>()
-  const [working, setWorking] = useState<Working | null>(null)
-  const [result, setResult] = useState<{ tone: 'success' | 'warning'; text: string } | null>(null)
-  const [alert, setAlert] = useState('')
-  const [opened, setOpened] = useState<{ backup: OpenedBackup; from: string } | null>(null)
   /** A dónde va el foco con el siguiente dibujo de esta pantalla. */
   const focus = useRef<string | null>('respaldos-titulo')
 
-  const load = useCallback(async () => {
-    const loaded = await call(api.getBackups())
-    if (!loaded?.ok) return setAlert(failureText(loaded))
-    setNow(Date.now())
-    setOverview(loaded.data)
-  }, [api])
+  useEffect(enter, [enter])
+  // Al entrar y cada minuto: el diario, la hora y la copia vencida cambian con la pantalla abierta.
   useEffect(() => {
-    void Promise.resolve().then(load)
-  }, [load])
+    if (opened || working) return
+    void Promise.resolve().then(() => load())
+    const timer = window.setInterval(() => void load(true), REFRESH_MS)
+    return () => window.clearInterval(timer)
+  }, [load, opened, working])
   useLayoutEffect(() => {
     if (opened || focus.current === null) return
     document.getElementById(focus.current)?.focus()
     focus.current = null
   }, [opened])
 
-  const start = (what: Working) => {
-    setWorking(what)
-    setResult(null)
-    setAlert('')
-  }
-
-  async function copy() {
-    if (working) return
-    start('copy')
-    const copied = await call(api.copyToUsb())
-    await load()
-    setWorking(null)
-    if (!copied?.ok) return setAlert(failureText(copied))
-    const { data } = copied
-    if (data.status === 'busy') return setAlert(BUSY_TEXT)
-    if (data.status === 'failed') return setAlert(copyFailedText(data.reason))
-    if (data.status === 'ok') setResult({ tone: data.counts === 'yes' ? 'success' : 'warning', text: copiedText(data) })
-  }
-
-  async function open(input: OpenBackupInput) {
-    if (working) return
-    start(input.from)
-    const answer = await call(api.openBackup(input))
-    setWorking(null)
-    if (!answer?.ok) return setAlert(failureText(answer))
-    const { data } = answer
-    if (data.status === 'busy') return setAlert(BUSY_TEXT)
-    if (data.status === 'rejected') return setAlert(rejectedText(data.reason))
-    if (data.status === 'ready') setOpened({ backup: data, from: input.from === 'list' ? rowId(input.file) : FILE_BUTTON })
-  }
   const openFile = () => void open({ from: 'file' })
-
-  /** Vuelve al mismo renglón o botón desde el que se abrió. */
-  function close(problem = '') {
-    focus.current = opened?.from ?? null
-    setAlert(problem)
-    setOpened(null)
+  /** Mientras se comprueba uno, el elegido no cambia: su botón es el que dice que está en curso. */
+  const choose = (file: string) => {
+    if (working !== 'list') setSelected(file)
   }
 
   useShortcuts(
@@ -100,22 +64,21 @@ export function BackupsScreen({
   )
 
   if (opened) {
-    const { backup } = opened
+    const { backup, input } = opened
+    /** Vuelve al mismo renglón o botón desde el que se abrió. */
+    const back = (close: () => void) => {
+      focus.current = originOf(input)
+      close()
+    }
     return (
       <RestoreScreen
         backup={backup}
         onRestore={(password) => api.restoreBackup({ token: backup.token, password })}
         onRestoring={onRestoring}
         onRestored={() => onRestored(backup.at)}
-        onFailed={(problem) => {
-          close(problem)
-          void load()
-        }}
-        onExpired={() => close(EXPIRED_TEXT)}
-        onCancel={() => {
-          void call(api.discardBackup({ token: backup.token }))
-          close()
-        }}
+        onFailed={(problem) => back(() => work.giveUp(problem))}
+        onExpired={() => back(() => work.giveUp(EXPIRED_TEXT))}
+        onCancel={() => back(work.discard)}
       />
     )
   }
@@ -131,14 +94,14 @@ export function BackupsScreen({
       <p role="status" className="sr-only">
         {working === 'copy' ? 'Copiando…' : working ? 'Comprobando el respaldo…' : ''}
       </p>
-      <StatusRegion tone={result?.tone ?? 'success'}>{result?.text}</StatusRegion>
-      <AlertRegion>{alert || undefined}</AlertRegion>
+      <ArrivalStatus tone={result?.tone}>{result?.text}</ArrivalStatus>
+      <ArrivalAlert>{alert || undefined}</ArrivalAlert>
       {overview && (
         <>
           <div className="usb">
             <div className="usb__last">
               <h2>Última copia en USB</h2>
-              <p className="usb__when">{agoText(usb?.at ?? null, now)}</p>
+              <p className="usb__when">{usb && isAhead(usb.at, now) ? 'Fecha por revisar' : agoText(usb?.at ?? null, now)}</p>
               {usb && (
                 <p>
                   El {weekdayText(usb.at)} {titleDay(usb.at, now)}, por {usb.by}
@@ -158,7 +121,7 @@ export function BackupsScreen({
               )}
             </div>
             <div className="usb__do">
-              <Button shortcut="Ctrl+U" busy={working === 'copy'} disabled={working !== null && working !== 'copy'} onClick={() => void copy()}>
+              <Button shortcut="Ctrl+U" busy={working === 'copy'} paused={working !== null && working !== 'copy'} onClick={() => void copy()}>
                 {working === 'copy' ? 'Copiando…' : 'Copiar a USB'}
               </Button>
               <p>
@@ -174,7 +137,7 @@ export function BackupsScreen({
           {overview.items.length === 0 ? (
             <p className="b-empty">Aún no hay respaldos</p>
           ) : (
-            <fieldset className="choices-group" disabled={working !== null}>
+            <fieldset className="choices-group">
               <legend className="sr-only">Elige un respaldo</legend>
               <div className="b-cols" aria-hidden="true">
                 <span>Fecha</span>
@@ -196,8 +159,8 @@ export function BackupsScreen({
                           checked={checked}
                           aria-labelledby={`${id}-fecha`}
                           aria-describedby={`${id}-datos`}
-                          onChange={() => setSelected(item.file)}
-                          onFocus={() => setSelected(item.file)}
+                          onChange={() => choose(item.file)}
+                          onFocus={() => choose(item.file)}
                         />
                         <div className="b__data">
                           <span className="b__day" id={`${id}-fecha`}>
@@ -210,7 +173,7 @@ export function BackupsScreen({
                       </div>
                       {checked && (
                         <div className="b__body">
-                          <Button variant="row" shortcut="Alt+R" busy={working === 'list'} onClick={() => void open({ from: 'list', file: item.file })}>
+                          <Button variant="row" shortcut="Alt+R" busy={working === 'list'} paused={working !== null && working !== 'list'} onClick={() => void open({ from: 'list', file: item.file })}>
                             {working === 'list' ? 'Comprobando el respaldo…' : 'Restaurar este respaldo'}
                           </Button>
                         </div>
@@ -229,7 +192,7 @@ export function BackupsScreen({
                 </>
               )}
             </span>
-            <Button id={FILE_BUTTON} variant="quiet" shortcut="Alt+A" busy={working === 'file'} disabled={working !== null && working !== 'file'} onClick={openFile}>
+            <Button id={FILE_BUTTON} variant="quiet" shortcut="Alt+A" busy={working === 'file'} paused={working !== null && working !== 'file'} onClick={openFile}>
               {working === 'file' ? 'Comprobando el respaldo…' : 'Restaurar desde un archivo'}
             </Button>
           </div>

@@ -53,6 +53,16 @@ describe('respaldo diario (005 CA1, CA2)', () => {
     expect(pc.logs.some((l) => l.message === 'backup.rotated')).toBe(true)
   })
 
+  it('con el reloj atrasado conserva el de hoy y no lo repite cada minuto', async () => {
+    for (let i = 1; i <= 30; i++) writeFileSync(join(pc.backupsDir, backupFileName(4, new Date(pc.time.now - i * DAY), 'daily')), 'x')
+    pc.time.now = new Date(2020, 0, 1, 8).getTime()
+    const s = service()
+    expect(await s.runDaily()).toBe('done')
+    expect(await s.runDaily()).toBe('not-needed')
+    expect(s.overview().today).toEqual({ at: pc.time.now })
+    expect(listBackups(pc.backupsDir)).toHaveLength(30)
+  })
+
   it('si falla lo dice con su motivo, no borra nada y no reintenta hasta otro día u otra apertura', async () => {
     for (let i = 1; i <= 31; i++) writeFileSync(join(pc.backupsDir, backupFileName(4, new Date(pc.time.now - i * DAY), 'daily')), 'x')
     const copy = vi.fn(async () => {
@@ -174,6 +184,24 @@ describe('la copia a USB falla (005 CA5)', () => {
   })
 })
 
+describe('el disco de la PC se llena al anotar el resultado (005 CA4, CA5)', () => {
+  const noWrites = () => pc.db.exec("CREATE TEMP TRIGGER lleno BEFORE INSERT ON main.audit_events BEGIN SELECT RAISE(ABORT, 'lleno'); END")
+
+  it('la copia sí se hizo: lo dice, y que no quedó anotada', async () => {
+    noWrites()
+    const s = service()
+    expect(await s.copyToUsb(pick(), { operationId: 'op' })).toMatchObject({ status: 'ok', counts: 'not-noted' })
+    expect(readdirSync(pc.usb)).toHaveLength(1)
+    expect(s.overview().usb).toBeNull()
+    expect(pc.logs.some((l) => l.level === 'error' && l.message === 'backup.audit-failed')).toBe(true)
+  })
+
+  it('una copia fallida conserva su motivo', async () => {
+    noWrites()
+    expect(await service({ copy: async () => { throw full } }).copyToUsb(pick(), {})).toEqual({ status: 'failed', reason: 'no-space' })
+  })
+})
+
 describe('un turno a la vez', () => {
   it('quien llega durante una copia recibe «busy»; el diario espera y se hace después', async () => {
     const turn = createTurn()
@@ -219,6 +247,9 @@ describe('estado (005 CA3, CA6)', () => {
     expect(due(pc.time.now - 7 * DAY)).toBe(false)
     expect(due(pc.time.now - 7 * DAY - 1)).toBe(true)
     expect(due(pc.time.now)).toBe(false)
+    // Hecha con el reloj adelantado: no puede apagar el recordatorio; un ajuste pequeño sí se tolera.
+    expect(due(pc.time.now + 60 * 60_000)).toBe(false)
+    expect(due(pc.time.now + DAY + 1)).toBe(true)
     pc.db.prepare("DELETE FROM app_meta WHERE key = 'usb_copy_last'").run()
     const since = (at: number) => {
       pc.db.prepare('UPDATE users SET created_at = ?').run(at)

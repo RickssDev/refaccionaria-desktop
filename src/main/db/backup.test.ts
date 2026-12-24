@@ -141,6 +141,14 @@ describe('rotación y limpieza (005 CA1)', () => {
     expect(rotateDaily(dir)).toEqual([])
   })
 
+  it('con el reloj atrasado no borra el que se acaba de hacer (005 CA1)', () => {
+    const daily = Array.from({ length: 30 }, (_, i) => backupFileName(4, new Date(2026, 10, 1 + i), 'daily'))
+    const made = backupFileName(4, new Date(2020, 0, 1), 'daily')
+    for (const f of [...daily, made]) writeFileSync(join(dir, f), 'x')
+    expect(rotateDaily(dir, made)).toEqual([daily[0]])
+    expect(readdirSync(dir).sort()).toEqual([made, ...daily.slice(1)].sort())
+  })
+
   it('borra solo las copias provisionales de la app', () => {
     const partial = backupFileName(4, AT, 'daily') + '.parcial'
     for (const f of [partial, partial + '-journal', 'mio.parcial', backupFileName(4, AT)]) writeFileSync(join(dir, f), 'x')

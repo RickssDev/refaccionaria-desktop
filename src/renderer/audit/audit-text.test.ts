@@ -150,8 +150,25 @@ describe('textos de la bitácora · respaldos (005 CA14)', () => {
     const rejected = (detail: object) => of('backup.restored', detail, 'rechazado')
     expect(rejected({ reason: 'wrong-password', backupAt })).toEqual(['Restauración rechazada', 'contraseña incorrecta · respaldo del 20 de diciembre de 2026, 9:03'])
     expect(rejected({ reason: 'not-backup' })).toEqual(['Restauración rechazada', 'no es un respaldo del programa · respaldo de fecha desconocida'])
-    for (const reason of ['locked', 'too-big', 'damaged', 'altered', 'newer', 'no-admin', 'no-space', 'unreadable', 'read-only', 'disconnected', 'network', 'unknown'])
-      expect(rejected({ reason })[1], reason).toMatch(/^[a-záéíóúñ0-9 ]+ · respaldo de fecha desconocida$/i)
+  })
+
+  it.each([
+    ['no-space', 'no hay espacio'],
+    ['read-only', 'no se puede escribir ahí'],
+    ['disconnected', 'se desconectó el disco o la USB'],
+    ['network', 'está en la red'],
+    ['unknown', 'falla desconocida'],
+    ['too-big', 'pesa más de 2 GB'],
+    ['not-backup', 'no es un respaldo del programa'],
+    ['damaged', 'está dañado o incompleto'],
+    ['altered', 'fue modificado fuera del programa'],
+    ['newer', 'es de una versión más nueva'],
+    ['no-admin', 'no tiene un administrador activo'],
+    ['unreadable', 'no se pudo leer'],
+    ['wrong-password', 'contraseña incorrecta'],
+    ['locked', 'en espera tras 5 intentos']
+  ])('motivo «%s»: %s', (reason, expected) => {
+    expect(of('backup.restored', { reason }, 'rechazado')).toEqual(['Restauración rechazada', `${expected} · respaldo de fecha desconocida`])
   })
 
   it('un intento de restaurar con perfiles ya creados se entiende', () => {

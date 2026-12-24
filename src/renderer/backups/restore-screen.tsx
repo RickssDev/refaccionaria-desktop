@@ -101,6 +101,7 @@ export function RestoreScreen({
           setPassword('')
           setNow(Date.now())
           setUntil(Date.now() + data.waitSeconds * 1000)
+          passwordRef.current?.focus()
           return setError('Demasiados intentos. Escríbela otra vez cuando termine la espera.')
         case 'wrong-password':
           setPassword('')
@@ -151,7 +152,7 @@ export function RestoreScreen({
             </tbody>
           </table>
           {!newEquipment && (
-            <div className="warn">
+            <div className="warn" id="restaurar-se-pierde">
               <p>
                 <strong>
                   Se perderá todo lo hecho después del {day} a las <span className="mono">{timeText(at)}</span>:
@@ -172,7 +173,7 @@ export function RestoreScreen({
             </>
           )}
           {newEquipment && <Field label="Nombre" type="text" value={name} onChange={setName} inputRef={nameRef} readOnly={busy} />}
-          <Field label={newEquipment ? 'Contraseña' : 'Tu contraseña de ahora'} value={password} onChange={setPassword} error={error} inputRef={passwordRef} readOnly={busy || waiting} />
+          <Field label={newEquipment ? 'Contraseña' : 'Tu contraseña de ahora'} value={password} onChange={setPassword} error={error} inputRef={passwordRef} readOnly={busy || waiting} describedBy={newEquipment ? undefined : 'restaurar-se-pierde'} />
           {waiting && (
             <p>
               <strong className="wait">

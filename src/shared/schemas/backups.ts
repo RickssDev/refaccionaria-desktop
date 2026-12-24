@@ -8,9 +8,11 @@ export const BackupKind = z.enum(['daily', 'update', 'before-restore', 'support'
 export type BackupKind = z.infer<typeof BackupKind>
 export const AnyBackupKind = z.enum([...BackupKind.options, 'usb', 'other'])
 export type AnyBackupKind = z.infer<typeof AnyBackupKind>
-export const RejectReason = z.enum(['too-big', 'not-backup', 'damaged', 'altered', 'newer', 'no-admin', 'no-space', 'unreadable'])
+export const RejectReason = z.enum(['too-big', 'not-backup', 'damaged', 'altered', 'newer', 'no-admin', 'no-space', 'unreadable', 'network'])
 export type RejectReason = z.infer<typeof RejectReason>
 
+/** Una fecha más adelantada que esto no es un ajuste de hora: el reloj estaba mal. */
+export const CLOCK_TOLERANCE_MS = 24 * 60 * 60 * 1000
 export const BackupOverview = z.object({
   usb: z.object({ at: z.number(), by: z.string() }).nullable(),
   due: z.boolean(),
@@ -25,7 +27,7 @@ const cancelled = z.object({ status: z.literal('cancelled') })
 const notAllowed = z.object({ status: z.literal('not-allowed') })
 
 export const CopyResult = z.discriminatedUnion('status', [
-  z.object({ status: z.literal('ok'), name: z.string(), folder: z.string(), counts: z.enum(['yes', 'same-disk', 'unknown-disk']) }),
+  z.object({ status: z.literal('ok'), name: z.string(), folder: z.string(), counts: z.enum(['yes', 'not-noted', 'same-disk', 'unknown-disk']) }),
   cancelled,
   busy,
   z.object({ status: z.literal('failed'), reason: BackupFailure })

@@ -8,6 +8,8 @@ export interface SessionStore {
   passwordChanged(): void
   /** Cambia cada vez que empieza o termina una sesión: distingue dos sesiones del mismo perfil (005). */
   generation(): number
+  /** Avisa cada vez que empieza o termina una sesión: lo abierto en la anterior ya no vale (005). */
+  onChange(listener: () => void): void
 }
 
 /**
@@ -17,19 +19,25 @@ export interface SessionStore {
 export function createSessionStore(): SessionStore {
   let current: Session | null = null
   let generation = 0
+  const listeners: (() => void)[] = []
+  const changed = () => {
+    generation++
+    for (const listener of listeners) listener()
+  }
   return {
     get: () => (current ? { ...current } : null),
     start: (session) => {
       current = { ...session }
-      generation++
+      changed()
     },
     end: () => {
       current = null
-      generation++
+      changed()
     },
     passwordChanged: () => {
       if (current) current = { ...current, mustChangePassword: false }
     },
-    generation: () => generation
+    generation: () => generation,
+    onChange: (listener) => void listeners.push(listener)
   }
 }
