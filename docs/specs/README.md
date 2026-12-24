@@ -10,3 +10,4 @@ Estado actualizado con `python .ai/bin/aidd.py status`.
 | 003 | [Catálogo y compatibilidades](003-catalogo-compatibilidades/spec.md) | released (v0.3.0; correcciones en v0.4.1) | 2026-12-23 |
 | 004 | [Existencias](004-existencias/spec.md) | released (v0.4.0) | 2026-12-23 |
 | 005 | [Respaldo y restauración](005-respaldo-restauracion/spec.md) | implemented | 2026-12-23 |
+| 006 | [Colores de la marca](006-colores-marca/spec.md) | approved | 2026-12-24 |
