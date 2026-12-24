@@ -257,5 +257,8 @@ describe('estado (005 CA3, CA6)', () => {
     }
     expect(since(pc.time.now - 7 * DAY)).toBe(false)
     expect(since(pc.time.now - 7 * DAY - 1)).toBe(true)
+    // Administrador creado con el reloj adelantado.
+    expect(since(pc.time.now + 60 * 60_000)).toBe(false)
+    expect(since(pc.time.now + DAY + 1)).toBe(true)
   })
 })

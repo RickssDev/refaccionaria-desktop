@@ -3,6 +3,7 @@ import { copyFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { AuditEvent } from '@shared/schemas/audit'
+import { Id } from '@shared/schemas/users'
 import type { RejectReason } from '@shared/schemas/backups'
 import { toAuditEvent, type AuditRow } from '../audit/audit-log'
 import { localTime, parseBackupName, type CopyKind } from '../db/backup'
@@ -71,18 +72,25 @@ const TOKENS = /'(?:[^']|'')*'|"(?:[^"]|"")*"|`[^`]*`|\[[^\]]*\]|--[^\n]*|\/\*[\
 function sameSql(sql: string): string {
   let out = ''
   let gap = false
+  /** Junto a un signo, el espacio no cuenta. */
+  let afterMark = true
   for (const [token] of sql.matchAll(TOKENS)) {
     if (/^(?:[ \t\n\f\r]|--|\/\*)/.test(token)) {
       gap = true
       continue
     }
     const mark = /^[(),;]$/.test(token)
-    if (gap && !mark && out !== '' && !/[(),;]$/.test(out)) out += ' '
+    if (gap && !mark && !afterMark) out += ' '
     gap = false
+    afterMark = mark
     out += token
   }
   return out
 }
+/** Muy por encima de lo que escriben las migraciones; más que eso solo haría lenta la comparación (TM6). */
+const MAX_SQL = 10_000
+/** SQLite deja de leer en un byte NUL, así que lo que sigue engañaría a quien lo compare completo. */
+const isReadable = ({ sql }: SchemaRow) => sql === null || (sql.length <= MAX_SQL && !sql.includes('\0'))
 const normalize = (row: SchemaRow) => [row.type, row.name, row.tbl_name, sameSql(row.sql ?? '')].join('\n')
 
 /** Estructura que dejan las migraciones hasta `version` en una base nueva. */
@@ -129,7 +137,7 @@ function hasForgedEvent(prepared: DatabaseSync, current: DatabaseSync): boolean 
   const find = current.prepare('SELECT * FROM audit_events WHERE id = ?')
   for (const event of prepared.prepare('SELECT * FROM audit_events').iterate()) {
     const shown = toAuditEvent(event as unknown as AuditRow)
-    if (!AuditEvent.safeParse(shown).success || Math.abs(shown.occurredAt) > MAX_DATE || (shown.detail === null && event.detail !== null)) return true
+    if (!Id.safeParse(shown.id).success || !AuditEvent.safeParse(shown).success || Math.abs(shown.occurredAt) > MAX_DATE || (shown.detail === null && event.detail !== null)) return true
     const mine = find.get(event.id as string)
     if (mine && JSON.stringify(mine) !== JSON.stringify(event)) return true
   }
@@ -153,10 +161,10 @@ export async function prepareBackup(options: PrepareOptions): Promise<PrepareRes
   const named = fromName(basename(source))
   let backupAt = named?.at
   let db: DatabaseSync | undefined
-  cleanPrepared(dataDir)
 
   const inspect = async (): Promise<PreparedBackup> => {
     try {
+      cleanPrepared(dataDir)
       const info = statSync(source)
       if (!info.isFile()) throw new Rejected('unreadable')
       if (info.size > MAX_BYTES) throw new Rejected('too-big')
@@ -172,10 +180,11 @@ export async function prepareBackup(options: PrepareOptions): Promise<PrepareRes
     db = new DatabaseSync(target, { allowExtension: false, enableForeignKeyConstraints: true })
     db.exec('PRAGMA trusted_schema = OFF')
     const schema = schemaOf(db)
+    if (!schema.some((r) => r.name === 'schema_migrations')) throw new Rejected('not-backup')
+    if (!schema.every(isReadable)) throw new Rejected('altered')
     const latest = migrations.at(-1)!.version
     const program = new Set(expectedSchema(migrations, latest))
     const isProgramTable = (name: string) => schema.some((r) => r.type === 'table' && r.name === name && program.has(normalize(r)))
-    if (!schema.some((r) => r.name === 'schema_migrations')) throw new Rejected('not-backup')
     if (!isProgramTable('schema_migrations')) throw new Rejected('altered')
     if (isProgramTable('app_meta')) backupAt = markOf(db).at ?? backupAt
 
@@ -214,7 +223,11 @@ export async function prepareBackup(options: PrepareOptions): Promise<PrepareRes
     return { status: 'ready', ...prepared }
   } catch (error) {
     close()
-    cleanPrepared(dataDir)
+    try {
+      cleanPrepared(dataDir)
+    } catch {
+      // Windows lo tiene ocupado: se borra al abrir otro, al salir o al abrir el programa.
+    }
     const { errcode } = error as { errcode?: number }
     const reason = error instanceof Rejected ? error.reason : errcode === 26 ? 'not-backup' : errcode === 13 ? 'no-space' : 'damaged'
     return { status: 'rejected', reason, ...(backupAt === undefined ? {} : { backupAt }) }

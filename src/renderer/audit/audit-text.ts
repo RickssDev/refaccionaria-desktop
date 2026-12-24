@@ -181,11 +181,23 @@ export function eventLabel(event: AuditEvent): string {
   if (event.result === 'rechazado') return rejected ?? done
   const reason = event.action === 'stock.adjusted' ? String(event.detail?.reason) : ''
   if (reason === 'conteo') return 'Conteo de existencia'
-  if (reason) return `${done}: ${REASON[reason] ?? reason}`
+  if (reason) return `${done}: ${Object.hasOwn(REASON, reason) ? REASON[reason] : reason}`
   return event.action === 'product.price-changed' && !event.detail?.price ? 'Costo cambiado' : done
 }
 
+/**
+ * Datos del evento, o `null`. Un detalle con otra forma (de un respaldo editado por fuera) se
+ * muestra sin datos: la bitácora no se puede corregir, y uno solo la dejaría en blanco para siempre.
+ */
 export function eventExtra(event: AuditEvent): string | null {
+  try {
+    return extraOf(event)
+  } catch {
+    return null
+  }
+}
+
+function extraOf(event: AuditEvent): string | null {
   const { action, detail } = event
   if (!detail || !isCatalog(action)) return accountExtra(event)
   if (event.result === 'rechazado') {

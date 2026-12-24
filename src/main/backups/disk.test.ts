@@ -70,6 +70,12 @@ describe('¿la carpeta está en otro disco? (005 CA4, TM11)', () => {
 })
 
 describe('carpetas de red (P12)', () => {
+  it('de una ruta de red no se pide la ruta real: preguntarla ya sería usar la red', () => {
+    const realpath = vi.fn((p: string) => p)
+    expect(disk({ realpath }).isNetwork('\\\\servidor\\x')).toBe(true)
+    expect(realpath).not.toHaveBeenCalled()
+  })
+
   it('las reconoce por su ruta y por la ruta real de su letra, sin consultar el disco', () => {
     const run = vi.fn(async () => {
       throw new Error('bloqueado')

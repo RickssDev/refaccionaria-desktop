@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import type { Api } from '@shared/ipc/channels'
 import type { OpenBackupInput } from '@shared/schemas/backups'
 import { Button } from '../components/button'
@@ -29,8 +29,7 @@ export function BackupsScreen({
   onRestoring: (restoring: boolean) => void
   onRestored: (at: number) => void
 }) {
-  const { overview, now, working, result, alert, opened, load, copy, open, enter } = work
-  const [selected, setSelected] = useState<string>()
+  const { overview, now, working, result, alert, opened, load, copy, open, enter, selected, choose } = work
   /** A dónde va el foco con el siguiente dibujo de esta pantalla. */
   const focus = useRef<string | null>('respaldos-titulo')
 
@@ -49,10 +48,6 @@ export function BackupsScreen({
   }, [opened])
 
   const openFile = () => void open({ from: 'file' })
-  /** Mientras se comprueba uno, el elegido no cambia: su botón es el que dice que está en curso. */
-  const choose = (file: string) => {
-    if (working !== 'list') setSelected(file)
-  }
 
   useShortcuts(
     {

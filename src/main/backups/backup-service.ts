@@ -152,11 +152,12 @@ export function createBackupService(deps: BackupServiceDeps): BackupService {
       const now = clock()
       const usb = readUsbCopy(db)
       const oldestAdmin = (db.prepare("SELECT MIN(created_at) AS at FROM users WHERE role = 'admin'").get() as { at: number | null }).at
+      const since = usb?.at ?? oldestAdmin ?? now
       const today = todays(now)
       return {
         usb,
-        // Una copia de una fecha que no ha llegado se hizo con el reloj mal: no puede callar el aviso.
-        due: now - (usb?.at ?? oldestAdmin ?? now) > COPY_DUE_MS || (usb !== null && usb.at - now > CLOCK_TOLERANCE_MS),
+        // Una fecha que no ha llegado se anotó con el reloj mal: no puede callar el aviso.
+        due: now - since > COPY_DUE_MS || since - now > CLOCK_TOLERANCE_MS,
         today: today ? { at: today.at } : null,
         dailyFailure: today ? null : (dailyFailure?.reason ?? null),
         items: saved()

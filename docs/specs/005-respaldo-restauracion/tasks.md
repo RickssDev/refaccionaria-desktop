@@ -165,6 +165,26 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
   - nota: 79/79 e2e dos veces seguidas sobre el código final, incluidos los empaquetados; 759 pruebas, lint y tipos; instaladores y datos reales idénticos. En una corrida anterior falló una vez `stock.e2e.ts:184` (la lista desapareció tras buscar) mientras corrían otras pruebas en la misma PC; no se repitió en 24 intentos, 12 de ellos con carga, ni en estas dos corridas. Causa sin determinar
   - nota: añadida por /review
 
+## Correcciones de la review (ronda 2)
+- [x] T080 Test: SQL con un byte NUL o de tamaño absurdo, evento con id de otro formato, copia preparada ocupada, recordatorio con el administrador creado en el futuro, y la red sin pedir la ruta real — `src/main/backups/backup-file.test.ts`, `src/main/backups/backup-service.test.ts`, `src/main/backups/disk.test.ts` — hecho cuando: falla por cada caso; el de la red, al romperlo — cubre: CA6, CA12, TM4, TM6, TM8 — depende: T067, T068, T070
+  - nota: el caso de la red pasaba desde el principio: comprobado rompiéndolo
+  - nota: añadida por /review: R30, R31, R32, R33, R34, R36
+- [x] T081 Rechazar esos archivos y avisar aunque el reloj estuviera adelantado — `src/main/backups/backup-file.ts`, `src/main/backups/backup-service.ts` — hecho cuando: T080 pasa — cubre: CA6, CA12, TM4, TM6, TM8 — depende: T080
+  - nota: comprobado rompiendo cada control: byte NUL, tope de tamaño (10 000 caracteres; el SQL más largo del programa mide 1 078), id, copia ocupada y reloj del administrador
+  - nota: añadida por /review: R30, R31, R33, R34, R36
+- [x] T082 Test: un detalle con otra forma no impide dibujar la Bitácora — `src/renderer/audit/audit-text.test.ts` — hecho cuando: falla porque lanza un error — cubre: CA14, TM8 — depende: T067
+  - nota: añadida por /review: R31
+- [x] T083 Mostrar sin detalle un evento inesperado — `src/renderer/audit/audit-text.ts` — hecho cuando: T082 pasa — cubre: CA14, TM8 — depende: T082
+  - nota: añadida por /review: R31
+- [x] T084 E2E: quinto fallo enviado desde el botón, lista que se actualiza al minuto, advertencia asociada a la contraseña y respaldo elegido al volver mientras se comprueba — `e2e/backups.e2e.ts` — hecho cuando: falla por R35, y al romper R17, R20 y R21 — cubre: CA3, CA7 — depende: T076, T077
+  - nota: comprobado rompiendo R17, R20, R21 y R35, uno a uno
+  - nota: añadida por /review: R32, R35
+- [x] T085 Conservar el respaldo elegido mientras se comprueba — `src/renderer/backups/use-backup-work.ts`, `src/renderer/backups/backups-screen.tsx` — hecho cuando: T084 pasa — cubre: CA7 — depende: T084
+  - nota: añadida por /review: R35
+- [x] T086 Repetir la suite completa y los e2e dos veces sobre un build actual, sin generar instaladores — `e2e/packaged.e2e.ts` — hecho cuando: todo en verde y `%APPDATA%/Refaccionaria` e instaladores idénticos — cubre: CA8, CA11 — depende: T081, T083, T085
+  - nota: 79/79 e2e dos veces, incluidos los empaquetados; 772 pruebas, lint y tipos; instaladores y datos reales idénticos
+  - nota: añadida por /review
+
 ## Integración y documentación
 - [x] T060 Actualizar `docs/security.md` (respaldos como superficie validada; RS1.a en pantalla y pendiente su texto en el manual, objetivo 5; RS1.b sigue pendiente), `docs/roadmap.md` (la Barra no admite una quinta sección a 1366 px) y los eventos `backup_copy` y `backup_restore` — `docs/security.md`, `docs/roadmap.md`, `.ai/project.yaml` — hecho cuando: los estados cambian por corrección y `python .ai/bin/aidd.py validate` no añade errores — depende: T058
 - [x] T061 Correr la suite completa: tests, lint y tipos; los e2e dos veces y los de la app empaquetada sobre un build actual sin generar ni ejecutar instaladores — `e2e/packaged.e2e.ts` — hecho cuando: todo en verde, ninguno omitido, los instaladores entregados siguen intactos y `%APPDATA%/Refaccionaria` queda idéntica (archivos, tamaño, fecha y hash) — cubre: CA8, CA11 — depende: T058
@@ -173,7 +193,7 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
   - nota: gitleaks, semgrep y osv-scanner no están en esta PC: quedan para el CI
 - [x] T090 Actualizar `docs/architecture.md` según «Impacto en arquitectura» del plan — `docs/architecture.md` — hecho cuando: cada punto de esa sección está reflejado y los canales suman 34 — depende: T058
 - [x] T091 Actualizar `docs/deployment.md` (RD1.b y RD2.a por corrección, rollback de 0.5.0 a 0.4.1, restaurar desde la pantalla) y `docs/observability.md` (eventos, logs y aviso de copia externa en uso) — `docs/deployment.md`, `docs/observability.md` — hecho cuando: los estados cambian por corrección y RD1.c y RD2.b siguen pendientes — depende: T058
-- [x] T092 Marcar spec como `implemented` — `docs/specs/005-respaldo-restauracion/spec.md`, `docs/specs/README.md` — hecho cuando: todas las tareas anteriores están hechas y el validador no marca errores — depende: T060, T061, T062, T090, T091
+- [ ] T092 Marcar spec como `implemented` — `docs/specs/005-respaldo-restauracion/spec.md`, `docs/specs/README.md` — hecho cuando: todas las tareas anteriores están hechas y el validador no marca errores — depende: T060, T061, T062, T090, T091
 
 ## Despliegue (lo ejecuta `/release`)
 - [ ] T095 Desplegar a staging y verificar criterios de aceptación — la PC de prueba con Windows
@@ -191,18 +211,18 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
 |---|---|---|
 | CA1 | T010, T015, T021, T022, T063, T069 | T030, T034, T038, T064, T070 |
 | CA2 | T010, T015, T019, T022 | T030, T034, T050, T054 |
-| CA3 | T010, T015, T019, T022, T075 | T030, T034, T050, T051, T052, T058, T065, T076 |
+| CA3 | T010, T015, T019, T022, T075, T084 | T030, T034, T050, T051, T052, T058, T065, T076 |
 | CA4 | T012, T015, T022, T027, T074, T075 | T032, T034, T038, T051, T052, T076 |
 | CA5 | T012, T013, T015, T019, T022, T069, T075 | T032, T034, T050, T051, T065, T070, T076 |
-| CA6 | T015, T022, T025, T069, T075 | T034, T054, T057, T070 |
-| CA7 | T013, T014, T023, T075 | T033, T035, T038, T053, T057, T058, T077, T078 |
-| CA8 | T014, T016, T020, T021, T023, T061, T063, T073, T075, T079 | T035, T039, T055, T064, T071 |
+| CA6 | T015, T022, T025, T069, T075, T080 | T034, T054, T057, T070, T081 |
+| CA7 | T013, T014, T023, T075, T084 | T033, T035, T038, T053, T057, T058, T077, T078, T085 |
+| CA8 | T014, T016, T020, T021, T023, T061, T063, T073, T075, T079, T086 | T035, T039, T055, T064, T071 |
 | CA9 | T011, T013, T014 | T031, T033, T035 |
 | CA10 | T014, T017, T024, T069 | T035, T037, T056, T057, T071, T077 |
 | CA11 | T016, T017, T025, T026, T061 | T036, T037, T052 |
-| CA12 | T013, T014, T023, T066 | T033, T035, T053, T065, T067, T068 |
+| CA12 | T013, T014, T023, T066, T080 | T033, T035, T053, T065, T067, T068, T081 |
 | CA13 | T022 | T051, T058 |
-| CA14 | T014, T015, T018, T019, T023, T066, T072 | T034, T035, T050, T067 |
+| CA14 | T014, T015, T018, T019, T023, T066, T072, T082 | T034, T035, T050, T067, T083 |
 
 | Amenaza (TM#) | Tarea(s) de control | Tarea(s) de test |
 |---|---|---|

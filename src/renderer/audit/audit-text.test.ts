@@ -171,6 +171,19 @@ describe('textos de la bitácora · respaldos (005 CA14)', () => {
     expect(of('backup.restored', { reason }, 'rechazado')).toEqual(['Restauración rechazada', `${expected} · respaldo de fecha desconocida`])
   })
 
+  it.each<[string, object, string]>([
+    ['product.created', {}, 'Producto agregado'],
+    ['product.updated', {}, 'Producto editado'],
+    ['product.price-changed', { price: {} }, 'Precio cambiado'],
+    ['model.updated', { from: { toString: null }, to: 1 }, 'Moto o cuatrimoto corregida'],
+    ['stock.entry', {}, 'Entrada de mercancía'],
+    ['stock.adjusted', { reason: 'constructor' }, 'Ajuste de existencia: constructor'],
+    ['backup.restored', { backupAt: 1e300 }, 'Respaldo restaurado'],
+    ['backup.restored', { backupAt, kind: 'toString', from: 'pc' }, 'Respaldo restaurado']
+  ])('un detalle con otra forma no impide ver la bitácora: %s %j (TM8)', (action, detail, label) => {
+    expect(of(action, detail)).toEqual([label, null])
+  })
+
   it('un intento de restaurar con perfiles ya creados se entiende', () => {
     expect(of('access.denied', { channel: 'setup:restore', reason: 'profiles-exist' }, 'rechazado')).toEqual(['Acceso denegado', 'restaurar como PC nueva: ya hay perfiles'])
     expect(of('access.denied', { channel: 'users:list', reason: 'role' }, 'rechazado')).toEqual(['Acceso denegado', 'users:list'])

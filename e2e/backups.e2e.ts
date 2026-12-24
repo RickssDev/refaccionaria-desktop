@@ -1,6 +1,6 @@
 /// <reference lib="dom" />
 // Respaldos y restauración sin ratón y con axe (spec 005: CA1–CA8, CA10, CA12–CA14).
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
@@ -182,6 +182,7 @@ test('restaurar desde la lista y desde un archivo: resumen, contraseña, bitáco
   await expect(heading(window)).toHaveText(/^Volver al \d+ de /)
   const password = window.getByLabel('Tu contraseña de ahora')
   await expect(password).toBeFocused()
+  await expect(password).toHaveAccessibleDescription(/^Se perderá todo lo hecho después del .+La bitácora se conserva completa\./)
   await expect(window.getByRole('row', { name: 'Productos 5 5' })).toBeVisible()
   await expect(window.getByRole('row', { name: 'Perfiles 2 1' })).toBeVisible()
   await expect(main(window)).toContainText('Se perderá todo lo hecho después del')
@@ -248,7 +249,9 @@ test('restaurar desde la lista y desde un archivo: resumen, contraseña, bitáco
     await expect(alert(window, 'Contraseña incorrecta')).toBeVisible()
     await expect(window.getByRole('button', { name: /^Restaurar/ })).not.toHaveAttribute('aria-busy')
   }
+  // El quinto, desde el botón: al quedar deshabilitado perdería el foco.
   await window.keyboard.type('mala')
+  await tabTo(window, window.getByRole('button', { name: /^Restaurar/ }))
   await window.keyboard.press('Enter')
   await expect(alert(window, 'Demasiados intentos')).toBeVisible()
   await expect(password).toBeFocused()
@@ -288,6 +291,38 @@ test('una copia en curso no se pierde de vista al cambiar de sección, ni quita 
   await openSection(window, 'Alt+p', 'Respaldos')
   await expect(main(window)).toContainText('Al día')
   await expect(status(window, 'Copia guardada')).toHaveCount(0)
+
+  // Con la pantalla abierta, la lista se actualiza sola cada minuto.
+  await window.clock.install()
+  await openSection(window, 'Alt+t', 'Catálogo')
+  await openSection(window, 'Alt+p', 'Respaldos')
+  await expect(rows(window)).toHaveCount(1)
+  const backups = join(userDataDir, 'backups')
+  const older = join(backups, 'refaccionaria-20260105-090000-esquema-4-diario.sqlite')
+  copyFileSync(join(backups, readdirSync(backups)[0]!), older)
+  await window.clock.fastForward(50_000)
+  await expect(rows(window)).toHaveCount(1)
+  await window.clock.fastForward(15_000)
+  await expect(rows(window)).toHaveCount(2)
+  rmSync(older)
+  await window.clock.fastForward(65_000)
+  await expect(rows(window)).toHaveCount(1)
+  await window.clock.resume()
+
+  // Al volver mientras se comprueba uno de la lista, se ve cuál es.
+  await holdChannel(app, 'backup:open')
+  await tabTo(window, rows(window))
+  await window.keyboard.press('Alt+r')
+  await expect(window.getByRole('button', { name: /Comprobando el respaldo…/ })).toBeVisible()
+  await openSection(window, 'Alt+t', 'Catálogo')
+  await openSection(window, 'Alt+p', 'Respaldos')
+  await expect(rows(window)).toBeChecked()
+  await expect(window.getByRole('button', { name: /Comprobando el respaldo…/ })).toHaveAttribute('aria-busy', 'true')
+  await releaseChannel(app)
+  await expect(heading(window)).toHaveText(/^Volver al/)
+  await window.keyboard.press('Escape')
+  await expect(rows(window)).toBeFocused()
+  await openSection(window, 'Alt+t', 'Catálogo')
 
   // Un respaldo abierto se descarta al cambiar de sección y al cerrar la sesión.
   for (const go of [() => openSection(window, 'Alt+t', 'Catálogo'), () => window.keyboard.press('Control+q')]) {

@@ -17,6 +17,8 @@ export function useBackupWork(api: Api) {
   const [working, setWorking] = useState<Working | null>(null)
   const [result, setResult] = useState<{ tone: 'success' | 'warning'; text: string } | null>(null)
   const [alert, setAlert] = useState('')
+  /** Renglón elegido; sigue elegido al volver si es el que se está comprobando. */
+  const [selected, setSelected] = useState<string>()
   const [opened, setOpened] = useState<{ backup: OpenedBackup; input: OpenBackupInput } | null>(null)
   const running = useRef<Working | null>(null)
   const away = useRef(true)
@@ -78,7 +80,10 @@ export function useBackupWork(api: Api) {
         if (data.status === 'rejected') return setAlert(rejectedText(data.reason))
         if (data.status !== 'ready') return
         current.current = data.token
-        if (away.current) return discard()
+        if (away.current) {
+          setSelected(undefined)
+          return discard()
+        }
         setOpened({ backup: data, input })
       }),
     [api, discard, run]
@@ -98,14 +103,20 @@ export function useBackupWork(api: Api) {
   const leave = useCallback(() => {
     away.current = true
     discard()
+    if (running.current !== 'list') setSelected(undefined)
     if (running.current) return
     setResult(null)
     setAlert('')
   }, [discard])
 
+  /** Mientras se comprueba uno, el elegido no cambia: su botón es el que dice que está en curso. */
+  const choose = useCallback((file: string) => {
+    if (running.current !== 'list') setSelected(file)
+  }, [])
+
   return useMemo(
-    () => ({ overview, now, working, result, alert, opened, load, copy, open, discard, giveUp, enter, leave }),
-    [overview, now, working, result, alert, opened, load, copy, open, discard, giveUp, enter, leave]
+    () => ({ selected, choose, overview, now, working, result, alert, opened, load, copy, open, discard, giveUp, enter, leave }),
+    [selected, choose, overview, now, working, result, alert, opened, load, copy, open, discard, giveUp, enter, leave]
   )
 }
 export type BackupWork = ReturnType<typeof useBackupWork>

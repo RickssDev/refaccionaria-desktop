@@ -142,6 +142,9 @@ describe('archivos que se rechazan (CA5, CA12, TM4, TM6)', () => {
     ['una protección que un comentario de la migración se traga', 'products_insert_check', (sql) => sql.replace(/(--[^\n]*)\n\s*(SELECT[^;]*?)\n\s*(WHERE[^;]*;)/, '$1 $2 $3')],
     ['una protección dentro de un comentario de bloque', 'audit_events_no_delete', (sql) => sql.replace(/(SELECT RAISE[^;]*;)/, 'SELECT 1; /* $1 */')],
     ['una columna que un comentario de la migración se traga', 'users', (sql) => sql.replace(/(--[^\n]*)\n/, '$1 ')],
+    // SQLite deja de leer en el byte NUL: la tabla ya no sería STRICT, y el resto parecería un comentario.
+    ['un byte NUL que corta la definición', 'app_meta', (sql) => sql.replace(/\)\s*STRICT$/, ') --\0\nSTRICT')],
+    ['un relleno enorme, que tardaría en compararse', 'app_meta', (sql) => sql.replace('(', '(' + '/**/ '.repeat(20_000))],
     ['un texto con otros espacios', 'audit_events_no_delete', (sql) => sql.replace(/RAISE\(ABORT, '([^' ]+) /, "RAISE(ABORT, '$1  ")]
   ])('la estructura no es la del programa: %s (TM4)', async (_name, object, change) => {
     await rejects(rewrite(object, change), 'altered')
@@ -160,6 +163,20 @@ describe('archivos que se rechazan (CA5, CA12, TM4, TM6)', () => {
     const insert = "INSERT INTO audit_events (id, occurred_at, actor_name, action, result, detail) VALUES ('019b4000-0000-7000-8000-0000000000ee', ?, 'X', 'user.created', 'ok', ?)"
     const bad = copyOf(4, 'evento.sqlite', (db) => void db.prepare(insert).run(at, detail))
     await rejects(bad, 'altered')
+  })
+
+  it('un evento con un identificador de otro formato cortaría «Cargar más» (TM8)', async () => {
+    await rejects(copyOf(4, 'id.sqlite', (db) => db.exec("INSERT INTO audit_events (id, occurred_at, actor_name, action, result) VALUES ('otro', 1798041600000, 'X', 'user.created', 'ok')")), 'altered')
+  })
+
+  it('con la copia anterior ocupada por Windows se rechaza con su motivo, sin fallar', async () => {
+    const source = copyOf(4)
+    expect(await prepare(source)).toMatchObject({ status: 'ready' })
+    const inUse = new DatabaseSync(join(dataDir, PREPARED_FILE), { readOnly: true })
+    inUse.prepare('SELECT 1 FROM users').get()
+    expect(await prepare(source)).toEqual({ status: 'rejected', reason: 'unreadable' })
+    inUse.close()
+    expect(await prepare(source)).toMatchObject({ status: 'ready' })
   })
 
   it('una tabla con CHECK costoso o schema_migrations como vista se rechazan sin evaluarlos', async () => {
