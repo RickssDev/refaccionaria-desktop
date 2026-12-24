@@ -173,7 +173,7 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
   - nota: gitleaks, semgrep y osv-scanner no están en esta PC: quedan para el CI
 - [x] T090 Actualizar `docs/architecture.md` según «Impacto en arquitectura» del plan — `docs/architecture.md` — hecho cuando: cada punto de esa sección está reflejado y los canales suman 34 — depende: T058
 - [x] T091 Actualizar `docs/deployment.md` (RD1.b y RD2.a por corrección, rollback de 0.5.0 a 0.4.1, restaurar desde la pantalla) y `docs/observability.md` (eventos, logs y aviso de copia externa en uso) — `docs/deployment.md`, `docs/observability.md` — hecho cuando: los estados cambian por corrección y RD1.c y RD2.b siguen pendientes — depende: T058
-- [ ] T092 Marcar spec como `implemented` — `docs/specs/005-respaldo-restauracion/spec.md`, `docs/specs/README.md` — hecho cuando: todas las tareas anteriores están hechas y el validador no marca errores — depende: T060, T061, T062, T090, T091
+- [x] T092 Marcar spec como `implemented` — `docs/specs/005-respaldo-restauracion/spec.md`, `docs/specs/README.md` — hecho cuando: todas las tareas anteriores están hechas y el validador no marca errores — depende: T060, T061, T062, T090, T091
 
 ## Despliegue (lo ejecuta `/release`)
 - [ ] T095 Desplegar a staging y verificar criterios de aceptación — la PC de prueba con Windows
