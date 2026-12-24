@@ -62,7 +62,7 @@ hoy se rechaza o se registra sigue igual (CA6).
 
 ## Diseño
 Rediseño de color de todas las pantallas: `/design-spec 006` genera los candidatos. Sistema actual:
-[docs/design/system.md](../../design/system.md).
+[docs/design/system.md](../../design/system.md). Diseño: [design.md](design.md).
 
 **Qué debe sentir quien lo usa:** que es el programa de su negocio y que sabe usarlo desde el primer día.
 
@@ -127,6 +127,7 @@ Ninguna.
 | 2026-12-24 | supuesto | ¿Antes o después del mostrador? | Antes, para que las pantallas nuevas nazcan con estos colores | /specify |
 | 2026-12-24 | supuesto | ¿Dividirla, si modifica cinco specs? | Una sola: con dos paletas a la vez el programa se vería a medias | /specify |
 | 2026-12-24 | supuesto | ¿La letra de los títulos de la web? | La decide `/design-spec`; códigos y precios conservan una letra que distingue 0/O y 1/l/I | `docs/design/brief.md` |
+| 2026-12-24 | diseño | Ciclo de candidatos | c2 aceptado: 85 en Catálogo, 86 en Entrada y 85 en Respaldos | /design-spec · design.md |
 
 ## Notas para /plan
 - Todos los colores salen ya de un solo archivo; fuera de él solo los llevan el color inicial de la ventana,
