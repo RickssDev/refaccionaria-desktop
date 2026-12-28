@@ -5,7 +5,20 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-28
+
+Los colores de la marca en todo el programa. Incluye los respaldos de la 0.5.0, que no se entregó por separado.
+
+### Changed
+- Todas las pantallas usan los colores del logo, los mismos que la tienda web: barra negra con sus franjas, botón principal rojo y renglón elegido en amarillo. (spec 006)
+- El programa y su instalador tienen ícono nuevo: la «R» sobre las franjas del logo. (spec 006)
+- «Desactivar» y «Eliminar» se distinguen de los demás botones: contorno rojo y una «×». (spec 006)
+- Los errores, avisos y confirmaciones llevan un ícono además del texto; «Agotado» y «Por surtir» van en etiqueta. (spec 006)
+- El control que tiene el teclado se distingue mejor, también en la lista de motos. (spec 006)
+
 ## [0.5.0] - 2026-12-24
+
+No se entregó por separado: va incluida en la 0.6.0.
 
 Respaldos: la información del taller se copia sola cada día, se lleva en USB y se recupera desde el programa.
 

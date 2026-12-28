@@ -204,6 +204,8 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
   - Retirar la USB a la mitad de una copia: mensaje claro, la fecha no cambia, la información sigue igual y el archivo incompleto se rechaza al restaurar.
   - Restaurar esa copia en una instalación sin datos, como PC nueva.
   - Volver a v0.4.1 encima: entra y conserva la información.
+  - nota: decisión del usuario, 2026-12-28: se entrega junto con la 006 en la v0.6.0
+  - nota: 2026-12-28, instalador 0.5.0 con datos de prueba: el usuario copió a una USB real (FAT32) y restauró desde ella; «todo salió bien», y el log lo confirma. Datos reales sin cambios. Faltan los demás puntos, que se prueban con la 0.6.0
 - [ ] T096 Aprobación humana para producción
 - [ ] T097 Desplegar a producción y vigilar métricas del plan (Rollout)
 - [ ] T098 Marcar spec como `released`

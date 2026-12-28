@@ -101,6 +101,7 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
 - [ ] T095 Desplegar a staging y verificar criterios de aceptación — la PC de prueba con Windows
   - CA7: el ícono nuevo se ve en el instalador, la ventana, la barra de tareas y el acceso directo; al abrir no hay destello crema. Si Windows conserva el ícono anterior, se anota en `docs/deployment.md`
   - CA8: los valores siguen iguales a los de `refaccionaria-web`
+  - nota: decisión del usuario, 2026-12-28: la 0.6.0 incluye los respaldos (005) y la 0.5.0 no se entrega aparte. La solicitud de cambios va directa a `main`, sin esperar la de la 0.5.0 como decía el plan
   - RNF: instalar sobre la versión anterior conserva perfiles, piezas y respaldos, y volver a instalarla no exige restaurar nada
 - [ ] T096 Aprobación humana para producción
 - [ ] T097 Desplegar a producción y vigilar métricas del plan (Rollout)
