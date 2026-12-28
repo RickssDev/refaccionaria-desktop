@@ -19,7 +19,7 @@ pnpm test                        # tests unitarios e integración (Vitest)
 pnpm test:e2e                    # compila y corre los e2e de Electron (Playwright)
 pnpm lint && pnpm typecheck      # ESLint + stylelint, tsc de main/preload y renderer
 pnpm build:win                   # instalador NSIS x64 en dist/ (carpeta de instalación fija)
-pnpm build:icon                  # regenera build/icon.png desde el monograma
+pnpm build:icon                  # regenera build/icon.png desde build/icon.svg
 ```
 
 ## Flujo de trabajo
@@ -48,7 +48,7 @@ Nunca escribas secretos en el código, los logs ni los docs.
 - Sin red en tiempo de ejecución (P12); Electron endurecido (P11).
 - Dinero siempre en centavos enteros (P13); existencias solo por movimientos (P14).
 - Todo canal IPC con guarda de rol y validación zod en el main (P9, P10).
-- Flujos de mostrador completos con teclado y atajos visibles (P21).
+- Flujos de mostrador completos con teclado y con ratón, sin atajos propios ni indicaciones de teclas (P21).
 - Archivos y carpetas en `kebab-case`; componentes React en `PascalCase`; identificadores en inglés, textos de UI en español (MX).
 - Commits: Conventional Commits (`feat(012): T003 …`); SemVer y `CHANGELOG.md` (Keep a Changelog).
 - La revisión de diseño la hace cada skill por su cuenta (plugin `design` de Anthropic no habilitado).

@@ -1,0 +1,99 @@
+{
+  "spec": "005-respaldo-restauracion · Confirmación de restaurar",
+  "mode": "operar",
+  "widths": [
+    1366,
+    1920
+  ],
+  "threshold": 80,
+  "floor": 3,
+  "budget": 5,
+  "tokens": {
+    "colors": [
+      "#F5EFE3",
+      "#FFFDF7",
+      "#1D1B17",
+      "#5B554A",
+      "#1F45A0",
+      "#FFFFFF",
+      "#8A8273",
+      "#D9CFBC",
+      "#A42A1F",
+      "#1F6B3A",
+      "#8A5A00",
+      "#FBEFD0"
+    ]
+  },
+  "gates": {
+    "contrast": 4.5,
+    "touch": 44,
+    "external_hosts": [],
+    "no_js_content": false
+  },
+  "rubric": {
+    "weights": {
+      "jerarquia": 25,
+      "primera_pantalla": 25,
+      "sistema": 20,
+      "lectura": 15,
+      "plantilla": 15
+    }
+  },
+  "kpis": [
+    {
+      "id": "K4",
+      "name": "Qué trae y qué se pierde a la vista",
+      "type": "above_fold_all",
+      "texts": [
+        "20 de diciembre",
+        "Productos",
+        "Perfiles",
+        "Se perderá"
+      ],
+      "ca": "CA7"
+    },
+    {
+      "id": "K5",
+      "name": "Contraseña, restaurar y cancelar a la vista",
+      "type": "above_fold_all",
+      "texts": [
+        "Tu contraseña de ahora",
+        "Restaurar",
+        "Cancelar",
+        "Esc"
+      ],
+      "ca": "CA7"
+    },
+    {
+      "id": "K6",
+      "name": "Titulares",
+      "type": "max_heading_lines",
+      "value": 2,
+      "ca": "criterios §4"
+    },
+    {
+      "id": "K7",
+      "name": "Estabilidad visual",
+      "type": "max_cls",
+      "value": 0.1,
+      "ca": "criterios §4"
+    },
+    {
+      "id": "K8",
+      "name": "Fuentes de marca",
+      "type": "fonts_loaded",
+      "families": [
+        "Atkinson Hyperlegible Next",
+        "Atkinson Hyperlegible Mono"
+      ],
+      "ca": "P22"
+    },
+    {
+      "id": "K9",
+      "name": "Imágenes de muestra",
+      "type": "max_samples",
+      "value": 0,
+      "ca": "criterios §7"
+    }
+  ]
+}

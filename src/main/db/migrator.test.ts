@@ -97,7 +97,8 @@ describe('migrate (P8)', () => {
     expect(result).toMatchObject({ status: 'ok', schemaVersion: 2, applied: [2] })
     expect(backups()).toEqual(['refaccionaria-20261204-100000-esquema-1.sqlite'])
     const copy = open(join(backupsDir(), backups()[0]!))
-    expect(rows(copy, 'SELECT key, value FROM app_meta ORDER BY key')).toEqual(before)
+    // La copia lleva además su fecha y su tipo (005).
+    expect(rows(copy, 'SELECT key, value FROM app_meta ORDER BY key')).toEqual([{ key: 'backup_created_at', value: String(new Date(2026, 11, 4, 10).getTime()) }, { key: 'backup_kind', value: 'update' }, ...before])
     expect(rows(copy, 'SELECT MAX(version) AS v FROM schema_migrations')).toEqual([{ v: 1 }])
     copy.close()
     expect(rows(db, 'SELECT key, value FROM app_meta ORDER BY key')).toEqual(before)
@@ -183,5 +184,15 @@ describe('startDatabase', () => {
     expect(rows(db, 'SELECT checksum FROM schema_migrations WHERE version = 1')).toEqual([{ checksum: checksum(m1!.sql) }])
     expect(readFileSync(fixture).byteLength).toBeGreaterThan(0)
     db.close()
+  })
+})
+
+describe('migrar una copia preparada (005 CA9)', () => {
+  it('sin carpeta de respaldos migra y no crea ningún archivo', async () => {
+    const db = fixtureCopy()
+    const before = readdirSync(dir)
+    const result = await migrate(db, bundledMigrations())
+    expect(result).toEqual({ status: 'ok', schemaVersion: 4, applied: [2, 3, 4] })
+    expect(readdirSync(dir)).toEqual(before)
   })
 })

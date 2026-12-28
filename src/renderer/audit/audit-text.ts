@@ -3,6 +3,7 @@ import { formatChange, formatQuantity, pricePer, quantityToInput, unitName } fro
 import type { AuditEvent } from '@shared/schemas/audit'
 import type { AuditedField, CatalogAction, CatalogAuditDetail, CatalogRejection } from '@shared/schemas/catalog'
 import type { StockAction, StockAuditDetail } from '@shared/schemas/stock'
+import { KIND_NAME, momentText } from '../backups/backup-text'
 
 // Textos de cada evento de la bitácora (CA14). El `detail` lo escriben los servicios del main.
 
@@ -34,6 +35,12 @@ function accountLabel(event: AuditEvent): string {
       return 'Acceso denegado'
     case 'support.admin-reset':
       return rejected ? 'Restablecimiento de soporte rechazado' : 'Restablecimiento de soporte'
+    case 'backup.daily':
+      return 'Respaldo diario fallido'
+    case 'backup.usb-copied':
+      return rejected ? 'Copia en USB fallida' : event.detail?.counts === 'yes' ? 'Copia en USB' : 'Copia guardada, no cuenta como USB'
+    case 'backup.restored':
+      return rejected ? 'Restauración rechazada' : 'Respaldo restaurado'
     default:
       return event.action
   }
@@ -48,11 +55,45 @@ const SUPPORT_REASON: Record<string, string> = {
   'nonce-used': 'ya usado',
   'unknown-admin': 'administrador desconocido'
 }
+const BACKUP_REASON: Record<string, string> = {
+  'no-space': 'no hay espacio',
+  'read-only': 'no se puede escribir ahí',
+  disconnected: 'se desconectó el disco o la USB',
+  network: 'está en la red',
+  unknown: 'falla desconocida',
+  'too-big': 'pesa más de 2 GB',
+  'not-backup': 'no es un respaldo del programa',
+  damaged: 'está dañado o incompleto',
+  altered: 'fue modificado fuera del programa',
+  newer: 'es de una versión más nueva',
+  'no-admin': 'no tiene un administrador activo',
+  unreadable: 'no se pudo leer',
+  'wrong-password': 'contraseña incorrecta',
+  locked: 'en espera tras 5 intentos'
+}
+const COUNTS: Record<string, string> = { 'same-disk': 'en el mismo disco que el programa', 'unknown-disk': 'Windows no dijo en qué disco' }
+
+function backupExtra({ action, result, detail }: AuditEvent): string {
+  const d = detail ?? {}
+  const reason = BACKUP_REASON[String(d.reason)] ?? String(d.reason)
+  const at = typeof d.backupAt === 'number' ? momentText(d.backupAt) : null
+  if (action === 'backup.restored') {
+    const which = at ? `respaldo del ${at}` : 'respaldo de fecha desconocida'
+    if (result === 'rechazado') return `${reason} · ${which}`
+    const kind = KIND_NAME[d.kind as keyof typeof KIND_NAME] ?? KIND_NAME.other
+    const name = kind[0]!.toLowerCase() + kind.slice(1)
+    return [which, name, d.from === 'pc' ? 'de esta PC' : 'de un archivo', d.newEquipment && 'en una PC nueva'].filter(Boolean).join(' · ')
+  }
+  if (result === 'rechazado') return reason
+  return [at, COUNTS[String(d.counts)]].filter(Boolean).join(' · ')
+}
+
 function accountExtra(event: AuditEvent): string | null {
   const d = event.detail
   if (!d) return null
   if (event.action === 'user.role-changed') return `${ROLE[String(d.from)] ?? d.from} → ${ROLE[String(d.to)] ?? d.to}`
-  if (event.action === 'access.denied') return String(d.channel)
+  if (event.action === 'access.denied') return d.reason === 'profiles-exist' ? 'restaurar como PC nueva: ya hay perfiles' : String(d.channel)
+  if (event.action.startsWith('backup.')) return backupExtra(event)
   if (event.action === 'support.admin-reset' && event.result === 'rechazado') return SUPPORT_REASON[String(d.reason)] ?? String(d.reason)
   return null
 }
@@ -140,11 +181,23 @@ export function eventLabel(event: AuditEvent): string {
   if (event.result === 'rechazado') return rejected ?? done
   const reason = event.action === 'stock.adjusted' ? String(event.detail?.reason) : ''
   if (reason === 'conteo') return 'Conteo de existencia'
-  if (reason) return `${done}: ${REASON[reason] ?? reason}`
+  if (reason) return `${done}: ${Object.hasOwn(REASON, reason) ? REASON[reason] : reason}`
   return event.action === 'product.price-changed' && !event.detail?.price ? 'Costo cambiado' : done
 }
 
+/**
+ * Datos del evento, o `null`. Un detalle con otra forma (de un respaldo editado por fuera) se
+ * muestra sin datos: la bitácora no se puede corregir, y uno solo la dejaría en blanco para siempre.
+ */
 export function eventExtra(event: AuditEvent): string | null {
+  try {
+    return extraOf(event)
+  } catch {
+    return null
+  }
+}
+
+function extraOf(event: AuditEvent): string | null {
   const { action, detail } = event
   if (!detail || !isCatalog(action)) return accountExtra(event)
   if (event.result === 'rechazado') {

@@ -2,7 +2,7 @@
 // Catálogo sin ratón (spec 003: CA1–CA4, CA9–CA11, CA13, CA14).
 import { expect, test, type Page } from '@playwright/test'
 import type { Api } from '../src/shared/ipc/channels'
-import { ADMIN, ADMIN_PW, EMPLOYEE, EMPLOYEE_PW, expectPieces, heading, main, openSection, piece, pieceNames, pieces, searchBox, seedCatalog, seedLargeCatalog, vehicleBox } from './helpers/catalog-data'
+import { act, ADMIN, ADMIN_PW, control, EMPLOYEE, EMPLOYEE_PW, expectPieces, heading, main, openSection, piece, pieceNames, pieces, searchBox, seedCatalog, seedLargeCatalog, vehicleBox } from './helpers/catalog-data'
 import { createAdmin, launchApp, loginAs, seriousA11yViolations, type LaunchedApp } from './helpers/launch'
 
 let launched: LaunchedApp | undefined
@@ -19,8 +19,8 @@ async function start(options: { seed?: boolean } = {}) {
   await expect(heading(window)).toHaveText('Catálogo')
   if (options.seed) {
     await seedCatalog(window)
-    await openSection(window, 'Alt+u', 'Usuarios')
-    await openSection(window, 'Alt+t', 'Catálogo')
+    await openSection(window, 'Usuarios')
+    await openSection(window, 'Catálogo')
     await expect(pieces(window)).toHaveCount(5)
   }
   return window
@@ -30,15 +30,15 @@ const focusedPiece = (window: Page, name: string) => expect(window.getByRole('ra
 test('Catálogo es la pantalla inicial de los dos roles, vacía y con el foco en buscar; solo el admin puede agregar (CA1)', async () => {
   const window = await start()
   await expect(window.getByRole('link', { name: /Catálogo/ })).toHaveAttribute('aria-current', 'page')
-  await expect(window.getByRole('banner').locator('kbd', { hasText: 'Alt+T' })).toBeVisible()
+  await expect(control(window, 'Catálogo')).toBeVisible()
   await expect(searchBox(window)).toBeFocused()
   await expect(main(window)).toContainText('Aún no hay productos')
   await expect(main(window).getByRole('button', { name: /Agregar/ })).toHaveCount(1)
-  for (const key of ['F2', 'F3', 'F4', 'Ctrl+N']) await expect(main(window).locator('kbd').getByText(key, { exact: true })).toBeVisible()
+  for (const field of [searchBox(window), vehicleBox(window), window.getByLabel(/^Categoría/), control(window, 'Agregar producto')]) await expect(field).toBeVisible()
   expect(await seriousA11yViolations(window)).toEqual([])
 
   await window.evaluate((i) => (globalThis as unknown as { api: Api }).api.createUser(i), { name: EMPLOYEE, role: 'empleado' as const, temporaryPassword: 'Temporal-2026' })
-  await window.keyboard.press('Control+q')
+  await act(window, 'Salir')
   await loginAs(window, EMPLOYEE, 'Temporal-2026')
   await expect(heading(window)).toHaveText('Contraseña nueva')
   for (const key of ['', 'Tab']) {
@@ -63,7 +63,7 @@ test('lista, búsqueda y sin resultados; el texto raro o largo se trata como tex
 
   await window.keyboard.type('bd ft150')
   await expectPieces(window, ['Balatas delanteras'])
-  await window.keyboard.press('F2')
+  await searchBox(window).click()
   await window.keyboard.press('Control+a')
   await window.keyboard.type('909018')
   await expectPieces(window, ['Llanta trasera'])
@@ -86,9 +86,9 @@ test('lista, búsqueda y sin resultados; el texto raro o largo se trata como tex
   await expect(window.getByText('Escribe 100 caracteres o menos.')).toHaveCount(0)
 })
 
-test('moto con y sin año en F3, categoría en F4 y quitar la moto con Alt+Q; universales al final (CA3)', async () => {
+test('moto con y sin año, categoría y quitar la moto; universales al final (CA3)', async () => {
   const window = await start({ seed: true })
-  await window.keyboard.press('F3')
+  await vehicleBox(window).click()
   await expect(vehicleBox(window)).toBeFocused()
   await window.keyboard.type('ft150 2020')
   await expect(window.getByRole('listbox').getByRole('option')).toHaveText(['Italika FT150 2020'])
@@ -101,10 +101,10 @@ test('moto con y sin año en F3, categoría en F4 y quitar la moto con Alt+Q; un
   await expect(window.getByRole('status').filter({ hasText: 'Le quedan 3 piezas: 2 de su modelo y 1 para cualquier moto' })).toBeVisible()
   await expect(piece(window, 'Llanta trasera')).toContainText('2019–2024')
   await expect(piece(window, 'Llanta trasera')).not.toContainText('y 2 más')
-  await expect(main(window).locator('kbd', { hasText: 'Alt+Q' })).toBeVisible()
+  await expect(control(window, 'Quitar moto')).toBeVisible()
 
   // Sin año: cualquier año de ese modelo. ↑ ↓ eligen entre varias.
-  await window.keyboard.press('F3')
+  await vehicleBox(window).click()
   await window.keyboard.press('Control+a')
   await window.keyboard.type('italika')
   await expect(window.getByRole('listbox').getByRole('option')).toHaveText(['Italika DT150', 'Italika FT150'])
@@ -115,7 +115,7 @@ test('moto con y sin año en F3, categoría en F4 y quitar la moto con Alt+Q; un
   await expectPieces(window, ['Balatas delanteras', 'Junta de cabeza', 'Llanta trasera', 'Aceite 4T 1 L'])
 
   // Una moto no registrada lo dice y Esc deja el filtro que había.
-  await window.keyboard.press('F3')
+  await vehicleBox(window).click()
   await window.keyboard.press('Control+a')
   await window.keyboard.type('pulsar 2020')
   await expect(window.getByRole('status').filter({ hasText: 'No tenemos registrada esa moto' })).toBeVisible()
@@ -124,21 +124,21 @@ test('moto con y sin año en F3, categoría en F4 y quitar la moto con Alt+Q; un
   await expect(heading(window)).toHaveText('Italika FT150')
 
   // Se combina con la categoría y con la búsqueda.
-  await window.keyboard.press('F4')
+  await window.getByLabel(/^Categoría/).focus()
   await expect(window.getByLabel(/Categoría/)).toBeFocused()
   await window.keyboard.type('Lla')
   await expectPieces(window, ['Llanta trasera'])
-  await window.keyboard.press('F2')
+  await searchBox(window).click()
   await window.keyboard.type('balata')
   await expect(main(window)).toContainText('No encontramos «balata»')
   await window.keyboard.press('Control+a')
   await window.keyboard.press('Delete')
 
-  await window.keyboard.press('Alt+q')
+  await act(window, 'Quitar moto')
   await expect(heading(window)).toHaveText('Catálogo')
   await expect(vehicleBox(window)).toHaveValue('')
   await expectPieces(window, ['Llanta trasera'])
-  await expect(main(window).locator('kbd', { hasText: 'Alt+Q' })).toHaveCount(0)
+  await expect(control(window, 'Quitar moto')).toHaveCount(0)
 })
 
 test('con la lista de motos sobre las piezas, el clic elige la moto; la activa se ve y se anuncia (CA3)', async () => {
@@ -147,10 +147,10 @@ test('con la lista de motos sobre las piezas, el clic elige la moto; la activa s
     const { api } = globalThis as unknown as { api: Api }
     for (let i = 1; i <= 9; i++) await api.saveModel({ kind: 'moto', make: 'Yamaha', name: `Zeta ${i}` })
   })
-  await openSection(window, 'Alt+u', 'Usuarios')
-  await openSection(window, 'Alt+t', 'Catálogo')
+  await openSection(window, 'Usuarios')
+  await openSection(window, 'Catálogo')
   await expect(pieces(window)).toHaveCount(5)
-  await window.keyboard.press('F3')
+  await vehicleBox(window).click()
   await window.keyboard.type('zeta')
   const options = window.getByRole('listbox').getByRole('option')
   await expect(options).toHaveCount(8)
@@ -172,7 +172,7 @@ test('sin piezas nombra todos los filtros, y su aviso está montado antes de dec
   const empty = main(window).locator('.p-empty')
   await expect(empty).toHaveText('')
   expect(await empty.evaluate((e) => getComputedStyle(e).display)).not.toBe('none')
-  await window.keyboard.press('F3')
+  await vehicleBox(window).click()
   await window.keyboard.type('ft150')
   await window.keyboard.press('Enter')
   await expect(pieces(window)).toHaveCount(4)
@@ -187,14 +187,14 @@ test('con más de 100 caracteres en el buscador, volver de guardar muestra lo gu
   await expect(main(window).getByRole('alert').filter({ hasText: 'Escribe 100 caracteres o menos.' })).toBeVisible()
   await window.getByRole('radio', { name: 'Balatas delanteras', exact: true }).focus()
   await window.keyboard.press('Space')
-  await window.keyboard.press('Alt+e')
+  await act(window, 'Editar')
   await expect(main(window).getByLabel(/^Precio/)).toHaveValue('185.00')
   await main(window).getByLabel(/^Precio/).focus()
   await window.keyboard.press('Control+a')
   await window.keyboard.type('199')
-  await window.keyboard.press('Control+g')
+  await act(window, 'Guardar')
   await expect(heading(window)).toHaveText('Balatas delanteras')
-  await window.keyboard.press('Escape')
+  await act(window, 'Volver')
   await expect(heading(window)).toHaveText('Catálogo')
   await expect(piece(window, 'Balatas delanteras')).toContainText('$199.00')
   await expect(main(window).getByRole('alert').filter({ hasText: 'No se pudo completar' })).toHaveCount(0)
@@ -206,8 +206,8 @@ test('si no se pueden leer motos y categorías, el aviso sigue aunque la búsque
     ipcMain.removeHandler('catalog:options')
     ipcMain.handle('catalog:options', () => ({ ok: false, error: { code: 'INTERNAL', operationId: 'prueba' } }))
   })
-  await openSection(window, 'Alt+u', 'Usuarios')
-  await openSection(window, 'Alt+t', 'Catálogo')
+  await openSection(window, 'Usuarios')
+  await openSection(window, 'Catálogo')
   await expect(pieces(window)).toHaveCount(5)
   const alert = main(window).getByRole('alert').filter({ hasText: 'No se pudo completar' })
   await expect(alert).toBeVisible()
@@ -218,16 +218,16 @@ test('si no se pueden leer motos y categorías, el aviso sigue aunque la búsque
 
 test('en «Motos y categorías», si no se puede releer: dice que sí se guardó, y «en uso» conserva su motivo (CA9, CA10)', async () => {
   const window = await start({ seed: true })
-  await window.keyboard.press('Alt+m')
+  await act(window, 'Motos y categorías')
   await expect(heading(window)).toHaveText('Motos y categorías')
   await launched!.app.evaluate(({ ipcMain }) => {
     ipcMain.removeHandler('catalog:options')
     ipcMain.handle('catalog:options', () => ({ ok: false, error: { code: 'INTERNAL', operationId: 'prueba' } }))
   })
   await window.getByRole('radio', { name: /^Balatas/ }).focus()
-  await window.keyboard.press('Delete')
+  await act(window, 'Eliminar')
   await expect(main(window).getByRole('alert').filter({ hasText: 'No se puede eliminar Balatas: la usa 1 producto.' })).toBeVisible()
-  await window.keyboard.press('Control+Shift+N')
+  await act(window, 'Agregar categoría')
   await window.keyboard.type('Frenos')
   await window.keyboard.press('Enter')
   await expect(window.getByRole('dialog')).toHaveCount(0)
@@ -239,7 +239,7 @@ test('Enter en el buscador va a la primera pieza de esa búsqueda, no a la elegi
   const window = await start({ seed: true })
   await window.getByRole('radio', { name: 'Llanta trasera', exact: true }).focus()
   await window.keyboard.press('Space')
-  await window.keyboard.press('F2')
+  await searchBox(window).click()
   await window.keyboard.type('a')
   await expect(window.getByRole('status').filter({ hasText: 'con «a»' })).toBeVisible()
   await expect(pieces(window)).not.toHaveCount(1)
@@ -249,13 +249,13 @@ test('Enter en el buscador va a la primera pieza de esa búsqueda, no a la elegi
   await focusedPiece(window, first!)
 
   // Igual al cambiar de moto.
-  await window.keyboard.press('F2')
+  await searchBox(window).click()
   await window.keyboard.press('Control+a')
   await window.keyboard.press('Delete')
   await expect(pieces(window)).toHaveCount(5)
   await window.getByRole('radio', { name: 'Llanta trasera', exact: true }).focus()
   await window.keyboard.press('Space')
-  await window.keyboard.press('F3')
+  await vehicleBox(window).click()
   await window.keyboard.type('ft150')
   await window.keyboard.press('Enter')
   await expectPieces(window, ['Balatas delanteras', 'Junta de cabeza', 'Llanta trasera', 'Aceite 4T 1 L'])
@@ -268,20 +268,20 @@ test('eliminar la categoría del filtro lo quita: vuelven todas las piezas (CA3,
   const window = await start({ seed: true })
   await window.getByLabel(/^Categoría/).selectOption({ label: 'Tornillería' })
   await expect(main(window).locator('.p-empty')).toHaveText('No hay piezas registradas en Tornillería')
-  await window.keyboard.press('Alt+m')
+  await act(window, 'Motos y categorías')
   await expect(heading(window)).toHaveText('Motos y categorías')
   await window.getByRole('radio', { name: /^Tornillería/ }).focus()
-  await window.keyboard.press('Delete')
+  await act(window, 'Eliminar')
   await window.getByRole('dialog').getByRole('button', { name: /Eliminar/ }).focus()
   await window.keyboard.press('Enter')
   await expect(window.getByRole('status').filter({ hasText: 'Se eliminó Tornillería.' })).toBeVisible()
-  await window.keyboard.press('Escape')
+  await act(window, 'Volver')
   await expect(heading(window)).toHaveText('Catálogo')
   await expect(pieces(window)).toHaveCount(5)
   await expect(main(window).locator('.p-empty')).toHaveText('')
 })
 
-test('↑ ↓ y Enter abren la ficha, Esc vuelve al mismo renglón (CA1, CA4)', async () => {
+test('↑ ↓ y Enter abren la ficha, «Volver» regresa al mismo renglón (CA1, CA4)', async () => {
   const window = await start({ seed: true })
   await window.keyboard.press('ArrowDown')
   await focusedPiece(window, 'Aceite 4T 1 L')
@@ -290,13 +290,13 @@ test('↑ ↓ y Enter abren la ficha, Esc vuelve al mismo renglón (CA1, CA4)', 
   const row = piece(window, 'Llanta trasera')
   await expect(row).toContainText('$610.00')
   await expect(row).toContainText('Lleva cámara.')
-  for (const key of ['Enter', 'Alt+E', 'Ctrl+D']) await expect(row.locator('kbd', { hasText: key })).toBeVisible()
+  for (const name of ['Ver ficha', 'Editar', 'Duplicar']) await expect(row.getByRole('button', { name: new RegExp(`^${name}`) })).toBeVisible()
   await window.keyboard.press('Enter')
   await expect(heading(window)).toHaveText('Llanta trasera')
   for (const text of ['0007', 'LT-9018', 'Pirelli', 'Llantas', '90/90-18', 'C-1', 'Lleva cámara.', '$1,890.50', '$610.00', 'Italika DT150', '2018–2023', 'Italika FT150', '2019–2024', 'Vento Workman 150', 'todos los años'])
     await expect(main(window)).toContainText(text)
   expect(await seriousA11yViolations(window)).toEqual([])
-  await window.keyboard.press('Escape')
+  await act(window, 'Volver')
   await expect(heading(window)).toHaveText('Catálogo')
   await focusedPiece(window, 'Llanta trasera')
 
@@ -317,42 +317,42 @@ test('desactivar pide confirmar, sale de la lista y se reactiva desde inactivos 
   await focusedPiece(window, 'Bujía')
   await window.keyboard.press('Enter')
   await expect(heading(window)).toHaveText('Bujía')
-  await window.keyboard.press('Alt+d')
+  await act(window, 'Desactivar')
   const dialog = window.getByRole('dialog', { name: '¿Desactivar Bujía?' })
   await expect(dialog).toBeVisible()
   await window.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
   await expect(heading(window)).toHaveText('Bujía')
-  await window.keyboard.press('Alt+d')
+  await act(window, 'Desactivar')
   await expect(dialog.getByRole('button', { name: /Desactivar/ })).toBeFocused()
   await window.keyboard.press('Enter')
   await expect(window.getByRole('status').filter({ hasText: 'Producto desactivado' })).toBeVisible()
-  await expect(main(window).locator('kbd', { hasText: 'Alt+R' })).toBeVisible()
-  await expect(main(window).locator('kbd', { hasText: 'Alt+E' })).toHaveCount(0)
-  await window.keyboard.press('Escape')
+  await expect(control(window, 'Reactivar')).toBeVisible()
+  await expect(control(window, 'Editar')).toHaveCount(0)
+  await act(window, 'Volver')
   await expect(main(window)).toContainText('No encontramos «bujia»')
 
-  await window.keyboard.press('F2')
+  await searchBox(window).click()
   await window.keyboard.press('Control+a')
   await window.keyboard.press('Delete')
   await expect(pieces(window)).toHaveCount(4)
-  await window.keyboard.press('Alt+i')
+  await act(window, /^Ver (in)?activos/)
   await expect(heading(window)).toHaveText('Productos inactivos')
   await expectPieces(window, ['Bujía'])
   await window.keyboard.press('ArrowDown')
   await focusedPiece(window, 'Bujía')
   expect(await seriousA11yViolations(window)).toEqual([])
-  await window.keyboard.press('Alt+r')
+  await act(window, 'Reactivar')
   await expect(window.getByRole('status').filter({ hasText: 'Bujía ya está en el catálogo' })).toBeVisible()
   await expect(main(window)).toContainText('No hay productos inactivos')
-  await window.keyboard.press('Alt+i')
+  await act(window, /^Ver (in)?activos/)
   await expect(heading(window)).toHaveText('Catálogo')
   await expect(pieces(window)).toHaveCount(5)
 })
 
 test('motos y categorías: agregar, corregir una marca en todos, pasar un modelo a otra marca, en uso y bitácora (CA9, CA10, CA14)', async () => {
   const window = await start({ seed: true })
-  await window.keyboard.press('Alt+m')
+  await act(window, 'Motos y categorías')
   await expect(heading(window)).toHaveText('Motos y categorías')
   await expect(heading(window)).toBeFocused()
   const models = window.getByRole('group', { name: 'Motos y cuatrimotos' })
@@ -368,7 +368,7 @@ test('motos y categorías: agregar, corregir una marca en todos, pasar un modelo
   }
 
   // Agregar: errores junto al campo, repetido y guardado con la marca como está registrada.
-  await window.keyboard.press('Control+n')
+  await act(window, 'Agregar moto')
   await expect(dialog.getByLabel(/^Marca/)).toBeFocused()
   await window.keyboard.press('Enter')
   await expect(dialog).toContainText('Escribe la marca.')
@@ -387,7 +387,7 @@ test('motos y categorías: agregar, corregir una marca en todos, pasar un modelo
   await expect(models.getByRole('radio', { name: 'Italika DM200' })).toBeFocused()
 
   // Corregir la marca: dice cuántos cambian antes de guardar y cambia en todos.
-  await window.keyboard.press('Alt+e')
+  await act(window, 'Editar')
   await retype(/^Marca/, 'Itálika')
   await expect(dialog).toContainText('La marca cambiará en sus 3 modelos.')
   expect(await seriousA11yViolations(window)).toEqual([])
@@ -396,7 +396,7 @@ test('motos y categorías: agregar, corregir una marca en todos, pasar un modelo
   await expect(models.getByRole('radio', { name: /^Itálika/ })).toHaveCount(3)
 
   // Otra marca ya registrada: pasa solo ese modelo.
-  await window.keyboard.press('Alt+e')
+  await act(window, 'Editar')
   await retype(/^Marca/, 'VENTO')
   await expect(dialog).toContainText('Solo este modelo pasará a Vento, que ya está registrada.')
   await window.keyboard.press('Enter')
@@ -404,12 +404,12 @@ test('motos y categorías: agregar, corregir una marca en todos, pasar un modelo
   await expect(models.getByRole('radio', { name: /^Itálika/ })).toHaveCount(2)
 
   // Libre se elimina con confirmación; en uso dice cuántos productos la usan.
-  await window.keyboard.press('Delete')
+  await act(window, 'Eliminar')
   await expect(window.getByRole('dialog', { name: '¿Eliminar Vento DM200?' })).toBeVisible()
   await window.keyboard.press('Enter')
   await expect(models.getByRole('radio', { name: 'Vento DM200' })).toHaveCount(0)
   await models.getByRole('radio', { name: 'Itálika FT150' }).focus()
-  await window.keyboard.press('Delete')
+  await act(window, 'Eliminar')
   await expect(window.getByRole('alert').filter({ hasText: 'No se puede eliminar Itálika FT150: la usan 3 productos.' })).toBeVisible()
 
   // Categorías. El renglón enfocado es el elegido, aunque se llegue con Tab desde la otra lista.
@@ -417,7 +417,7 @@ test('motos y categorías: agregar, corregir una marca en todos, pasar un modelo
   await expect(categories.getByRole('radio', { name: 'Aceites' })).toBeChecked()
   await expect(models.getByRole('radio', { checked: true })).toHaveCount(0)
   await models.getByRole('radio', { name: 'Itálika FT150' }).focus()
-  await window.keyboard.press('Control+Shift+N')
+  await act(window, 'Agregar categoría')
   await expect(dialog.getByLabel(/^Nombre/)).toBeFocused()
   await window.keyboard.type('balatas')
   await window.keyboard.press('Enter')
@@ -427,21 +427,21 @@ test('motos y categorías: agregar, corregir una marca en todos, pasar un modelo
   await window.keyboard.press('Enter')
   await expect(categories.getByRole('radio', { name: 'Eléctrico' })).toBeFocused()
   await expect(categories.getByRole('radio', { name: 'Eléctrico' })).toBeChecked()
-  await window.keyboard.press('Alt+e')
+  await act(window, 'Editar')
   await expect(dialog.getByLabel(/^Nombre/)).toHaveValue('Eléctrico')
   await window.keyboard.press('Control+a')
   await window.keyboard.type('Sistema eléctrico')
   await window.keyboard.press('Enter')
   await expect(categories.getByRole('radio', { name: 'Sistema eléctrico' })).toBeFocused()
   await categories.getByRole('radio', { name: 'Balatas' }).focus()
-  await window.keyboard.press('Delete')
+  await act(window, 'Eliminar')
   await expect(window.getByRole('alert').filter({ hasText: 'No se puede eliminar Balatas: la usa 1 producto.' })).toBeVisible()
 
-  await window.keyboard.press('Escape')
+  await act(window, 'Volver')
   await expect(heading(window)).toHaveText('Catálogo')
   await expect(piece(window, 'Balatas delanteras')).toContainText('Itálika FT150')
 
-  await openSection(window, 'Alt+b', 'Bitácora')
+  await openSection(window, 'Bitácora')
   const events = main(window).getByRole('listitem')
   for (const [title, text] of [
     ['Categoría renombrada', 'Eléctrico → Sistema eléctrico'],
@@ -459,8 +459,8 @@ test('motos y categorías: agregar, corregir una marca en todos, pasar un modelo
 test('con 5,000 productos y 100,000 movimientos: «Ver más» de 50 en 50 y de la tecla al resultado p95 < 300 ms (CA1, CA2; 004 CA9)', async () => {
   const window = await start()
   seedLargeCatalog(launched!.userDataDir)
-  await openSection(window, 'Alt+u', 'Usuarios')
-  await openSection(window, 'Alt+t', 'Catálogo')
+  await openSection(window, 'Usuarios')
+  await openSection(window, 'Catálogo')
   await expect(window.getByRole('status').filter({ hasText: '5,000 productos' })).toBeVisible()
   await expect(pieces(window)).toHaveCount(50)
   const more = window.getByRole('button', { name: /Ver más/ })
@@ -482,9 +482,9 @@ test('con 5,000 productos y 100,000 movimientos: «Ver más» de 50 en 50 y de l
           const armed = performance.now()
           let last = 0
           const pressed = () => (last = performance.now())
-          for (const event of ['keydown', 'input']) document.addEventListener(event, pressed, true)
+          for (const event of ['keydown', 'click', 'input']) document.addEventListener(event, pressed, true)
           const done = (action: () => void) => {
-            for (const event of ['keydown', 'input']) document.removeEventListener(event, pressed, true)
+            for (const event of ['keydown', 'click', 'input']) document.removeEventListener(event, pressed, true)
             action()
           }
           const check = () => {
@@ -505,7 +505,7 @@ test('con 5,000 productos y 100,000 movimientos: «Ver más» de 50 en 50 y de l
     expect(p95, name).toBeLessThan(process.env.CI ? 900 : 300)
   }
   const press = (key: string) => window.keyboard.press(key)
-  await press('F2')
+  await searchBox(window).focus()
   await measure('buscar', 30, (i) => ({
     keys: async () => {
       await press('Control+a')
@@ -516,7 +516,7 @@ test('con 5,000 productos y 100,000 movimientos: «Ver más» de 50 en 50 y de l
   await press('Control+a')
   await press('Delete')
   await expect(window.getByRole('status').filter({ hasText: '5,000 productos' })).toBeVisible()
-  await press('F4')
+  await window.getByLabel(/^Categoría/).focus()
   const categories = await window.getByLabel(/^Categoría/).locator('option').allTextContents()
   // La flecha baja por la lista y vuelve: cada pulsación es un cambio de categoría.
   const last = categories.length - 1
@@ -527,5 +527,5 @@ test('con 5,000 productos y 100,000 movimientos: «Ver más» de 50 en 50 y de l
   })
   await window.getByLabel(/^Categoría/).selectOption('')
   await expect(window.getByRole('status').filter({ hasText: '5,000 productos' })).toBeVisible()
-  await measure('por surtir', 30, (i) => ({ keys: () => press('F6'), ready: i % 2 ? 'Catálogo' : 'Por surtir |' }))
+  await measure('por surtir', 30, (i) => ({ keys: () => act(window, i % 2 ? 'Ver todo' : 'Ver por surtir'), ready: i % 2 ? 'Catálogo' : 'Por surtir |' }))
 })

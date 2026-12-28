@@ -5,6 +5,59 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-28
+
+El programa sin atajos de teclado. Incluye los respaldos de la 0.5.0 y los colores de la 0.6.0, que no se entregaron por separado.
+
+### Added
+- Botón «Agregar modelo» al capturar un producto, para dar de alta una moto que falta. (spec 007)
+
+### Changed
+- «Agregar producto» lleva siempre el color de la acción principal, haya o no productos. (spec 007)
+
+### Fixed
+- «Guardar» se ve completo en Entrada y ajuste en pantallas de 1366 × 768. (spec 007)
+- Si se pasa a otro campo mientras se actualiza la lista del catálogo, el programa ya no saca de ahí. (spec 007)
+
+### Removed
+- Los atajos de teclado y todas sus indicaciones en pantalla. Siguen Tab, Enter, las flechas y Esc para cerrar ventanas. (spec 007)
+
+## [0.6.0] - 2026-12-28
+
+No se entregó por separado: va incluida en la 0.7.0.
+
+Los colores de la marca en todo el programa. Incluye los respaldos de la 0.5.0, que no se entregó por separado.
+
+### Changed
+- Todas las pantallas usan los colores del logo, los mismos que la tienda web: barra negra con sus franjas, botón principal rojo y renglón elegido en amarillo. (spec 006)
+- El programa y su instalador tienen ícono nuevo: la «R» sobre las franjas del logo. (spec 006)
+- «Desactivar» y «Eliminar» se distinguen de los demás botones: contorno rojo y una «×». (spec 006)
+- Los errores, avisos y confirmaciones llevan un ícono además del texto; «Agotado» y «Por surtir» van en etiqueta. (spec 006)
+- El control que tiene el teclado se distingue mejor, también en la lista de motos. (spec 006)
+
+## [0.5.0] - 2026-12-24
+
+No se entregó por separado: va incluida en la 0.7.0.
+
+Respaldos: la información del taller se copia sola cada día, se lleva en USB y se recupera desde el programa.
+
+### Added
+- Sección «Respaldos» (`Alt+P`), solo para el administrador: cuándo fue la última copia en USB y los respaldos guardados en esta PC. (spec 005)
+- Respaldo automático: uno al día al abrir el programa; se conservan los últimos 30. (spec 005)
+- «Copiar a USB» (`Ctrl+U`). Una copia en el mismo disco del programa se guarda, pero avisa que no protege la información. (spec 005)
+- Aviso en el catálogo del administrador cuando pasan más de 7 días sin copiar a USB o cuando el respaldo del día falla. (spec 005)
+- Restaurar un respaldo de la lista (`Alt+R`) o de un archivo (`Alt+A`): antes de confirmar se ve qué trae y qué se pierde, y se guarda un respaldo de cómo estaba todo. Pide la contraseña del administrador. (spec 005)
+- En una PC nueva se puede restaurar un respaldo en vez de empezar de cero, con el nombre y la contraseña de un administrador de ese respaldo. (spec 005)
+- La Bitácora se conserva completa al restaurar, y muestra las copias y las restauraciones, también las rechazadas. (spec 005)
+
+### Changed
+- Los botones que no se pueden usar se ven atenuados en todas las pantallas. (spec 005)
+- Si se cierra el programa durante una copia, espera a que termine; si se vuelve a abrir mientras tanto, se abre solo al acabar. (spec 005)
+
+### Security
+- Un respaldo dañado, modificado fuera del programa, de una versión más nueva o guardado en la red se rechaza sin tocar la información actual. (spec 005)
+- La copia en USB no va cifrada; la pantalla lo advierte y recomienda guardarla bajo llave. (spec 005)
+
 ## [0.4.1] - 2026-12-23
 
 Correcciones del Catálogo encontradas en su revisión.

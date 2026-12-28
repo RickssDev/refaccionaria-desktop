@@ -1,9 +1,13 @@
-import { join } from 'node:path'
-import { BrowserWindow, app, ipcMain, session, type IpcMainInvokeEvent } from 'electron'
+import { dirname, join } from 'node:path'
+import { BrowserWindow, app, dialog, ipcMain, session, type IpcMainInvokeEvent, type OpenDialogOptions } from 'electron'
 import type { AppStatus } from '@shared/schemas/app-status'
 import type { DatabaseSync } from 'node:sqlite'
-import { bootstrap, buildChannels } from './bootstrap'
-import { backupsDir, startDatabase } from './db/startup'
+import { cleanPrepared } from './backups/backup-file'
+import { createDisk, testDiskIsOther } from './backups/disk'
+import { createBackupLifecycle } from './backups/lifecycle'
+import { bootstrap, buildChannels, type ChannelSetup } from './bootstrap'
+import { cleanPartials } from './db/backup'
+import { backupsDir, dataFile, startDatabase } from './db/startup'
 import { registerChannels } from './ipc/registry'
 import { createLogger, levelFor } from './logging/logger'
 import { createMainWindow, isAppUrl } from './window/create-main-window'
@@ -22,12 +26,14 @@ if (!app.requestSingleInstanceLock()) {
   let mainWindow: BrowserWindow | null = null
   let closeDatabase: () => void = () => undefined
   let database: DatabaseSync | undefined
+  let setup: ChannelSetup | undefined
 
   process.on('uncaughtException', (error) => logger.error('app.uncaught', { context: { error: error.name } }))
   process.on('unhandledRejection', (reason) => logger.error('app.unhandled', { context: { error: reason instanceof Error ? reason.name : 'desconocido' } }))
 
   app.on('second-instance', () => {
     logger.info('app.second-instance')
+    backups.reopened()
     if (!mainWindow) return
     if (mainWindow.isMinimized()) mainWindow.restore()
     mainWindow.show()
@@ -42,11 +48,35 @@ if (!app.requestSingleInstanceLock()) {
   }
 
   app.on('window-all-closed', () => app.quit())
-  app.on('will-quit', () => closeDatabase())
+
+  /** Copias a medias, el respaldo diario y la espera al salir (005). */
+  const backups = createBackupLifecycle({
+    logger,
+    runDaily: () => setup?.runDaily?.(),
+    idle: () => setup?.idle?.() ?? null,
+    clean: () => {
+      const userDataDir = app.getPath('userData')
+      cleanPartials(backupsDir(userDataDir))
+      cleanPrepared(dirname(dataFile(userDataDir)))
+    },
+    closeDatabase: () => {
+      closeDatabase()
+      closeDatabase = () => undefined
+    },
+    quit: () => app.quit(),
+    relaunch: () => app.relaunch()
+  })
+  app.on('will-quit', (event) => backups.willQuit(event))
+
+  const pick = async (options: OpenDialogOptions): Promise<string | null> => {
+    const result = mainWindow ? await dialog.showOpenDialog(mainWindow, options) : null
+    return result && !result.canceled ? (result.filePaths[0] ?? null) : null
+  }
 
   void app.whenReady().then(async () => {
     logger.info('app.start', { context: { version: app.getVersion(), packaged: app.isPackaged } })
     installNetworkGuard(session.defaultSession, logger)
+    backups.clean()
 
     const started = await bootstrap({
       logger,
@@ -67,8 +97,24 @@ if (!app.requestSingleInstanceLock()) {
       },
       // Con `migration-failed` solo existen los canales app:* (estado y salir): la app no permite operar.
       registerChannels: (status: AppStatus) => {
-        const setup = buildChannels({ status, db: database, logger, quit: () => app.quit() })
-        registerChannels(setup.definitions, { ipc: ipcMain, logger, getSession: setup.getSession, isTrustedSender, onDenied: setup.onDenied })
+        const userDataDir = app.getPath('userData')
+        const disk = createDisk()
+        if (testDiskIsOther(process.env, app.isPackaged)) disk.compare = async () => 'other'
+        setup = buildChannels({
+          status,
+          db: database,
+          logger,
+          quit: () => app.quit(),
+          backups: {
+            dataDir: dirname(dataFile(userDataDir)),
+            dbFile: dataFile(userDataDir),
+            backupsDir: backupsDir(userDataDir),
+            disk,
+            pickFolder: () => pick({ title: 'Elige la USB o la carpeta para la copia', buttonLabel: 'Guardar aquí', properties: ['openDirectory'] }),
+            pickFile: () => pick({ title: 'Elige el respaldo', buttonLabel: 'Elegir', properties: ['openFile'], filters: [{ name: 'Respaldos de Refaccionaria', extensions: ['sqlite'] }] })
+          }
+        })
+        registerChannels(setup.definitions, { ipc: ipcMain, logger, getSession: setup.getSession, isTrustedSender, onDenied: setup.onDenied, gate: setup.gate })
       },
       createWindow: () => {
         mainWindow = createMainWindow(logger)
@@ -78,6 +124,8 @@ if (!app.requestSingleInstanceLock()) {
       },
       exit: (code) => app.exit(code)
     })
-    if (started) closeDatabase = started.close
+    if (!started) return
+    closeDatabase = started.close
+    backups.start()
   })
 }

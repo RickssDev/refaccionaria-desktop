@@ -43,20 +43,25 @@ interface AppliedRow {
   checksum: string
 }
 
-/**
- * Aplica las migraciones pendientes (P7, P8):
- * 1. verifica que las ya aplicadas no cambiaron (checksum);
- * 2. si la base ya tenía esquema, la respalda antes de tocarla;
- * 3. aplica todas las pendientes en una sola transacción y las registra.
- * Ante cualquier fallo la base queda exactamente como estaba antes de migrar.
- */
-export async function migrate(db: DatabaseSync, migrations: Migration[], options: { backupsDir: string; now?: Date }): Promise<MigrationResult> {
+export function createMigrationsTable(db: DatabaseSync): void {
   db.exec(`CREATE TABLE IF NOT EXISTS schema_migrations (
     version INTEGER PRIMARY KEY,
     name TEXT NOT NULL,
     checksum TEXT NOT NULL,
     applied_at TEXT NOT NULL
   ) STRICT`)
+}
+
+/**
+ * Aplica las migraciones pendientes (P7, P8):
+ * 1. verifica que las ya aplicadas no cambiaron (checksum);
+ * 2. si la base ya tenía esquema, la respalda antes de tocarla (sin `backupsDir` no: es una copia
+ *    preparada para restaurar, y el original sigue intacto; 005 CA9);
+ * 3. aplica todas las pendientes en una sola transacción y las registra.
+ * Ante cualquier fallo la base queda exactamente como estaba antes de migrar.
+ */
+export async function migrate(db: DatabaseSync, migrations: Migration[], options: { backupsDir?: string; now?: Date } = {}): Promise<MigrationResult> {
+  createMigrationsTable(db)
 
   const applied = db.prepare('SELECT version, checksum FROM schema_migrations ORDER BY version').all() as unknown as AppliedRow[]
   const byVersion = new Map(migrations.map((m) => [m.version, m]))
@@ -76,7 +81,7 @@ export async function migrate(db: DatabaseSync, migrations: Migration[], options
     return { status: 'failed', reason: 'checksum', version: pending[0]!.version, schemaVersion }
   }
 
-  const backupFile = schemaVersion > 0 ? await backupDatabase(db, options.backupsDir, schemaVersion, options.now) : undefined
+  const backupFile = schemaVersion > 0 && options.backupsDir !== undefined ? await backupDatabase(db, options.backupsDir, schemaVersion, options.now) : undefined
   const record = db.prepare('INSERT INTO schema_migrations (version, name, checksum, applied_at) VALUES (?, ?, ?, ?)')
 
   // Todas las pendientes en una sola transacción: o se aplican todas o ninguna (TM9).

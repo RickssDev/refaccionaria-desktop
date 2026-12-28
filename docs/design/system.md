@@ -1,12 +1,12 @@
 ---
 status: draft            # draft | approved (solo el usuario aprueba)
 source: chosen
-version: 1.0.0
+version: 2.1.0
 html: docs/design/system.html
 canvas: null
 widths: [390, 1440]          # del ciclo del sistema; pantallas del escritorio: 1366, 1920
 created: 2026-12-03
-updated: 2026-12-21
+updated: 2026-12-28
 ---
 
 # Sistema de diseño de Refaccionaria
@@ -17,32 +17,48 @@ incorporar" del plan que lo necesite). Vista: [system.html](system.html).
 
 ## Dirección
 
-Territorio A · **Remisión — "Cuenta clara, pieza correcta"** (candidato 2 del ciclo, aceptado
-por criterios). Quien llega debe sentir que está en un mostrador honesto: encuentra la pieza que
-le queda a su moto, ve el precio sin letra chica y su compra se arma como una nota. El mismo
-lenguaje sirve al mostrador de escritorio, donde la venta es literalmente una nota de remisión.
-Dirección creativa: [creative-direction.md](creative-direction.md).
+**Los colores del logo del cliente sobre un mostrador honesto** (spec 006, a petición del usuario): barra negra con
+las cuatro franjas del atardecer, hojas blancas sobre un gris muy claro, rojo solo para actuar y amarillo para lo
+elegido, como con marcador. Es la misma marca que la tienda web. Del territorio original «Remisión — Cuenta clara,
+pieza correcta» se conservan los renglones, la cuenta con regla doble y el nº de parte y la compatibilidad como
+protagonistas. Dirección creativa: [creative-direction.md](creative-direction.md).
 
 ## Color
 
 | Token | Valor | Uso | Contraste sobre su fondo |
 |---|---|---|---|
-| `--color-bg` | `#F5EFE3` | Fondo base (papel crema) | — |
-| `--color-surface` | `#FFFDF7` | Hoja de remisión, campos, paneles | — |
-| `--color-text` | `#1D1B17` | Texto principal (tinta) | 15.0:1 sobre --color-bg · 16.9:1 sobre --color-surface |
-| `--color-text-muted` | `#5B554A` | Texto secundario | 6.5:1 sobre --color-bg · 7.3:1 sobre --color-surface |
-| `--color-primary` | `#1F45A0` | Acción principal, sello, enlaces (azul de sello) | 7.6:1 sobre --color-bg |
-| `--color-on-primary` | `#FFFFFF` | Texto sobre la acción principal | 8.7:1 sobre --color-primary |
-| `--color-border` | `#8A8273` | Bordes de control | 3.7:1 sobre --color-surface · 3.3:1 sobre --color-bg |
-| `--color-rule` | `#D9CFBC` | Líneas de renglón (decorativo; nunca texto ni borde de control) | — |
-| `--color-focus` | `#1F45A0` | Anillo de foco (3 px) | 7.6:1 sobre --color-bg |
-| `--color-danger` | `#A42A1F` | Errores | 6.3:1 sobre --color-bg |
-| `--color-success` | `#1F6B3A` | Confirmaciones | 5.7:1 sobre --color-bg |
-| `--color-warning` | `#8A5A00` | Avisos | 5.2:1 sobre --color-warning-bg |
-| `--color-warning-bg` | `#FBEFD0` | Fondo de aviso | texto 15.0:1 |
+| `--color-bg` | `#F5F3F1` | Gris muy claro detrás de las hojas y de lo que se abre en un renglón | — |
+| `--color-surface` | `#FFFFFF` | Hojas, campos y ventanas | — |
+| `--color-text` | `#141211` | Texto, reglas y filete de lo elegido (negro del logo) | 18.6:1 sobre --color-surface · 16.8:1 sobre --color-bg · 13.5:1 sobre --sol-1 · 9.8:1 sobre --sol-2 |
+| `--color-text-muted` | `#5A5450` | Texto secundario | 7.4:1 sobre --color-surface · 6.7:1 sobre --color-bg · 5.4:1 sobre --sol-1 |
+| `--color-primary` | `#C9302C` | Solo la acción principal | — |
+| `--color-primary-strong` | `#A82420` | La acción principal con el ratón encima | — |
+| `--color-on-primary` | `#FFFFFF` | Texto sobre la acción principal | 5.3:1 sobre --color-primary · 7.1:1 sobre --color-primary-strong |
+| `--color-border` | `#8A837D` | Bordes de control | 3.7:1 sobre --color-surface · 3.3:1 sobre --color-bg |
+| `--color-rule` | `#E2DEDA` | Líneas de renglón y borde de la hoja (decorativo) | — |
+| `--color-focus` | `#141211` | Anillo de foco (3 px) sobre claro | 18.6:1 sobre --color-surface |
+| `--color-focus-on-bar` | `var(--sol-2)` | Anillo de foco sobre la barra | 9.8:1 sobre --color-bar |
+| `--color-danger` | `#9B1C1C` | Errores, «Agotado» y botón de peligro; siempre con ícono o texto | 8.1:1 sobre --color-surface · 6.9:1 sobre --color-danger-bg |
+| `--color-danger-bg` | `#FBE9E7` | Fondo de error y de «Agotado» | — |
+| `--color-success` | `#1F6B3A` | Confirmaciones | 5.6:1 sobre --color-success-bg |
+| `--color-success-bg` | `#E6F2EA` | Fondo de confirmación | — |
+| `--color-warning` | `#7A4B00` | Ícono de aviso y advertencia de un campo | 6.5:1 sobre --color-warning-bg |
+| `--color-warning-bg` | `#FDF1CF` | Fondo de aviso | — |
+| `--color-bar` | `#141211` | Barra de la app | — |
+| `--color-on-bar` | `#FFFFFF` | Texto de la barra | 18.6:1 sobre --color-bar |
+| `--color-on-bar-muted` | `#C9C4BE` | Secciones no actuales, rol y bordes en la barra | 10.7:1 sobre --color-bar |
+| `--color-icon-forced` | `CanvasText` | Íconos en contraste alto: el color de texto que Windows elija | — |
+| `--sol-1` | `#F5DA83` | Amarillo del logo: renglón elegido y opción señalada | encima solo texto negro |
+| `--sol-2` | `#F6AE4D` | Naranja: «Por surtir», sección actual y filete de aviso | encima solo texto negro |
+| `--sol-3` | `#E96A47` | Coral: solo franjas e ícono | — |
+| `--sol-4` | `#D43F3B` | Rojo del logo: solo franjas e ícono | — |
 
 Todo color de texto declara su contraste calculado (WCAG: ≥ 4.5:1 texto normal, ≥ 3:1 texto grande
-y bordes de control). Modo oscuro: no aplica (decisión del usuario, 2026-12-03).
+y bordes de control). Son decorativos, y nunca la única señal: `--color-rule`, las franjas y el filete naranja.
+Modo oscuro: no aplica (decisión del usuario, 2026-12-03).
+
+**Mismos valores que la tienda web** (spec 006 CA8). Los nombres coinciden salvo dos: el `--color-bg` de la web es
+aquí `--color-surface`, y su `--color-surface-2` es aquí `--color-bg`.
 
 ## Tipografía
 
@@ -73,9 +89,11 @@ Cada token de tamaño declara su **modo**: `fijo`, `fluido` o `corte N px`. `--s
 - Escala de espaciado: `--space-1` … `--space-8` = 4, 8, 12, 16, 24, 32, 48, 64 px.
 - Margen lateral de pantalla: `--space-gutter` = 16px móvil · 32px desde 900 px.
 - Radios: `--radius-sm` 2px · `--radius-md` 4px · `--radius-lg` 6px (papel, casi recto).
+- Franjas bajo la barra: `--stripe` 2px cada una.
 - Bordes: `--border-width` 1px; regla de encabezado y total: 2 px sólida o 3 px doble de `--color-text`.
 - Sombras: `--shadow-1` = `0 1px 0 --color-rule, 0 2px 6px` tinta al 8 % (solo la hoja).
 - Desplazamiento del botón activo: `--press-offset` 1px.
+- Botón deshabilitado: `--opacity-disabled` 50%.
 - Objetivo de toque mínimo: `--touch-min` 44px; controles de la franja de búsqueda: `--field-search` 52px.
 - Medida de texto: `--measure` 34rem; ancho máximo de página `--page-max` 1200px; ancho máximo de
   la hoja de una pantalla de gestión `--sheet-max` 56rem (spec 002).
@@ -87,18 +105,19 @@ Cada token de tamaño declara su **modo**: `fijo`, `fluido` o `corte N px`. `--s
 ## Componentes
 
 ### Botón
-Primario (azul de sello, una acción principal por pantalla), secundario (hoja con borde de
-tinta: "Agregar a la nota"), peligro (borde y texto `--color-danger`). Estados: reposo, hover
-(primario → tinta), foco (anillo 3 px), activo (baja `--press-offset`), deshabilitado (50 %), cargando
-(`aria-busy`, giro que se detiene con movimiento reducido). Altura ≥ `--touch-min`. En escritorio
-admite atajo visible con `<kbd>`.
+Primario (rojo, una acción principal por zona), secundario (hoja con borde de tinta) y **peligro** (contorno y texto
+`--color-danger` con una «×»; se combina con cualquier tamaño y nunca va relleno, tampoco con el ratón encima). El de
+peligro es solo para «Desactivar» y «Eliminar»; «Quitar» algo sin guardar es un botón normal. Estados: reposo, hover
+(primario → `--color-primary-strong`), foco (anillo 3 px), activo (baja `--press-offset`), deshabilitado (50 %),
+cargando (`aria-busy`). Altura ≥ `--touch-min`. No nombra teclas: el programa no tiene atajos
+propios (P21, spec 007).
 **Botón de renglón** (variante, spec 002): acciones secundarias dentro de un renglón elegido;
-alto `--touch-min`, texto `--text-small`, relleno `--space-1` `--space-3`, borde `--color-border`,
-fondo transparente y `<kbd>` con su atajo.
+alto `--touch-min`, texto `--text-small`, relleno `--space-1` `--space-3`, borde `--color-border` y
+fondo transparente.
 
 ### Campo de formulario
 Etiqueta visible arriba en negrita pequeña, ayuda debajo en `--text-small`, error junto al campo
-con borde de 2 px `--color-danger` y texto que dice qué hacer (`aria-invalid`, `aria-describedby`).
+con borde de 2 px `--color-danger`, ícono «!» y texto que dice qué hacer (`aria-invalid`, `aria-describedby`).
 Datos (CP, nº de parte, nº de operación) en `--font-mono`. Altura ≥ `--touch-min`.
 
 ### Lista o tarjeta → Renglón de remisión (componente firma)
@@ -108,16 +127,23 @@ Dibujo de la pieza (48/64 px) · nombre (h3) · nº de parte en mono · **sello*
 descripción, compra alineada a la derecha). No hay rejilla de tarjetas.
 
 ### Barra de la app (spec 002)
-Marco común de la app de escritorio, sobre `--color-surface` con regla inferior de 2 px de tinta.
-Marca a la izquierda; navegación del rol (`nav aria-label="Secciones"`) con su atajo en `<kbd>` y
-la sección actual en `--color-primary` con subrayado de 3 px (`aria-current="page"`); a la derecha
-nombre y rol, «Mi contraseña» (botón callado) y «Salir» (secundario). En la Entrada solo lleva la
+Marco común de la app de escritorio, sobre `--color-bar` con texto `--color-on-bar`. Bajo ella, las cuatro **franjas**
+(`--sol-1` a `--sol-4`, `--stripe` cada una), que no ocupan lugar.
+Marca a la izquierda; navegación del rol (`nav aria-label="Secciones"`) con
+la sección actual en `--color-on-bar` con subrayado `--sol-2` de 3 px (`aria-current="page"`), las demás en
+`--color-on-bar-muted`; a la derecha
+nombre y rol, «Mi contraseña» y «Salir», en contorno; si «Mi contraseña» es la pantalla actual, se invierte. En la Entrada solo lleva la
 marca y la fecha en mono.
+
+Con las cuatro secciones del administrador cabe en una línea a 1366 px (spec 005): separación entre
+grupos `--space-4`, enlaces con `--space-2` a los lados, botones con
+`--space-3` y el nombre en una sola línea. No admite una quinta sección: la siguiente debe replantear
+la navegación.
 
 ### Renglón elegible (spec 002)
 Renglón de una hoja con el nombre en negrita y los metadatos debajo en `--text-small` (rol ·
-**estado** · nota). El elegido lleva un filete `--color-primary` de 3 px a la izquierda y se **abre**
-en su sitio con lo que se hace con él (en la Entrada, contraseña y «Entrar»; en Usuarios, los
+**estado** · nota). El elegido lleva un filete `--color-text` de 3 px a la izquierda y su línea en `--sol-1`, y se **abre**
+en su sitio, sobre `--color-bg`, con lo que se hace con él (en la Entrada, contraseña y «Entrar»; en Usuarios, los
 botones de renglón). Se recorre con ↑ ↓ con radios en un `fieldset`, tanto para entrar como para
 gestionar: un `listbox`/`option` no admite botones dentro del renglón (axe: `nested-interactive`,
 `aria-required-children`; decisión del usuario 2026-12-15). Estados: normal, elegido, en espera y desactivado (tinta
@@ -129,13 +155,14 @@ Variante del Renglón elegible para el catálogo: código · nombre con nº de p
 medida · años o «Le queda a» · anaquel · existencia («Hay») · precio, alineados en columnas
 (`--col-*`) con un encabezado discreto en `--text-small`. Código, medida, anaquel y precio en mono;
 existencia y precio, a la derecha; bajo el precio, «por litro» o «por metro» si no se cuenta por
-pieza. El elegido lleva el filete azul y se abre con el detalle en una línea y, debajo, dos grupos de
+pieza. El elegido lleva el filete negro y su línea en `--sol-1`, y se abre con el detalle en una línea y, debajo, dos grupos de
 botones de renglón: a la izquierda los de existencia, con borde de tinta; a la derecha los de gestión. Con moto elegida, los universales van al final bajo su propio título. Se recorre con
 ↑ ↓ con radios en un `fieldset`. Un dato vacío se muestra con «—».
 
 ### Existencia (spec 004)
 Cifra a `--text-h2` en la letra de datos y unidad en `--text-small` con la letra de texto. «Agotado»
-en `--color-danger`; «Por surtir» bajo la cifra en `--color-warning`; «Sin contar» en
+en etiqueta de fondo `--color-danger-bg` con texto y contorno `--color-danger`; «Por surtir» bajo la cifra en etiqueta
+`--sol-2` con texto y contorno negros; «Sin contar» en
 `--color-text-muted`. Siempre con texto: el color solo apoya. Se lee «Hay 12 piezas».
 
 ### Cuenta del movimiento (spec 004)
@@ -148,11 +175,23 @@ Fecha y hora · qué pasó, con persona, costo y nota debajo · cambio con signo
 información secundaria: peso normal. Los datos se cortan entre uno y otro completos, sin «·» suelto.
 «3 → 2» se lee «había 3, quedó 2».
 
+### Renglón de respaldo (spec 005)
+Variante del Renglón elegible: fecha y hora (la hora en mono) · tipo · tamaño en mono a la derecha,
+bajo los encabezados «Fecha», «Tipo» y «Tamaño» en `--text-small`. El elegido lleva el filete negro, su línea en `--sol-1`,
+la fecha en negrita y se abre con «Restaurar este respaldo». Se recorre con ↑ ↓ con radios en un
+`fieldset`.
+
+### Cuenta de restauración (spec 005)
+Tabla de tres columnas: qué trae · Hoy hay · Quedarán. Hermana de la Cuenta del movimiento: la última
+columna, a `--text-h2` y en la letra de datos; las demás, en peso normal. En una PC nueva no lleva
+«Hoy hay».
+
 ### Franja de búsqueda (spec 003)
-`role="search"` sobre la hoja: buscador, moto y categoría en una fila, cada uno con su etiqueta y su
-tecla visible. Controles de `--field-search` de alto con borde de tinta; el buscador destaca con
-borde de 2 px y texto `--text-h2`, y recibe el foco al abrir la pantalla. Las demás acciones de la
-hoja pesan menos: botones callados o de renglón.
+`role="search"` sobre la hoja: buscador, moto y categoría en una fila, cada uno con su etiqueta.
+Controles de `--field-search` de alto con borde `--color-border`; el buscador destaca con
+borde negro de 3 px y texto `--text-h2`, y recibe el foco al abrir la pantalla. Las demás acciones de la
+hoja pesan menos: botones callados o de renglón. En la lista de motos, la opción señalada va en `--sol-1` con filete
+negro de 3 px: indica dónde está el teclado.
 
 ### Hoja de remisión y nota
 Superficie `--color-surface` con borde, sombra mínima y **remate dentado** abajo. Encabezado con
@@ -161,15 +200,17 @@ importe; **total** tras regla doble. Se usa para: búsqueda "Elige tu moto", car
 venta de mostrador, ticket impreso y tarjeta para compartir.
 
 ### Sello
-Texto en `--color-primary` con borde de 2 px. Variante "pagado": girado −4°, solo para estados
-confirmados. Nunca es el único indicador: siempre lleva texto.
+Texto en `--color-text` con borde de 2 px, siempre recto. Nunca es el único indicador: siempre lleva texto.
 
 ### Índice de catálogo
 Enlaces con línea de puntos hasta la flecha, en 2 columnas; cada enlace ≥ `--touch-min`.
 
 ### Aviso, diálogo y mensajes
 Informativo, éxito (`role="status"`), error (`role="alert"`, dice qué no se perdió y cómo
-reintentar), advertencia sobre `--color-warning-bg`. Diálogo modal con foco atrapado, retorno del
+reintentar) y advertencia. Los tres últimos llevan fondo suave, filete a la izquierda e ícono: palomita en el éxito y «!»
+en error y advertencia, que además lleva el filete `--sol-2` más ancho. El informativo y la advertencia de un campo no
+llevan ícono. De las fallas al iniciar, la de la base es un aviso de error con su «!» y la de la
+sesión lo lleva en el título. Diálogo modal con foco atrapado, retorno del
 foco y verbo en el botón de confirmación ("Cancelar venta").
 
 ### Estados de pantalla
@@ -183,9 +224,12 @@ Vacío con acción ("Tu nota está vacía" → "Elegir mi moto"), cargando (`ari
 
 ## Iconografía
 
-- Estilo: línea, retícula de 64, trazo 2 (dibujos de pieza) y 1.75–2 en íconos de interfaz,
-  extremos rectos; SVG en línea, sin librerías de íconos salvo ADR.
-- Tamaños: dibujos de pieza 48 px (móvil) y 64–72 px (escritorio); íconos de interfaz 20–22 px;
+- Estilo: línea, retícula de 64, trazo 2 (dibujos de pieza), extremos rectos; SVG en línea, sin librerías de íconos salvo ADR.
+- Íconos de interfaz («!», palomita y «×»): retícula de 24, trazo 2 (la «×», 2.5), como máscara en el CSS. Toman el color
+  del texto o el de su aviso y no se anuncian: el texto dice lo mismo. En contraste alto de Windows se pintan con el color de texto del sistema.
+- Texto seleccionado: `--color-text` sobre `--sol-1`.
+- Tamaños: dibujos de pieza 48 px (móvil) y 64–72 px (escritorio); íconos de interfaz `--space-4` junto
+  a texto o en botones, `--space-5` en avisos y `--space-6` en la falla al iniciar;
   marco táctil ≥ `--touch-min`.
 - Origen y licencia: dibujados para el proyecto (`data-origen="dibujada"`).
 - Logos de terceros (Mercado Pago, WhatsApp): solo donde una spec lo pida, en un solo color del
@@ -218,16 +262,14 @@ Vista: `system.html#compartir`.
 
 | Archivo | Tamaño | Origen | Estado |
 |---|---|---|---|
-| `favicon.svg` | vectorial (retícula de 64) | monograma provisional "R" en sello | pendiente (spec del catálogo) |
+| `favicon.svg` | vectorial (retícula de 64) | monograma provisional "R" sobre las franjas | pendiente (spec del catálogo) |
 | `favicon-32.png` | 32×32 | rasterizado del SVG | pendiente |
-| `apple-touch-icon.png` | 180×180 | el mismo dibujo con fondo `--color-bg` y margen interior | pendiente |
-| `icon.ico` (escritorio) | 16, 32, 48 y 256 px | rasterizado del monograma sobre `--color-bg` (`build/icon.png` 256 px → `.ico` por electron-builder) | en esta spec (001) |
+| `apple-touch-icon.png` | 180×180 | el mismo dibujo | pendiente |
+| `icon.ico` (escritorio) | 16, 32, 48 y 256 px | rasterizado de `build/icon.svg` (`build/icon.png` 256 px → `.ico` por electron-builder) | spec 006 |
 
-- **Dibujo:** cuadro de sello de 50/64 con trazo 6 en `--color-primary`, girado −4°, y una "R"
-  construida con trazos rectos y un arco (no es texto) sobre fondo `--color-bg`.
-- **Texto convertido a trazos:** la "R" ya es un trazo, sin `<text>`.
-- **Legible a 16 y 32 px** en pestaña clara y oscura: el fondo crema propio lo separa de la pestaña oscura.
-- `theme-color`: `--color-bg` (`#F5EFE3`).
+- **Dibujo:** cuadro de esquinas redondeadas (12 de 64) con las cuatro franjas del logo y una "R" negra encima, igual que en
+  la tienda web. La "R" es un trazo, sin `<text>`.
+- **Legible a 16 y 32 px** sobre claro y oscuro.
 - Monograma provisional hasta que el proyecto tenga logo (decisión del usuario pendiente).
 
 ### Tarjeta para compartir
@@ -243,16 +285,16 @@ sistema; peso ≤ 300 kB.
 |---|---|---|---|
 | Lienzo | 1200×630, margen seguro 60 px | — | `--color-bg` |
 | Hoja | 760 px de ancho, centrada; padding 40/48/56; dentado de 14 px | — | `--color-surface`, `--color-border`, `--shadow-1` |
-| Marca | arriba a la izquierda de la hoja; monograma 48 px + nombre | Atkinson Next 700, 30 px | `--color-primary`, `--color-text` |
+| Marca | arriba a la izquierda de la hoja; monograma 48 px + nombre | Atkinson Next 700, 30 px | `--sol-1` a `--sol-4`, `--color-text` |
 | Título | debajo de la marca, máx. 2 líneas | Atkinson Next 700, 50/55 px | `--color-text` |
 | Contexto | debajo del título | Atkinson Next 400 26 px (Mono en nº de parte) | `--color-text-muted` |
-| Sello + importe (productos) | renglón al pie de la hoja | Next 24 px · Mono 600 44 px | `--color-primary`, `--color-text` |
+| Sello + importe (productos) | renglón al pie de la hoja | Next 24 px · Mono 600 44 px | `--color-text` |
 
 - **Datos y de dónde salen:** título ← nombre del producto o `<title>` sin el nombre del sitio;
   contexto ← nº de parte o descripción de la ruta; sello ← compatibilidad registrada del producto;
   importe ← precio vigente en D1. Sin un dato, esa línea no aparece; sin título, se usa la general.
 - **Zona segura:** marca y título dentro del cuadrado central de 630×630 y a ≥ 60 px de los bordes.
-- **Contraste:** título 16.9:1, contexto 7.3:1, sello 8.5:1 sobre `--color-surface`.
+- **Contraste:** título y sello 18.6:1, contexto 7.4:1 sobre `--color-surface`.
 - **Variantes:** general (portada, catálogo y rutas sin imagen propia) · producto.
 - **`og:image:alt`:** el título de la página.
 - **Fuentes:** las del sitio, desde sus archivos.
@@ -264,13 +306,14 @@ sistema; peso ≤ 300 kB.
 |---|---|---|---|
 | Portada de la tienda (persuadir) | `system.html#inicio-m` · `candidatos/c2-pagina.html` | `system.html#inicio-d` | Barra, hoja "Elige tu moto", índice, renglones, cuenta clara |
 | Carrito "Nota" (operar) | `system.html#nota-m` | — | Hoja, líneas de nota, total, botones |
-| Mostrador de escritorio (operar) | — | `system.html#mostrador-d` | Campo de búsqueda, renglones con existencia, nota de venta, atajos `<kbd>` |
+| Mostrador de escritorio (operar) | — | `system.html#mostrador-d` | Campo de búsqueda, renglones con existencia, nota de venta |
 
 ## Reglas de uso
 
-- Momento protagonista: uno por página (la hoja de búsqueda en la portada; la nota en carrito y mostrador); escenas ligadas al scroll: ninguna; lo de alta frecuencia (atajos, navegación) no se anima.
+- Momento protagonista: uno por página (la hoja de búsqueda en la portada; la nota en carrito y mostrador); escenas ligadas al scroll: ninguna; lo de alta frecuencia (teclado, navegación) no se anima.
 - Efecto firma (remate dentado de la hoja): solo en hojas que son "una nota"; como máximo dos visibles por pantalla.
-- Azul de sello: nunca en párrafos; solo acción principal, enlaces, foco, sellos y estado "pagado".
+- Rojo: solo la acción principal, una por zona. Nunca en lo elegido, el foco, la sección actual ni párrafos.
+- Amarillo pleno: solo lo elegido. Naranja: avisos, «Por surtir», sección actual y foco sobre la barra. Encima, solo texto negro.
 - Mono solo para datos (nº de parte, medidas, folios, importes, cantidades); etiquetas y títulos en Atkinson Next. Sin mayúsculas espaciadas.
 - Colores semánticos siempre acompañados de texto.
 - Los estados se escriben: «En espera», «Desactivado», «Activo» y los bloqueos van siempre en texto; el color y la tinta atenuada solo apoyan (spec 002).
@@ -292,3 +335,6 @@ sistema; peso ≤ 300 kB.
 | 2026-12-14 | diseño | Cambios de la spec 002 (candidato c6) | Token `--sheet-max` 56rem; componentes «Barra de la app» y «Renglón elegible»; variante «Botón de renglón»; regla «los estados se escriben» | /design-spec 002 · docs/specs/002-usuarios-sesion/design.md |
 | 2026-12-21 | diseño | Cambios de la spec 003 (candidato c2) | Tokens `--field-search`, `--col-*` y `--filter-*`; componentes «Renglón de pieza» y «Franja de búsqueda» | /design-spec 003 · docs/specs/003-catalogo-compatibilidades/design.md |
 | 2026-12-22 | diseño | Cambios de la spec 004 (candidato c2) | Token `--col-stock` 8rem y `--col-years` de 13rem a 11rem; un rango de años no se parte; «Renglón de pieza» con existencia y dos grupos de acciones; componentes «Existencia», «Cuenta del movimiento» y «Renglón de movimiento» | /design-spec 004 · docs/specs/004-existencias/design.md |
+| 2026-12-23 | diseño | Cambios de la spec 005 (candidato c2) | Barra compacta para cuatro secciones a 1366 px; componentes «Renglón de respaldo» y «Cuenta de restauración»; sin tokens nuevos | /design-spec 005 · docs/specs/005-respaldo-restauracion/design.md |
+| 2026-12-28 | diseño | Cambios de la spec 006 (candidato c2) | Versión 2.0.0: colores del logo del cliente en lugar de papel crema y azul de sello; Barra negra con franjas, elegido amarillo, botón de peligro, íconos en avisos y errores, ícono del programa; el sello deja de ir girado | usuario · /design-spec 006 · docs/specs/006-colores-marca/design.md |
+| 2026-12-28 | diseño | Cambios de la spec 007 | Versión 2.1.0: sin `<kbd>` en botones, campos ni Barra; ninguna pantalla nombra teclas. Sin colores ni tokens nuevos | usuario · docs/specs/007-sin-atajos/design.md |

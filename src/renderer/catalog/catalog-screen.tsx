@@ -5,9 +5,9 @@ import { vehicleLabel, type VehicleOption } from '@shared/domain/fitment'
 import type { Api } from '@shared/ipc/channels'
 import type { CatalogItem, CatalogOptions } from '@shared/schemas/catalog'
 import { call, failureText } from '../app/ipc'
+import { BackupNotice, useBackupNotice } from '../backups/backup-notice'
 import { Button } from '../components/button'
 import { AlertRegion, StatusRegion } from '../components/notice'
-import { useShortcuts } from '../components/use-shortcuts'
 import { MovementScreen } from '../stock/movement-screen'
 import { count, emptyText, summaryText } from './catalog-text'
 import { ListsScreen } from './lists-screen'
@@ -48,8 +48,9 @@ const toInput = ({ text, vehicle, categoryId, low }: Query) => ({
 })
 
 /** Catálogo (003, candidato c2): buscar, filtrar por moto y elegir una pieza, todo con teclado. */
-export function CatalogScreen({ api, role, guard }: { api: Api; role: Role; guard: LeaveGuard }) {
+export function CatalogScreen({ api, role, guard, onBackups }: { api: Api; role: Role; guard: LeaveGuard; onBackups: () => void }) {
   const manage = can(role, 'catalog.manage')
+  const backupTexts = useBackupNotice(api, can(role, 'backups.manage'))
   const [query, setQuery] = useState(NO_FILTER)
   const [found, setFound] = useState<Found | null>(null)
   const [options, setOptions] = useState<CatalogOptions>({ categories: [], models: [] })
@@ -130,7 +131,7 @@ export function CatalogScreen({ api, role, guard }: { api: Api; role: Role; guar
 
   const items = found?.items ?? []
   const chosen = items.find((item) => item.id === selected)
-  // Con el dibujo, como los atajos: lo que se teclea al volver ya cae en su sitio.
+  // Con el dibujo, no después: lo que se teclea al volver ya cae en su sitio.
   useLayoutEffect(() => {
     const target = focus.current
     if (target === null || view.kind !== 'list' || (found && found === stale.current)) return
@@ -208,20 +209,12 @@ export function CatalogScreen({ api, role, guard }: { api: Api; role: Role; guar
     change({ inactive: !query.inactive, low: false })
     strip.current?.search()
   }
-  const toggleLow = query.inactive || isEmpty
-    ? undefined
-    : () => {
-        change({ low: !query.low })
-        strip.current?.search()
-      }
-
-  /** Va a un campo de la franja. Lo pide quien atiende: ya no se mueve el foco a la pieza que se esperaba. */
-  const goTo = (field: 'search' | 'vehicle' | 'category') => {
-    focus.current = null
-    strip.current?.[field]()
+  const toggleLow = () => {
+    change({ low: !query.low })
+    strip.current?.search()
   }
-  const editable = manage && chosen?.active ? chosen : undefined
-  const openNew = manage && !query.inactive ? () => openForm({ mode: 'new' }) : undefined
+
+  const openNew = () => openForm({ mode: 'new' })
   const openMovement = (productId: string, movement: 'entrada' | 'conteo', from: 'list' | 'sheet' = 'list') => {
     setStatus('')
     setView({ kind: 'movement', productId, movement, from })
@@ -230,21 +223,6 @@ export function CatalogScreen({ api, role, guard }: { api: Api; role: Role; guar
     setStatus('')
     setView({ kind: 'lists' })
   }
-  useShortcuts({
-    'Ctrl+N': openNew,
-    'Alt+M': manage ? openLists : undefined,
-    'Alt+E': editable && (() => openForm({ mode: 'edit', productId: editable.id })),
-    'Ctrl+D': editable && (() => openForm({ mode: 'duplicate', productId: editable.id })),
-    F6: toggleLow,
-    F7: editable && (() => openMovement(editable.id, 'entrada')),
-    F8: editable && (() => openMovement(editable.id, 'conteo')),
-    F2: () => goTo('search'),
-    F3: () => goTo('vehicle'),
-    F4: () => goTo('category'),
-    'Alt+Q': query.vehicle ? clearVehicle : undefined,
-    'Alt+I': manage ? toggleInactive : undefined,
-    'Alt+R': manage && chosen && !chosen.active ? () => void reactivate(chosen) : undefined
-  }, view.kind === 'list')
 
   const filtered = Boolean(shown.vehicle) && !shown.inactive
   const own = filtered ? items.filter((item) => !item.universal) : items
@@ -261,31 +239,31 @@ export function CatalogScreen({ api, role, guard }: { api: Api; role: Role; guar
         manage &&
         item.active && (
           <>
-            <Button variant="stock" shortcut="F7" onClick={() => openMovement(item.id, 'entrada')}>
+            <Button variant="stock" onClick={() => openMovement(item.id, 'entrada')}>
               Entrada
             </Button>
-            <Button variant="stock" shortcut="F8" onClick={() => openMovement(item.id, 'conteo')}>
+            <Button variant="stock" onClick={() => openMovement(item.id, 'conteo')}>
               Ajuste
             </Button>
           </>
         )
       }
     >
-      <Button variant="row" shortcut="Enter" onClick={() => openSheet(item)}>
+      <Button variant="row" onClick={() => openSheet(item)}>
         Ver ficha
       </Button>
       {manage && item.active && (
         <>
-          <Button variant="row" shortcut="Alt+E" onClick={() => openForm({ mode: 'edit', productId: item.id })}>
+          <Button variant="row" onClick={() => openForm({ mode: 'edit', productId: item.id })}>
             Editar
           </Button>
-          <Button variant="row" shortcut="Ctrl+D" onClick={() => openForm({ mode: 'duplicate', productId: item.id })}>
+          <Button variant="row" onClick={() => openForm({ mode: 'duplicate', productId: item.id })}>
             Duplicar
           </Button>
         </>
       )}
       {manage && !item.active && (
-        <Button variant="row" shortcut="Alt+R" onClick={() => void reactivate(item)}>
+        <Button variant="row" onClick={() => void reactivate(item)}>
           Reactivar
         </Button>
       )}
@@ -357,8 +335,13 @@ export function CatalogScreen({ api, role, guard }: { api: Api; role: Role; guar
         onVehicle={(vehicle) => change({ vehicle })}
         onCategory={(categoryId) => change({ categoryId })}
         onEnterList={enterList}
+        onFocus={() => {
+          // Lo pide quien atiende: ya no se mueve el foco a la pieza que se esperaba.
+          focus.current = null
+        }}
       />
-      <section className="nota nota--wide" aria-labelledby="catalogo-titulo" aria-busy={found === null || undefined}>
+      {can(role, 'backups.manage') && <BackupNotice texts={backupTexts ?? []} onOpen={onBackups} />}
+      <section className={`nota nota--wide${backupTexts ? '' : ' nota--pending'}`} aria-labelledby="catalogo-titulo" aria-busy={found === null || undefined}>
         <div className="nota__head">
           <div>
             <h1 id="catalogo-titulo">{shown.inactive ? 'Productos inactivos' : shown.low ? 'Por surtir' : (shown.vehicle?.label ?? 'Catálogo')}</h1>
@@ -368,17 +351,17 @@ export function CatalogScreen({ api, role, guard }: { api: Api; role: Role; guar
           </div>
           <div className="p__actions">
             {query.vehicle && (
-              <Button variant="quiet" shortcut="Alt+Q" onClick={clearVehicle}>
+              <Button variant="quiet" onClick={clearVehicle}>
                 Quitar moto
               </Button>
             )}
             {!shown.inactive && !isEmpty && (
-              <Button variant="secondary" shortcut="F6" onClick={toggleLow}>
+              <Button variant="secondary" onClick={toggleLow}>
                 {query.low ? 'Ver todo' : 'Ver por surtir'}
               </Button>
             )}
             {manage && !shown.inactive && (
-              <Button variant={isEmpty ? 'primary' : 'quiet'} shortcut="Ctrl+N" onClick={openNew}>
+              <Button onClick={openNew}>
                 Agregar producto
               </Button>
             )}
@@ -416,19 +399,12 @@ export function CatalogScreen({ api, role, guard }: { api: Api; role: Role; guar
           </div>
         )}
         <div className="nota__foot small muted">
-          <span>
-            {items.length > 0 && (
-              <>
-                <kbd>↑</kbd> <kbd>↓</kbd> elegir pieza
-              </>
-            )}
-          </span>
           {manage && (
             <span className="p__actions">
-              <Button variant="row" shortcut="Alt+M" onClick={openLists}>
+              <Button variant="row" onClick={openLists}>
                 Motos y categorías
               </Button>
-              <Button variant="row" shortcut="Alt+I" onClick={toggleInactive}>
+              <Button variant="row" onClick={toggleInactive}>
                 {query.inactive ? 'Ver activos' : 'Ver inactivos'}
               </Button>
             </span>

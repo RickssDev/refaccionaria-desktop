@@ -5,7 +5,6 @@ import { ROLE_LABEL } from '../components/app-bar'
 import { Button } from '../components/button'
 import { AlertRegion, StatusRegion } from '../components/notice'
 import { SelectableRow } from '../components/selectable-row'
-import { useShortcuts } from '../components/use-shortcuts'
 import { call, failureText } from '../app/ipc'
 import { CreateUserDialog, LIMIT_TEXT, ResetPasswordDialog } from './user-dialog'
 
@@ -13,7 +12,7 @@ const MAX_ACTIVE = 3
 
 /**
  * Usuarios (candidato c6, CA5, CA7): renglones elegibles con radios (↑ ↓; refinado 2026-12-15),
- * el elegido se abre con sus acciones en una columna fija y los atajos actúan sobre él.
+ * el elegido se abre con sus acciones en una columna fija.
  */
 export function UsersScreen({ api }: { api: Api }) {
   const [users, setUsers] = useState<UserListItem[]>([])
@@ -63,14 +62,6 @@ export function UsersScreen({ api }: { api: Api }) {
     focusRow(target.id)
   }
 
-  useShortcuts({
-    'Ctrl+N': () => setDialog('create'),
-    'Alt+R': () => actionable && target.active && setDialog('reset'),
-    'Alt+A': () => void toggleRole(),
-    'Alt+D': () => void setActive(false),
-    'Alt+E': () => void setActive(true)
-  })
-
   const activeCount = users.filter((u) => u.active).length
 
   return (
@@ -79,16 +70,13 @@ export function UsersScreen({ api }: { api: Api }) {
         <h1 id="usuarios-titulo" ref={titleRef} tabIndex={-1}>
           Usuarios
         </h1>
-        <Button shortcut="Ctrl+N" onClick={() => setDialog('create')}>
+        <Button onClick={() => setDialog('create')}>
           Crear perfil
         </Button>
       </div>
       <div className="nota__sub small muted">
         <span>
           Máximo 3 perfiles, 2 administradores. Activos: <span className="mono">{activeCount}</span> de <span className="mono">{MAX_ACTIVE}</span>.
-        </span>
-        <span>
-          <kbd>↑</kbd> <kbd>↓</kbd> elegir
         </span>
       </div>
       <fieldset className="choices-group">
@@ -114,7 +102,7 @@ export function UsersScreen({ api }: { api: Api }) {
                   {!u.active && (
                     <>
                       {' '}
-                      · elígelo y pulsa <kbd>Alt+E</kbd> para reactivarlo
+                      · elígelo para reactivarlo
                     </>
                   )}
                   {u.isLastAdmin && <> · Es el único administrador activo: no se puede desactivar ni cambiar su rol.</>}
@@ -161,23 +149,23 @@ function Actions({ user, onReset, onRole, onActive }: { user: UserListItem; onRe
   if (!user.active)
     return (
       <div className="row-actions">
-        <Button variant="row" shortcut="Alt+E" onClick={() => onActive(true)}>
+        <Button variant="row" onClick={() => onActive(true)}>
           Reactivar
         </Button>
       </div>
     )
   return (
     <div className="row-actions">
-      <Button variant="row" shortcut="Alt+R" onClick={onReset}>
+      <Button variant="row" onClick={onReset}>
         Restablecer contraseña
       </Button>
       {!user.isLastAdmin && (
-        <Button variant="row" shortcut="Alt+A" onClick={onRole}>
+        <Button variant="row" onClick={onRole}>
           {user.role === 'admin' ? 'Hacer empleado' : 'Hacer administrador'}
         </Button>
       )}
       {!user.isLastAdmin && (
-        <Button variant="row" shortcut="Alt+D" onClick={() => onActive(false)}>
+        <Button variant="row" danger onClick={() => onActive(false)}>
           Desactivar
         </Button>
       )}

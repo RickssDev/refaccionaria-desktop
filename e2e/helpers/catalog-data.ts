@@ -27,10 +27,23 @@ export const piece = (window: Page, name: string) => main(window).getByRole('lis
 /** Espera a que la lista tenga exactamente estas piezas, en este orden. */
 export const expectPieces = (window: Page, names: string[]) => expect.poll(() => pieceNames(window)).toEqual(names)
 
-/** Abre una sección con su atajo y espera su título. */
-export async function openSection(window: Page, shortcut: string, title: string) {
+/** Un botón o una sección de la barra por su nombre completo. */
+export const control = (window: Page, name: string | RegExp) => window.getByRole('button', { name, exact: true }).or(window.getByRole('link', { name, exact: true }))
+/** Lo pulsa con el ratón y lo aparta, para no dejar nada resaltado. */
+export async function act(window: Page, name: string | RegExp) {
+  await control(window, name).click()
+  await window.mouse.move(0, 0)
+}
+/** Pulsa varios en la misma tarea: el segundo llega antes de que la pantalla responda al primero. */
+export const actTogether = (window: Page, ...names: string[]) =>
+  window.evaluate((all) => {
+    for (const name of all) [...document.querySelectorAll<HTMLElement>('button, a')].find((el) => el.textContent.trim() === name)!.click()
+  }, names)
+
+/** Abre una sección desde la barra y espera su título. */
+export async function openSection(window: Page, title: string) {
   await expect(heading(window)).toBeVisible()
-  await window.keyboard.press(shortcut)
+  await act(window, title)
   await expect(heading(window)).toHaveText(title)
 }
 

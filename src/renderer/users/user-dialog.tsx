@@ -67,10 +67,10 @@ export function CreateUserDialog({ api, onClose, onCreated }: { api: Api; onClos
         <Field label="Contraseña temporal" value={temporaryPassword} onChange={setTemporaryPassword} error={fields.temporaryPassword} inputRef={passwordRef} hint={TEMP_HINT} />
         <AlertRegion>{alert || undefined}</AlertRegion>
         <div className="form-actions">
-          <Button variant="quiet" shortcut="Esc" onClick={onClose}>
+          <Button variant="quiet" onClick={onClose}>
             Cancelar
           </Button>
-          <Button type="submit" shortcut="Enter" disabled={busy}>
+          <Button type="submit" disabled={busy}>
             Crear
           </Button>
         </div>
@@ -123,10 +123,10 @@ export function ResetPasswordDialog({ api, user, onClose, onDone }: { api: Api; 
         <Field label="Contraseña temporal" value={temporaryPassword} onChange={setTemporaryPassword} error={error} inputRef={ref} hint={TEMP_HINT} />
         <AlertRegion>{alert || undefined}</AlertRegion>
         <div className="form-actions">
-          <Button variant="quiet" shortcut="Esc" onClick={onClose}>
+          <Button variant="quiet" onClick={onClose}>
             Cancelar
           </Button>
-          <Button type="submit" shortcut="Enter" disabled={busy}>
+          <Button type="submit" disabled={busy}>
             Restablecer
           </Button>
         </div>

@@ -1,4 +1,4 @@
-import { useEffect, useId, useImperativeHandle, useRef, useState, type KeyboardEvent, type Ref } from 'react'
+import { useEffect, useId, useImperativeHandle, useRef, useState, type Ref } from 'react'
 import { LIMITS, yearsProblem, type ProductDraft } from '@shared/domain/catalog-rules'
 import { maxYear, rangeText } from '@shared/domain/fitment'
 import type { Api } from '@shared/ipc/channels'
@@ -6,7 +6,6 @@ import type { ModelOption } from '@shared/schemas/catalog'
 import { Button } from '../components/button'
 import { ConfirmDialog } from '../components/confirm-dialog'
 import { Field } from '../components/field'
-import { useShortcuts } from '../components/use-shortcuts'
 import { ModelDialog } from './model-dialog'
 import { VehicleField } from './vehicle-field'
 
@@ -66,7 +65,6 @@ export function FitmentsEditor({
     else if (target === 'model') modelRef.current?.focus()
     else (listRef.current?.querySelectorAll('button')[target.row] ?? modelRef.current)?.focus()
   })
-  useShortcuts({ 'Alt+M': value.universal ? undefined : () => setDialog('model') })
 
   // Mientras se escribe manda el texto: vacío es «sin moto», aunque hubiera una elegida.
   const hasModel = typed === null ? picked !== null : typed.trim() !== ''
@@ -77,7 +75,7 @@ export function FitmentsEditor({
       pending: () => pending,
       complete: () => {
         if (!pending) return true
-        setModelError('Falta agregarla: pulsa Enter, o borra lo escrito.')
+        setModelError('Falta agregarla: usa «Agregar», o borra lo escrito.')
         modelRef.current?.focus()
         return false
       }
@@ -154,18 +152,10 @@ export function FitmentsEditor({
       {value.fitments.length > 0 && (
         <ul ref={listRef} className="fit__list" aria-label="Modelos a los que le queda">
           {value.fitments.map((f, i) => (
-            <li
-              key={`${f.modelId}-${f.yearFrom}-${f.yearTo}`}
-              className="fit__row"
-              onKeyDown={(event: KeyboardEvent) => {
-                if (event.key !== 'Delete' || event.repeat) return
-                event.preventDefault()
-                remove(i)
-              }}
-            >
+            <li key={`${f.modelId}-${f.yearFrom}-${f.yearTo}`} className="fit__row">
               <strong>{labelOf(f.modelId)}</strong>
               <span className={f.yearFrom === null ? 'small' : 'mono'}>{rangeText(f)}</span>
-              <Button variant="row" shortcut="Supr" onClick={() => remove(i)}>
+              <Button variant="row" onClick={() => remove(i)}>
                 Quitar
                 <span className="sr-only">
                   {' '}
@@ -202,7 +192,7 @@ export function FitmentsEditor({
             />
             <Field label="Desde" type="text" mono numeric value={from} onChange={year(setFrom)} inputRef={fromRef} error={yearError} errorId={`${id}-years`} />
             <Field label="Hasta" type="text" mono numeric value={to} onChange={year(setTo)} error={yearError} errorId={`${id}-years`} />
-            <Button variant="row" shortcut="Enter" onClick={add}>
+            <Button variant="row" onClick={add}>
               Agregar
             </Button>
           </div>
@@ -215,8 +205,11 @@ export function FitmentsEditor({
         {error ?? ''}
       </p>
       {!value.universal && (
-        <p className="small muted">
-          Sin años, le queda a todos. ¿Falta el modelo? <kbd>Alt+M</kbd> lo agrega.
+        <p className="fit__more small muted">
+          <span>Sin años, le queda a todos. ¿Falta el modelo?</span>
+          <Button variant="row" onClick={() => setDialog('model')}>
+            Agregar modelo
+          </Button>
         </p>
       )}
       {dialog === 'model' && (

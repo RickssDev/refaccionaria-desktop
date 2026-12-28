@@ -1,7 +1,11 @@
 /// <reference lib="dom" />
 // El código dentro de evaluate() corre en la ventana: necesita los tipos del DOM.
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
-import { pieces, seedCatalog } from './helpers/catalog-data'
+import { pickNext } from './helpers/backup-data'
+import { act, pieces, seedCatalog } from './helpers/catalog-data'
 import { createAdmin, launchApp, loginAs, type LaunchedApp } from './helpers/launch'
 
 let launched: LaunchedApp | undefined
@@ -10,7 +14,7 @@ test.afterEach(async () => {
   launched = undefined
 })
 
-test('crear admin, salir, entrar, consultar el catálogo y abrir Usuarios sin ninguna petición fuera de la app; carga las fuentes del sistema (001 CA2, TM3; P12)', async () => {
+test('crear admin, salir, entrar, consultar el catálogo, copiar un respaldo y abrir Usuarios sin ninguna petición fuera de la app; carga las fuentes del sistema (001 CA2, TM3; P12)', async () => {
   launched = await launchApp()
   const { window } = launched
   const external: string[] = []
@@ -19,7 +23,7 @@ test('crear admin, salir, entrar, consultar el catálogo y abrir Usuarios sin ni
   })
   await window.reload()
   await createAdmin(window, 'Rosa Méndez', 'Clave-Rosa-2026')
-  await window.keyboard.press('Control+q')
+  await act(window, 'Salir')
   await loginAs(window, 'Rosa Méndez', 'Clave-Rosa-2026')
   await expect(window.getByRole('heading', { level: 1, name: 'Catálogo' })).toBeVisible()
   await seedCatalog(window)
@@ -29,14 +33,24 @@ test('crear admin, salir, entrar, consultar el catálogo y abrir Usuarios sin ni
   await expect(window.getByRole('radio', { name: 'Llanta trasera' })).toBeFocused()
   await window.keyboard.press('Enter')
   await expect(window.getByRole('heading', { level: 1, name: 'Llanta trasera' })).toBeVisible()
-  await window.keyboard.press('F8')
+  await act(window, 'Ajuste')
   await expect(window.getByLabel(/^Cuántas hay/)).toBeFocused()
   await window.keyboard.type('3')
-  await window.keyboard.press('Control+g')
+  await act(window, 'Guardar ajuste')
   await expect(window.getByRole('status').filter({ hasText: 'Hay 3 piezas' })).toBeVisible()
-  await window.keyboard.press('Alt+u')
+  await act(window, 'Usuarios')
   await expect(window.getByRole('heading', { level: 1, name: 'Usuarios' })).toBeVisible()
-  await window.keyboard.press('Alt+b')
+  const usb = mkdtempSync(join(tmpdir(), 'refaccionaria-usb-'))
+  try {
+    await pickNext(launched.app, usb)
+    await act(window, 'Respaldos')
+    await expect(window.getByRole('heading', { level: 1, name: 'Respaldos' })).toBeVisible()
+    await act(window, 'Copiar a USB')
+    await expect(window.getByRole('status').filter({ hasText: 'Copia guardada' })).toBeVisible()
+  } finally {
+    rmSync(usb, { recursive: true, force: true })
+  }
+  await act(window, 'Bitácora')
   await expect(window.getByRole('heading', { level: 1, name: 'Bitácora' })).toBeVisible()
 
   const loaded = await window.evaluate(async () => {

@@ -140,7 +140,7 @@ export async function applySupportReset(deps: SupportDeps): Promise<SupportReset
   const { payload, user } = result
   // Respaldo antes de tocar la base (P7). Si falla, el archivo se queda para reintentar.
   const version = (db.prepare('SELECT MAX(version) AS v FROM schema_migrations').get() as { v: number | null }).v ?? 0
-  await backupDatabase(db, deps.backupsDir, version, new Date(now))
+  await backupDatabase(db, deps.backupsDir, version, new Date(now), 'support')
 
   inTransaction(db, () => {
     db.prepare('UPDATE users SET password_hash = ?, must_change_password = 1, failed_attempts = 0, locked_until = NULL, updated_at = ? WHERE id = ?').run(

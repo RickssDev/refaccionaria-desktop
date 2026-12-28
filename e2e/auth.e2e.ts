@@ -4,6 +4,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 import type { Api } from '../src/shared/ipc/channels'
+import { act, control } from './helpers/catalog-data'
 import { createAdmin, launchApp, loginAs, seriousA11yViolations, waitForApp, type LaunchedApp } from './helpers/launch'
 
 const ADMIN = 'Rosa Méndez'
@@ -46,12 +47,12 @@ test('el primer arranque solo ofrece Crear administrador y, al crearlo, entra al
   await expect(window.getByRole('banner')).toContainText('Administrador')
 })
 
-test('entrar eligiendo con ↑ ↓ y Enter tarda menos de 2 s; Ctrl+Q sale; al reabrir pide contraseña (CA2, CA4)', async () => {
+test('entrar eligiendo con ↑ ↓ y Enter tarda menos de 2 s; «Salir» cierra la sesión; al reabrir pide contraseña (CA2, CA4)', async () => {
   launched = await launchApp({ keepData: true })
   let { window } = launched
   await createAdmin(window, ADMIN, ADMIN_PW)
   await api(window).createUser({ name: EMPLOYEE, role: 'empleado', temporaryPassword: TEMP_PW })
-  await window.keyboard.press('Control+q')
+  await act(window, 'Salir')
   await expect(heading(window)).toHaveText('¿Quién atiende?')
   expect(await seriousA11yViolations(window)).toEqual([])
 
@@ -60,7 +61,7 @@ test('entrar eligiendo con ↑ ↓ y Enter tarda menos de 2 s; Ctrl+Q sale; al r
   await window.keyboard.press('Enter')
   await sections(window).waitFor()
   expect(Date.now() - started).toBeLessThan(2_000)
-  await window.keyboard.press('Control+q')
+  await act(window, 'Salir')
   await expect(heading(window)).toHaveText('¿Quién atiende?')
 
   // La sesión vive solo en memoria: al reabrir, otra vez la Entrada.
@@ -80,7 +81,7 @@ test('contraseña incorrecta en la alerta; tras 5 fallos el perfil queda en espe
   const { window } = launched
   await createAdmin(window, ADMIN, ADMIN_PW)
   await api(window).createUser({ name: EMPLOYEE, role: 'empleado', temporaryPassword: TEMP_PW })
-  await window.keyboard.press('Control+q')
+  await act(window, 'Salir')
 
   await loginAs(window, EMPLOYEE, 'mala-mala-1')
   const alert = window.getByRole('alert').filter({ hasText: 'Contraseña incorrecta' })
@@ -108,7 +109,7 @@ test('la Entrada no se vuelve a montar: anuncia el 5.º fallo en su región y co
   const { window } = launched
   await createAdmin(window, ADMIN, ADMIN_PW)
   await api(window).createUser({ name: EMPLOYEE, role: 'empleado', temporaryPassword: TEMP_PW })
-  await window.keyboard.press('Control+q')
+  await act(window, 'Salir')
   // Reloj falso solo en el renderer: permite llegar al final de la espera sin esperar 5 min. El main
   // sigue con el reloj real y al actualizar responde que la espera continúa.
   await window.clock.install()
@@ -150,7 +151,7 @@ test('con todos los perfiles en espera, al terminar la espera el foco vuelve al 
   launched = await launchApp()
   const { window, userDataDir } = launched
   await createAdmin(window, ADMIN, ADMIN_PW)
-  await window.keyboard.press('Control+q')
+  await act(window, 'Salir')
   await window.clock.install()
 
   await loginAs(window, ADMIN, 'mala-mala-1')
@@ -182,7 +183,7 @@ test('una contraseña temporal obliga a Contraseña nueva y no deja navegar (CA6
   const { window } = launched
   await createAdmin(window, ADMIN, ADMIN_PW)
   await api(window).createUser({ name: EMPLOYEE, role: 'empleado', temporaryPassword: TEMP_PW })
-  await window.keyboard.press('Control+q')
+  await act(window, 'Salir')
 
   await loginAs(window, EMPLOYEE, TEMP_PW)
   await expect(heading(window)).toHaveText('Contraseña nueva')
@@ -209,5 +210,5 @@ test('una contraseña temporal obliga a Contraseña nueva y no deja navegar (CA6
   await expect(banner.getByText(/Mi contraseña/)).toBeVisible()
   await expect(banner.getByText(/Salir/)).toBeVisible()
   await expect(window.getByRole('link', { name: /Usuarios|Bitácora/ })).toHaveCount(0)
-  for (const shortcut of ['Alt+T', 'Alt+C', 'Ctrl+Q']) await expect(banner.locator('kbd', { hasText: shortcut })).toBeVisible()
+  for (const name of ['Catálogo', 'Mi contraseña', 'Salir']) await expect(control(window, name)).toBeVisible()
 })

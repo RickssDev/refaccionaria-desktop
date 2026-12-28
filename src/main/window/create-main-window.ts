@@ -57,7 +57,7 @@ export function createMainWindow(logger: Logger): BrowserWindow {
     minHeight: 640,
     show: false,
     title: 'Refaccionaria',
-    backgroundColor: '#F5EFE3', // --color-bg: evita el parpadeo blanco antes de pintar
+    backgroundColor: '#F5F3F1', // --color-bg: evita el parpadeo antes de pintar
     autoHideMenuBar: true,
     webPreferences: {
       preload: join(import.meta.dirname, '../preload/index.cjs'),

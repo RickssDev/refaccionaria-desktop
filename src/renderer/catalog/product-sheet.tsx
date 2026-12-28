@@ -8,7 +8,6 @@ import { call, failureText } from '../app/ipc'
 import { Button } from '../components/button'
 import { ConfirmDialog } from '../components/confirm-dialog'
 import { AlertRegion, StatusRegion } from '../components/notice'
-import { useShortcuts } from '../components/use-shortcuts'
 import { MovementHistory } from '../stock/movement-history'
 import { StockAmount } from '../stock/stock-amount'
 
@@ -73,15 +72,6 @@ export function ProductSheet({
   }
 
   const editable = manage && product?.active === true
-  useShortcuts({
-    Escape: onBack,
-    'Alt+E': editable ? onEdit : undefined,
-    'Ctrl+D': editable ? onDuplicate : undefined,
-    F7: editable ? () => onMove('entrada') : undefined,
-    F8: editable ? () => onMove('conteo') : undefined,
-    'Alt+D': editable ? () => setAsking(true) : undefined,
-    'Alt+R': manage && product?.active === false ? () => void setActive(true) : undefined
-  })
 
   const data: [label: string, value: ReactNode, mono?: boolean][] = product
     ? [
@@ -149,24 +139,24 @@ export function ProductSheet({
         </div>
       )}
       <div className="end">
-        <Button variant="quiet" shortcut="Esc" onClick={onBack}>
+        <Button variant="quiet" onClick={onBack}>
           Volver
         </Button>
         {editable && (
           <>
-            <Button variant="quiet" shortcut="Alt+D" onClick={() => setAsking(true)}>
+            <Button variant="quiet" danger onClick={() => setAsking(true)}>
               Desactivar
             </Button>
-            <Button variant="secondary" shortcut="Ctrl+D" onClick={onDuplicate}>
+            <Button variant="secondary" onClick={onDuplicate}>
               Duplicar
             </Button>
-            <Button shortcut="Alt+E" onClick={onEdit}>
+            <Button onClick={onEdit}>
               Editar
             </Button>
           </>
         )}
         {manage && product && !product.active && (
-          <Button shortcut="Alt+R" onClick={() => void setActive(true)}>
+          <Button onClick={() => void setActive(true)}>
             Reactivar
           </Button>
         )}
@@ -178,10 +168,10 @@ export function ProductSheet({
           actions={
             editable && (
               <>
-                <Button variant="stock" shortcut="F7" onClick={() => onMove('entrada')}>
+                <Button variant="stock" onClick={() => onMove('entrada')}>
                   Entrada
                 </Button>
-                <Button variant="stock" shortcut="F8" onClick={() => onMove('conteo')}>
+                <Button variant="stock" onClick={() => onMove('conteo')}>
                   Ajuste
                 </Button>
               </>
@@ -190,7 +180,7 @@ export function ProductSheet({
         />
       )}
       {asking && product && (
-        <ConfirmDialog title={`¿Desactivar ${product.name}?`} confirm="Desactivar" onConfirm={() => void setActive(false)} onClose={() => setAsking(false)}>
+        <ConfirmDialog title={`¿Desactivar ${product.name}?`} confirm="Desactivar" danger onConfirm={() => void setActive(false)} onClose={() => setAsking(false)}>
           {product.stockMilli !== null && product.stockMilli > 0 && (
             <p>
               <strong>

@@ -19,9 +19,10 @@ correcta. En el mostrador (escritorio), que el empleado cobre rápido y sin erro
 - Mostrador: admin y hasta 2 empleados en una PC con teclado, en interior, atendiendo a un cliente.
 
 ## Marca y color
-Sin logo, nombre comercial ni paleta (decisión del usuario, 2026-12-03): logotipo tipográfico
-provisional "Refaccionaria" y monograma provisional. Evitar la estética "racing" (negro + rojo o
-naranja + cromo).
+Colores del logo del cliente: negro, rojo, coral, naranja y amarillo (petición del usuario, 2026-12-24, spec 006;
+sustituye a "sin paleta" y a "evitar negro con rojo o naranja", 2026-12-03). El nombre y el logo del negocio no se
+usan todavía: logotipo tipográfico provisional "Refaccionaria" y monograma provisional. Sigue fuera la estética
+"racing": cromo, velocidad y letra itálica.
 
 ## Tipografía y modo
 Solo modo claro (mejor al sol y coherente con el ticket impreso) (decisión del usuario, 2026-12-03).
@@ -32,13 +33,13 @@ Investigación en `nicho.md` (completa); territorio elegido: **A · Remisión �
 
 ## Referencias
 - Gustan: RevZilla (selector de moto y compatibilidad en la ficha), McMaster-Carr (búsqueda por número de parte, sin ruido), Mercado Libre MX (precio y envío donde el público los espera).
-- No gustan: catálogos sin compatibilidad (Walmart MX refacciones); estética racing.
+- No gustan: catálogos sin compatibilidad (Walmart MX refacciones); cromo y velocidad.
 
 ## Concepto firma y clichés del sector
 - Concepto firma: el número de parte y la compatibilidad se leen como renglones de una nota de
   remisión; el carrito es literalmente una nota con total al pie, y el ticket del mostrador es la
   misma pieza impresa.
-- Clichés del sector a evitar: negro + rojo racing, fotos recortadas sobre blanco, rejilla de
+- Clichés del sector a evitar: cromo y velocidad, fotos recortadas sobre blanco, rejilla de
   tarjetas iguales con "Comprar", letra itálica de velocidad, banners de ofertas.
 
 ## Movimiento y densidad

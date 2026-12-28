@@ -1,9 +1,9 @@
-// Genera build/icon.png (256×256) desde el monograma provisional de docs/design/system.md.
+// Genera build/icon.png (256×256) desde build/icon.svg, el dibujo de docs/design/system.md → Íconos.
 // electron-builder convierte ese PNG en el .ico de la ventana, la barra de tareas y el instalador.
 // Uso: `pnpm build:icon`. Se ejecuta con Node y se relanza a sí mismo dentro de Electron para
 // rasterizar el SVG sin dependencias nuevas.
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -11,11 +11,7 @@ const here = fileURLToPath(import.meta.url)
 const output = resolve(dirname(here), '..', 'build', 'icon.png')
 const SIZE = 256
 
-// Mismo dibujo que system.html#compartir: fondo --color-bg, sello --color-primary girado −4°.
-const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="${SIZE}" height="${SIZE}">
-<rect width="64" height="64" fill="#F5EFE3"/>
-<g fill="none" stroke="#1F45A0" stroke-width="6" stroke-linecap="square" transform="rotate(-4 32 32)">
-<rect x="7" y="7" width="50" height="50"/><path d="M23 48V17h11a8.5 8.5 0 0 1 0 17H23M34 34l10 14"/></g></svg>`
+const svg = readFileSync(resolve(dirname(here), '..', 'build', 'icon.svg'), 'utf8')
 
 if (!process.versions.electron) {
   const { default: electronPath } = await import('electron')

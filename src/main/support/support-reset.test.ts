@@ -123,7 +123,7 @@ describe('archivo válido (CA11)', () => {
     expect(await applySupportReset(deps())).toEqual({ status: 'applied', userId: 'u-rosa' })
 
     // Respaldo antes de tocar la base: guarda la huella anterior (P7).
-    expect(backups()).toHaveLength(1)
+    expect(backups()).toEqual([expect.stringMatching(/^refaccionaria-\d{8}-\d{6}-esquema-4-antes-de-soporte\.sqlite$/)])
     const copy = new DatabaseSync(join(dir, 'backups', backups()[0]!), { readOnly: true })
     expect((copy.prepare("SELECT password_hash FROM users WHERE id = 'u-rosa'").get() as { password_hash: string }).password_hash).toBe('scrypt$anterior')
     copy.close()

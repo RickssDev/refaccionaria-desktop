@@ -3,7 +3,8 @@
 import { join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 import type { Api } from '../src/shared/ipc/channels'
-import { counted, main, pieces, seedCatalog, seedMovement } from './helpers/catalog-data'
+import { DAY, setMeta } from './helpers/backup-data'
+import { act, counted, main, pieces, seedCatalog, seedMovement } from './helpers/catalog-data'
 import { createAdmin, launchApp, loginAs, readLog, type LaunchedApp } from './helpers/launch'
 
 const ADMIN = 'Rosa Méndez'
@@ -33,13 +34,13 @@ test('un empleado no ve ni alcanza Usuarios ni Bitácora; la consola recibe FORB
   const { window } = launched
   await createAdmin(window, ADMIN, ADMIN_PW)
   // Sin sesión: igual de rechazado.
-  await window.keyboard.press('Control+q')
+  await act(window, 'Salir')
   await expect(heading(window)).toHaveText('¿Quién atiende?')
   expect(await fromConsole(window)).toEqual(['FORBIDDEN', 'FORBIDDEN', 'FORBIDDEN'])
 
   await loginAs(window, ADMIN, ADMIN_PW)
   await window.evaluate((pw) => (globalThis as unknown as { api: Api }).api.createUser({ name: 'Luis Ortega', role: 'empleado', temporaryPassword: pw }), 'Temporal-2026')
-  await window.keyboard.press('Control+q')
+  await act(window, 'Salir')
   await loginAs(window, EMPLOYEE, 'Temporal-2026')
   await expect(heading(window)).toHaveText('Contraseña nueva')
   expect(await fromConsole(window)).toEqual(['FORBIDDEN', 'FORBIDDEN', 'FORBIDDEN'])
@@ -49,18 +50,18 @@ test('un empleado no ve ni alcanza Usuarios ni Bitácora; la consola recibe FORB
   await window.keyboard.press('Enter')
   await expect(heading(window)).toHaveText('Catálogo')
 
-  // Ni enlaces ni atajos.
+  // Ni enlaces ni su texto.
   await expect(window.getByRole('link', { name: /Usuarios/ })).toHaveCount(0)
   await expect(window.getByRole('link', { name: /Bitácora/ })).toHaveCount(0)
-  expect(await window.locator('text=Alt+U').count()).toBe(0)
+  await expect(window.getByRole('banner').getByText(/Usuarios|Bitácora/)).toHaveCount(0)
   await window.keyboard.press('Alt+u')
   await window.keyboard.press('Alt+b')
   await expect(heading(window)).toHaveText('Catálogo')
   expect(await fromConsole(window)).toEqual(['FORBIDDEN', 'FORBIDDEN', 'FORBIDDEN'])
 
-  await window.keyboard.press('Control+q')
+  await act(window, 'Salir')
   await loginAs(window, ADMIN, ADMIN_PW)
-  await window.keyboard.press('Alt+b')
+  await act(window, 'Bitácora')
   await expect(heading(window)).toHaveText('Bitácora')
   const denied = window.getByRole('main').getByRole('listitem').filter({ hasText: 'Acceso denegado' })
   await expect(denied.filter({ hasText: EMPLOYEE }).first()).toBeVisible()
@@ -81,7 +82,7 @@ test('un empleado consulta el catálogo pero no puede cambiarlo: ni acciones, ni
     await api.setProductActive({ productId: product, active: false })
     await api.createUser({ name: 'Luis Ortega', role: 'empleado', temporaryPassword: password })
   }, { product: ids.product, password: 'Temporal-2026' })
-  await window.keyboard.press('Control+q')
+  await act(window, 'Salir')
   // Sin sesión tampoco se consulta.
   await expect(heading(window)).toHaveText('¿Quién atiende?')
   expect(await window.evaluate(async () => ((await (globalThis as unknown as { api: Api }).api.searchProducts({})).ok))).toBe(false)
@@ -98,7 +99,6 @@ test('un empleado consulta el catálogo pero no puede cambiarlo: ni acciones, ni
   await window.keyboard.press('ArrowDown')
   const noActions = async () => {
     await expect(main(window).getByRole('button', { name: /Agregar|Editar|Duplicar|Desactivar|Reactivar|inactivos|Motos y categorías|Entrada|Ajuste/ })).toHaveCount(0)
-    for (const key of ['Ctrl+N', 'Alt+E', 'Ctrl+D', 'Alt+D', 'Alt+R', 'Alt+I', 'Alt+M', 'F7', 'F8']) await expect(main(window).locator('kbd').getByText(key, { exact: true })).toHaveCount(0)
   }
   const noShortcuts = async (title: string) => {
     for (const key of ['Control+n', 'Alt+e', 'Control+d', 'Alt+d', 'Alt+r', 'Alt+i', 'Alt+m', 'F7', 'F8']) await window.keyboard.press(key)
@@ -111,10 +111,10 @@ test('un empleado consulta el catálogo pero no puede cambiarlo: ni acciones, ni
   await expect(main(window)).not.toContainText('Último movimiento')
   await noShortcuts('Catálogo')
   // «Por surtir» sí es suyo.
-  await window.keyboard.press('F6')
+  await act(window, /^Ver (por surtir|todo)/)
   await expect(heading(window)).toHaveText('Por surtir')
   await expect(pieces(window)).toHaveCount(1)
-  await window.keyboard.press('F6')
+  await act(window, /^Ver (por surtir|todo)/)
   await expect(pieces(window)).toHaveCount(4)
   await window.keyboard.press('ArrowDown')
   await window.keyboard.press('Enter')
@@ -125,7 +125,7 @@ test('un empleado consulta el catálogo pero no puede cambiarlo: ni acciones, ni
   await expect(window.getByRole('heading', { name: 'Movimientos' })).toHaveCount(0)
 
   // La ficha dice lo mismo que al administrador, costo incluido (003 CA4).
-  await window.keyboard.press('Escape')
+  await act(window, 'Volver')
   await expect(heading(window)).toHaveText('Catálogo')
   await window.getByRole('radio', { name: 'Llanta trasera', exact: true }).focus()
   await window.keyboard.press('Enter')
@@ -155,13 +155,52 @@ test('un empleado consulta el catálogo pero no puede cambiarlo: ni acciones, ni
   }, ids)
   expect(attempts).toEqual({ results: Array(11).fill('FORBIDDEN'), inactive: 'not-found' })
 
-  await window.keyboard.press('Control+q')
+  await act(window, 'Salir')
   await loginAs(window, ADMIN, ADMIN_PW)
-  await window.keyboard.press('Alt+b')
+  await act(window, 'Bitácora')
   await expect(heading(window)).toHaveText('Bitácora')
   const denied = main(window).getByRole('listitem').filter({ hasText: 'Acceso denegado' }).filter({ hasText: EMPLOYEE })
   await expect(denied).toHaveCount(12)
   for (const channel of ['catalog:create-product', 'catalog:update-product', 'catalog:search-inactive', 'catalog:get', 'stock:save-movement', 'stock:history']) await expect(denied.filter({ hasText: channel })).toHaveCount(1)
+})
+
+test('un empleado no ve Respaldos ni sus avisos, y la consola recibe FORBIDDEN (005 CA6, CA11, TM1)', async () => {
+  launched = await launchApp({ keepData: true })
+  const { userDataDir } = launched
+  await createAdmin(launched.window, ADMIN, ADMIN_PW)
+  await launched.window.evaluate((pw) => (globalThis as unknown as { api: Api }).api.createUser({ name: 'Luis Ortega', role: 'empleado', temporaryPassword: pw }), 'Temporal-2026')
+  await launched.close()
+  // Copia vencida: el administrador vería el aviso.
+  setMeta(userDataDir, 'usb_copy_last', JSON.stringify({ at: Date.now() - 9 * DAY, by: ADMIN }))
+  launched = await launchApp({ userDataDir })
+  const { window } = launched
+  await loginAs(window, EMPLOYEE, 'Temporal-2026')
+  await window.keyboard.type(EMPLOYEE_PW)
+  await window.keyboard.press('Tab')
+  await window.keyboard.type(EMPLOYEE_PW)
+  await window.keyboard.press('Enter')
+  await expect(heading(window)).toHaveText('Catálogo')
+  await expect(window.getByRole('link', { name: /Respaldos/ })).toHaveCount(0)
+  await expect(window.locator('body')).not.toContainText(/respaldo|copia en USB/i)
+  await window.keyboard.press('Alt+p')
+  await expect(heading(window)).toHaveText('Catálogo')
+  const codes = await window.evaluate(async () => {
+    const { api } = globalThis as unknown as { api: Api }
+    const token = crypto.randomUUID()
+    const results = [await api.getBackups(), await api.copyToUsb(), await api.openBackup({ from: 'file' }), await api.restoreBackup({ token, password: 'x' }), await api.discardBackup({ token })]
+    const setup = [await api.openBackupOnSetup(), await api.restoreOnSetup({ token, name: 'x', password: 'x' })]
+    return { results: results.map((r) => (r.ok ? 'ok' : r.error.code)), setup: setup.map((r) => (r.ok ? r.data.status : r.error.code)) }
+  })
+  expect(codes).toEqual({ results: Array(5).fill('FORBIDDEN'), setup: ['not-allowed', 'not-allowed'] })
+
+  await act(window, 'Salir')
+  await loginAs(window, ADMIN, ADMIN_PW)
+  await expect(main(window).getByRole('status').filter({ hasText: 'hace 9 días' })).toBeVisible()
+  await act(window, 'Bitácora')
+  await expect(heading(window)).toHaveText('Bitácora')
+  const denied = main(window).getByRole('listitem').filter({ hasText: 'Acceso denegado' }).filter({ hasText: EMPLOYEE })
+  await expect(denied).toHaveCount(7)
+  await expect(denied.filter({ hasText: 'ya hay perfiles' })).toHaveCount(2)
 })
 
 test('una llamada IPC desde otra webContents de la app se rechaza y queda en el log (TM4, A13)', async () => {
