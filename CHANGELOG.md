@@ -5,7 +5,26 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-28
+
+El programa sin atajos de teclado. Incluye los respaldos de la 0.5.0 y los colores de la 0.6.0, que no se entregaron por separado.
+
+### Added
+- Botón «Agregar modelo» al capturar un producto, para dar de alta una moto que falta. (spec 007)
+
+### Changed
+- «Agregar producto» lleva siempre el color de la acción principal, haya o no productos. (spec 007)
+
+### Fixed
+- «Guardar» se ve completo en Entrada y ajuste en pantallas de 1366 × 768. (spec 007)
+- Si se pasa a otro campo mientras se actualiza la lista del catálogo, el programa ya no saca de ahí. (spec 007)
+
+### Removed
+- Los atajos de teclado y todas sus indicaciones en pantalla. Siguen Tab, Enter, las flechas y Esc para cerrar ventanas. (spec 007)
+
 ## [0.6.0] - 2026-12-28
+
+No se entregó por separado: va incluida en la 0.7.0.
 
 Los colores de la marca en todo el programa. Incluye los respaldos de la 0.5.0, que no se entregó por separado.
 
@@ -18,7 +37,7 @@ Los colores de la marca en todo el programa. Incluye los respaldos de la 0.5.0, 
 
 ## [0.5.0] - 2026-12-24
 
-No se entregó por separado: va incluida en la 0.6.0.
+No se entregó por separado: va incluida en la 0.7.0.
 
 Respaldos: la información del taller se copia sola cada día, se lleva en USB y se recupera desde el programa.
 
