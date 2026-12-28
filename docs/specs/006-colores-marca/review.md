@@ -1,39 +1,41 @@
 ---
 spec: 006-colores-marca
-verdict: changes_requested
-round: 1
+verdict: approved
+round: 2
 date: 2026-12-28
 base: 754f0b9
-head: 95deadf
+head: 78ad170
 human_signoff: pending
 ---
 
 # Review · 006 Colores de la marca
 
 ## Resumen
-El código cumple los nueve criterios y no hay hallazgos de seguridad. El usuario decidió el 2026-12-28 corregir los trece hallazgos: uno de aspecto en contraste alto, uno al seleccionar texto, tres textos y ocho de pruebas.
-Conteo: bloqueante 0 · importante 3 · menor 10
+Los trece hallazgos de la [ronda 1](history/review.r1.md) quedaron corregidos y no hay nuevos. Revisión del cambio (19 KB)
+hecha por el agente sin subagente, releyendo desde cero.
+Conteo: bloqueante 0 · importante 0 · menor 0 abiertos
 
 ## Verificación automática
 | Comando | Resultado |
 |---|---|
-| `pnpm test` | ✅ 846/846. `privacy.test.ts` falla a veces por azar, desde antes de la 006: se corrige en su ficha |
-| `pnpm lint` · `pnpm typecheck` · `pnpm build` | ✅ |
-| `pnpm test:e2e` | ✅ 84/84 en las rondas 1 y 3; en la 2, un fallo aislado de velocidad (nota de T031) |
+| `pnpm test` | ✅ 848/848 |
+| `pnpm lint` · `pnpm typecheck` · `electron-vite build` | ✅ |
+| `pnpm test:e2e` | ✅ 85/85; `brand.e2e.ts` dos veces más, 6/6 |
+| Medición de 34 vistas a dos tamaños | ✅ 0 diferencias de posición, tamaño o texto respecto a lo confirmado por el usuario |
 | `aidd.py validate` | ✅ 0 errores |
 
 ## Criterios de aceptación
 | CA | Test | Estado | Nota |
 |---|---|---|---|
-| CA1 | `brand-palette.test.ts`, `design-tokens.test.ts` | ✅ | R4: selección de texto con el azul del sistema |
-| CA2 | `brand.e2e.ts` | ⚠ | Cumple; R2: la prueba no detectaría un desborde |
-| CA3 | `brand.e2e.ts` | ⚠ | Cumple; R3, R10 |
-| CA4 | `brand.e2e.ts` | ✅ | R13 |
-| CA5 | `brand.e2e.ts` | ⚠ | Cumple; R1 en contraste alto, R3 |
-| CA6 | e2e anteriores sin cambios; medición de T003 y T030 | ✅ | 34 vistas a dos tamaños |
+| CA1 | `brand-palette.test.ts`, `design-tokens.test.ts`, `brand.e2e.ts` | ✅ | La lista desplegable nativa la dibuja Windows |
+| CA2 | `brand.e2e.ts` | ✅ |  |
+| CA3 | `brand.e2e.ts` | ✅ |  |
+| CA4 | `brand.e2e.ts` | ✅ |  |
+| CA5 | `brand.e2e.ts` | ✅ |  |
+| CA6 | e2e anteriores sin cambios; medición de T003 y T030 | ✅ |  |
 | CA7 | `app-icon.test.ts`, `brand-palette.test.ts` | ✅ | Instalador y barra de tareas: T095 |
-| CA8 | `brand-palette.test.ts` | ✅ | Comparado también con la web |
-| CA9 | `brand.e2e.ts` | ✅ | R11 |
+| CA8 | `brand-palette.test.ts` | ✅ |  |
+| CA9 | `brand.e2e.ts`, `brand-palette.test.ts` | ✅ |  |
 
 ## Conformidad con el plan
 - Cambios fuera del plan: ninguno
@@ -48,13 +50,13 @@ Conteo: bloqueante 0 · importante 3 · menor 10
 | P13–P17 | ➖ | No toca dinero, existencias, auditoría, logs ni tarjetas |
 | P18, P19 | ✅ | Dibujo propio; sin dependencias nuevas |
 | P20 | ➖ | El contrato no cambia |
-| P21 | ⚠ | R1 |
+| P21 | ✅ | También en contraste alto |
 | P22 | ✅ | Todo color sale de los tokens |
 
 ## Seguridad
 | Herramienta | Resultado |
 |---|---|
-| gitleaks | ✅ 0 hallazgos en `754f0b9..95deadf` |
+| gitleaks | ✅ 0 hallazgos en `754f0b9..78ad170` |
 | semgrep, osv-scanner | No instalados en esta PC: corren en CI al subir la rama. Pendientes antes de `/release` |
 | `pnpm audit` | crít: 0 · alta: 0 · moderada: 3 · baja: 1 (anteriores a la spec) |
 | contenedores | no aplica |
@@ -70,21 +72,14 @@ Conteo: bloqueante 0 · importante 3 · menor 10
 - `request_id` presente en los logs nuevos: sin logs nuevos
 
 ## Hallazgos
-| ID | Severidad | Archivo:línea | Hallazgo | Sugerencia |
-|---|---|---|---|---|
-| R1 | importante | `base.css:157, 342` | En contraste alto de Windows los íconos nuevos quedan blancos sobre blanco (comprobado en Chromium) | `CanvasText` en `forced-colors`, con prueba |
-| R2 | importante | `brand.e2e.ts:153` | La prueba de «una línea» no detecta que la barra se salga | Medir bordes y que nada se encime |
-| R3 | importante | `brand.e2e.ts:80, 246` | No prueba que el ícono se vea: ni su tamaño ni que la CSP lo permita | Tamaño ≥ 16 px y sin `csp.blocked` |
-| R4 | menor | `base.css` | La selección de texto usa el azul del sistema | `::selection` con los tokens |
-| R5 | menor | `brand-palette.test.ts:67` | Falta el borde de «Ir a Respaldos» sobre el aviso (3.32:1, cumple) | Añadir el par |
-| R6 | menor | `brand.e2e.ts` | «Mi contraseña» como pantalla actual sin prueba | Añadirla |
-| R7 | menor | `base.css:810` | Comentario «2 px»; son 3 | Corregir |
-| R8 | menor | `tokens.css:2` | Cita la versión 1.0.0 del sistema | Corregir |
-| R9 | menor | `system.md:210` | Solo una de las dos fallas al iniciar lleva el «!» en su título | Describir las dos |
-| R10 | menor | `brand.e2e.ts:83` | No distingue «×», «!» y palomita | Comparar el trazo |
-| R11 | menor | `brand.e2e.ts:130` | El recorrido con `Tab` se corta si dos controles tienen el mismo texto | Marcar el elemento |
-| R12 | menor | `brand.e2e.ts:226` | Esperas fijas | Esperar la transición |
-| R13 | menor | `brand.e2e.ts:91` | La búsqueda de rojo no mira los diálogos ni `--sol-4` | Incluirlos |
+| ID | Severidad | Estado | Evidencia |
+|---|---|---|---|
+| R1 | importante | corregido | `forced-colors` en `base.css`; la prueba falla sin la regla |
+| R2 | importante | corregido | la prueba falla con la barra desbordada |
+| R3 | importante | corregido | la prueba falla con la CSP sin `data:` |
+| R4 | menor | corregido | `::selection`; la prueba falló antes |
+| R5–R9 | menor | corregidos | par de contraste, prueba de «Mi contraseña» y tres textos |
+| R10–R13 | menor | corregidos | trazo de cada ícono, recorrido por elemento, sin esperas fijas, rojo en diálogos |
 
 ## Preparación para release
 - Rollback factible: sí, instalar la versión anterior encima; sin cambios de datos
