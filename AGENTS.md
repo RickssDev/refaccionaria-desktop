@@ -48,7 +48,7 @@ Nunca escribas secretos en el código, los logs ni los docs.
 - Sin red en tiempo de ejecución (P12); Electron endurecido (P11).
 - Dinero siempre en centavos enteros (P13); existencias solo por movimientos (P14).
 - Todo canal IPC con guarda de rol y validación zod en el main (P9, P10).
-- Flujos de mostrador completos con teclado y atajos visibles (P21).
+- Flujos de mostrador completos con teclado y con ratón, sin atajos propios ni indicaciones de teclas (P21).
 - Archivos y carpetas en `kebab-case`; componentes React en `PascalCase`; identificadores en inglés, textos de UI en español (MX).
 - Commits: Conventional Commits (`feat(012): T003 …`); SemVer y `CHANGELOG.md` (Keep a Changelog).
 - La revisión de diseño la hace cada skill por su cuenta (plugin `design` de Anthropic no habilitado).

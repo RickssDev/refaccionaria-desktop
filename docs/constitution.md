@@ -1,7 +1,7 @@
 ---
-version: 1.0.0
+version: 2.0.0
 ratified: 2026-12-03
-last_amended: 2026-12-03
+last_amended: 2026-12-28
 status: draft   # draft hasta que el usuario la apruebe → approved
 ---
 
@@ -118,9 +118,9 @@ semanal. Es una de las dos propuestas para el cliente; la web vive en otro repos
 **Por qué:** un solo contrato evita que interfaz y datos diverjan.
 
 ### P21. Accesibilidad y teclado
-**Regla:** WCAG 2.2 AA y **todo flujo de mostrador se completa solo con teclado** (buscar, agregar, cobrar, imprimir) con atajos visibles.
+**Regla:** WCAG 2.2 AA y **todo flujo de mostrador se completa solo con teclado y también solo con ratón** (buscar, agregar, cobrar, imprimir). Sin atajos propios ni indicaciones de teclas: solo el uso normal de Tab, Enter, Espacio, flechas y Esc.
 **Cómo se verifica:** axe (sin violaciones serias o críticas); test e2e del flujo de venta sin ratón.
-**Por qué:** el mostrador se usa con prisa y con teclado.
+**Por qué:** el mostrador se usa con prisa, y los atajos escritos en pantalla estorban a quien lo usa.
 
 ### P22. La interfaz usa solo el sistema de diseño
 **Regla:** colores, tipografía, espaciados, radios, sombras y duraciones salen de los tokens de [docs/design/system.md](design/system.md); ningún valor literal en estilos o componentes. Un valor nuevo se añade primero al sistema.
@@ -150,3 +150,4 @@ semanal. Es una de las dos propuestas para el cliente; la web vive en otro repos
 | Versión | Fecha | Cambio | Motivo |
 |---|---|---|---|
 | 1.0.0 | 2026-12-03 | Versión inicial | /init |
+| 2.0.0 | 2026-12-28 | P21: se quita la exigencia de atajos visibles; se conserva el uso completo con teclado | El usuario probó la 0.6.0 y pidió eliminarlos (spec 007) |

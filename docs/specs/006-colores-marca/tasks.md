@@ -103,6 +103,8 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
   - CA8: los valores siguen iguales a los de `refaccionaria-web`
   - nota: decisión del usuario, 2026-12-28: la 0.6.0 incluye los respaldos (005) y la 0.5.0 no se entrega aparte. La solicitud de cambios va directa a `main`, sin esperar la de la 0.5.0 como decía el plan
   - RNF: instalar sobre la versión anterior conserva perfiles, piezas y respaldos, y volver a instalarla no exige restaurar nada
+  - nota: 2026-12-28, instalador 0.6.0: 0.4.1 → 0.6.0 → 0.4.1 → 0.6.0 con datos de prueba conserva perfiles, piezas, existencias, bitácora y respaldos; datos reales sin cambios. El usuario confirmó «todo bien» en restaurar, ícono y cierre
+  - nota: el primer cierre de la 0.6.0, pedido de forma automática, no terminó en 20 s; 9 cierres posteriores, bien. Causa desconocida
 - [ ] T096 Aprobación humana para producción
 - [ ] T097 Desplegar a producción y vigilar métricas del plan (Rollout)
 - [ ] T098 Marcar spec como `released`
