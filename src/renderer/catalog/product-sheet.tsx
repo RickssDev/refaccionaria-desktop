@@ -154,7 +154,7 @@ export function ProductSheet({
         </Button>
         {editable && (
           <>
-            <Button variant="quiet" shortcut="Alt+D" onClick={() => setAsking(true)}>
+            <Button variant="quiet" danger shortcut="Alt+D" onClick={() => setAsking(true)}>
               Desactivar
             </Button>
             <Button variant="secondary" shortcut="Ctrl+D" onClick={onDuplicate}>
@@ -190,7 +190,7 @@ export function ProductSheet({
         />
       )}
       {asking && product && (
-        <ConfirmDialog title={`¿Desactivar ${product.name}?`} confirm="Desactivar" onConfirm={() => void setActive(false)} onClose={() => setAsking(false)}>
+        <ConfirmDialog title={`¿Desactivar ${product.name}?`} confirm="Desactivar" danger onConfirm={() => void setActive(false)} onClose={() => setAsking(false)}>
           {product.stockMilli !== null && product.stockMilli > 0 && (
             <p>
               <strong>

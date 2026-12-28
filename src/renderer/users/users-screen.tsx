@@ -177,7 +177,7 @@ function Actions({ user, onReset, onRole, onActive }: { user: UserListItem; onRe
         </Button>
       )}
       {!user.isLastAdmin && (
-        <Button variant="row" shortcut="Alt+D" onClick={() => onActive(false)}>
+        <Button variant="row" danger shortcut="Alt+D" onClick={() => onActive(false)}>
           Desactivar
         </Button>
       )}

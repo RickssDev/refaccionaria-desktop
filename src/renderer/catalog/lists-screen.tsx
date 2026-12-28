@@ -128,7 +128,7 @@ export function ListsScreen({
         <Button variant="row" shortcut="Alt+E" onClick={() => open('edit')}>
           Editar
         </Button>
-        <Button variant="row" shortcut="Supr" onClick={askRemove}>
+        <Button variant="row" danger shortcut="Supr" onClick={askRemove}>
           Eliminar
         </Button>
       </div>
@@ -194,7 +194,7 @@ export function ListsScreen({
         />
       )}
       {dialog === 'delete' && name !== undefined && (
-        <ConfirmDialog title={`¿Eliminar ${name}?`} confirm="Eliminar" onConfirm={() => void run(remove)} onClose={() => setDialog(null)}>
+        <ConfirmDialog title={`¿Eliminar ${name}?`} confirm="Eliminar" danger onConfirm={() => void run(remove)} onClose={() => setDialog(null)}>
           <p>Ningún producto la usa. Si la necesitas después, puedes agregarla otra vez.</p>
         </ConfirmDialog>
       )}

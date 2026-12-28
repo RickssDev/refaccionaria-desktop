@@ -51,7 +51,7 @@ body {
   max-width: var(--measure);
   padding: var(--space-6) var(--space-7);
   background-color: var(--color-surface);
-  border: var(--border-width) solid var(--color-border);
+  border: var(--border-width) solid var(--color-rule);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-1);
 }
@@ -121,13 +121,15 @@ body {
 
 .notice--success {
   color: var(--color-success);
+  background-color: var(--color-success-bg);
   border-color: var(--color-success);
   font-weight: var(--weight-bold);
 }
 
 .notice--error {
   color: var(--color-text);
-  border: var(--border-width-rule) solid var(--color-danger);
+  background-color: var(--color-danger-bg);
+  border-color: var(--color-danger);
 }
 
 .notice__title {
@@ -142,6 +144,67 @@ body {
 .notice p {
   margin: 0;
   margin-bottom: var(--space-2);
+}
+
+/* Ícono de errores y avisos: el mismo «!»; en la confirmación, palomita. No se anuncia: el texto lo dice */
+.notice--error::before,
+.notice--warning::before,
+.notice--success::before,
+.field__error:not(:empty)::before,
+.usb__due::before,
+.sheet[role="alert"] .notice__title::before {
+  flex: none;
+  background-color: currentColor;
+  content: "";
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v6M12 16v1.5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.notice--error,
+.notice--warning,
+.notice--success {
+  position: relative;
+  padding-left: var(--space-7);
+  border-width: 0;
+  border-left-width: var(--focus-width);
+}
+
+.notice--warning {
+  background-color: var(--color-warning-bg);
+  border-left: var(--space-2) solid var(--sol-2);
+}
+
+.notice--error::before,
+.notice--warning::before,
+.notice--success::before {
+  position: absolute;
+  top: var(--space-3);
+  left: var(--space-3);
+  width: var(--space-5);
+  height: var(--space-5);
+}
+
+.notice--error::before {
+  color: var(--color-danger);
+}
+
+.notice--warning::before {
+  color: var(--color-warning);
+}
+
+.notice--success::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2'%3E%3Cpath d='M4 12.5l5 5L20 6.5'/%3E%3C/svg%3E");
+}
+
+/* Falla al iniciar por la sesión: el título es el error */
+.sheet[role="alert"] .notice__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.sheet[role="alert"] .notice__title::before {
+  width: var(--space-6);
+  height: var(--space-6);
 }
 
 .notice__path {
@@ -175,7 +238,7 @@ body {
 }
 
 .button--primary:hover {
-  background-color: var(--color-text);
+  background-color: var(--color-primary-strong);
 }
 
 .button:active {
@@ -263,6 +326,24 @@ p {
   border-color: var(--color-text);
 }
 
+/* Desactivar o eliminar: contorno y «×», nunca relleno. Va después de las variantes: manda sobre ellas */
+.button--danger,
+.button--danger:hover {
+  gap: var(--space-2);
+  background-color: var(--color-surface);
+  color: var(--color-danger);
+  border-color: var(--color-danger);
+}
+
+.button--danger::before {
+  flex: none;
+  width: var(--space-4);
+  height: var(--space-4);
+  background-color: currentColor;
+  content: "";
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.5'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
 /* Barra de la app */
 .app {
   min-height: 100%;
@@ -274,8 +355,29 @@ p {
   gap: var(--space-4);
   padding-block: var(--space-3);
   padding-inline: var(--space-gutter);
-  background-color: var(--color-surface);
-  border-bottom: var(--border-width-rule) solid var(--color-text);
+  position: relative;
+  background-color: var(--color-bar);
+  color: var(--color-on-bar);
+  border-bottom: var(--border-width-rule) solid var(--color-bar);
+}
+
+/* Las cuatro franjas del logo bajo la barra; no ocupan lugar */
+.bar::after {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  height: calc(4 * var(--stripe));
+  background-image: linear-gradient(var(--sol-1) 25%, var(--sol-2) 25% 50%, var(--sol-3) 50% 75%, var(--sol-4) 75%);
+  content: "";
+}
+
+.bar .muted {
+  color: var(--color-on-bar-muted);
+}
+
+.bar :focus-visible {
+  outline-color: var(--color-focus-on-bar);
 }
 
 .bar .brand {
@@ -307,14 +409,14 @@ p {
   border-bottom-width: var(--focus-width);
   border-bottom-style: solid;
   border-bottom-color: transparent;
-  color: var(--color-text);
+  color: var(--color-on-bar-muted);
   text-decoration: none;
   font-weight: var(--weight-bold);
 }
 
 .nav a[aria-current="page"] {
-  color: var(--color-primary);
-  border-bottom-color: var(--color-primary);
+  color: var(--color-on-bar);
+  border-bottom-color: var(--sol-2);
 }
 
 .who {
@@ -348,7 +450,7 @@ p {
   padding-block: var(--space-6) var(--space-5);
   padding-inline: var(--space-7);
   background-color: var(--color-surface);
-  border: var(--border-width) solid var(--color-border);
+  border: var(--border-width) solid var(--color-rule);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-1);
 }
@@ -403,7 +505,13 @@ p {
 }
 
 .r--open {
-  border-left-color: var(--color-primary);
+  border-left-color: var(--color-text);
+  background-color: var(--color-bg);
+}
+
+/* Lo elegido, en amarillo como con marcador; lo que se abre debajo, en gris */
+.r--open .r__line {
+  background-color: var(--sol-1);
 }
 
 .r__line {
@@ -419,7 +527,7 @@ p {
   width: var(--space-5);
   height: var(--space-5);
   margin: 0;
-  accent-color: var(--color-primary);
+  accent-color: var(--color-text);
 }
 
 .r__name {
@@ -446,8 +554,7 @@ p {
 .r__body {
   display: grid;
   gap: var(--space-2);
-  padding-inline: var(--space-3);
-  padding-bottom: var(--space-4);
+  padding: var(--space-2) var(--space-3);
 }
 
 .r[role="option"] {
@@ -474,6 +581,11 @@ p {
   grid-template-columns: 1fr auto;
   gap: var(--space-3);
   align-items: end;
+}
+
+/* El campo donde se escribe la contraseña manda en su renglón */
+.pw-row .field input:not([aria-invalid="true"]) {
+  border-color: var(--color-text);
 }
 
 /* Campo con error junto al campo */
@@ -511,6 +623,17 @@ p {
   font-weight: var(--weight-bold);
 }
 
+.field__error:not(:empty) {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.field__error:not(:empty)::before {
+  width: var(--space-4);
+  height: var(--space-4);
+}
+
 .field__error:empty {
   display: none;
 }
@@ -545,7 +668,7 @@ p {
   min-height: 0;
   margin: 0;
   padding: 0;
-  accent-color: var(--color-primary);
+  accent-color: var(--color-text);
 }
 
 .form-actions {
@@ -671,13 +794,17 @@ p {
   align-items: center;
   min-height: var(--touch-min);
   padding-inline: var(--space-3);
+  border-left-width: var(--focus-width);
+  border-left-style: solid;
+  border-left-color: transparent;
   border-radius: var(--radius-sm);
   cursor: pointer;
 }
 
 .combo__option[aria-selected="true"] {
-  background-color: var(--color-primary);
-  color: var(--color-on-primary);
+  border-left-color: var(--color-text);
+  background-color: var(--sol-1);
+  color: var(--color-text);
 }
 
 /* El buscador manda sobre los filtros: borde de 2 px y letra mayor */
@@ -691,11 +818,12 @@ p {
 .strip .field input,
 .strip .field select {
   min-height: var(--field-search);
-  border-color: var(--color-text);
+  border-color: var(--color-border);
 }
 
 .strip .field input[type="search"] {
-  border: var(--border-width-rule) solid var(--color-text);
+  padding-block: calc(var(--space-2) - var(--border-width)); /* el borde de 3 px no lo hace más alto */
+  border: var(--focus-width) solid var(--color-text);
   font-size: var(--text-h2);
 }
 
@@ -740,7 +868,12 @@ p {
 }
 
 .p--open {
-  border-left-color: var(--color-primary);
+  border-left-color: var(--color-text);
+  background-color: var(--color-bg);
+}
+
+.p--open .p__line {
+  background-color: var(--sol-1);
 }
 
 .p__line {
@@ -804,13 +937,27 @@ p {
 }
 
 .stock--out {
+  justify-self: end;
+  width: fit-content;
+  margin-block: calc(-1 * var(--border-width));
+  padding-inline: var(--space-2);
+  border: var(--border-width) solid var(--color-danger);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-danger-bg);
   color: var(--color-danger);
   font-weight: var(--weight-bold);
 }
 
 .stock__low {
   display: block;
-  color: var(--color-warning);
+  width: fit-content;
+  margin-block: calc(-1 * var(--border-width));
+  margin-left: auto;
+  padding-inline: var(--space-2);
+  border: var(--border-width) solid var(--color-text);
+  border-radius: var(--radius-sm);
+  background-color: var(--sol-2);
+  color: var(--color-text);
   font-weight: var(--weight-bold);
 }
 
@@ -896,6 +1043,18 @@ p {
 .bar .button {
   gap: var(--space-2);
   padding-inline: var(--space-3);
+  background-color: transparent;
+  color: var(--color-on-bar);
+  border-color: var(--color-on-bar-muted);
+}
+
+.bar .button--secondary {
+  border-color: var(--color-on-bar);
+}
+
+.bar .button[aria-current="page"] {
+  background-color: var(--color-on-bar);
+  color: var(--color-bar);
 }
 
 .bar kbd {
@@ -940,8 +1099,8 @@ p {
 }
 
 .ficha__figures .stock__low {
-  display: inline;
-  padding-left: var(--space-2);
+  display: inline-block;
+  margin-left: var(--space-2);
 }
 
 .ficha__price {
@@ -1063,7 +1222,7 @@ p {
   align-items: baseline;
   padding: var(--space-3);
   border-block: var(--border-width) solid var(--color-rule);
-  border-left: var(--focus-width) solid var(--color-primary);
+  border-left: var(--focus-width) solid var(--color-text);
   overflow-wrap: anywhere;
 }
 
@@ -1129,7 +1288,7 @@ p {
   width: var(--space-5);
   height: var(--space-5);
   margin: 0;
-  accent-color: var(--color-primary);
+  accent-color: var(--color-text);
 }
 
 .capture__pair {
@@ -1264,11 +1423,6 @@ p {
 }
 
 /* ---------- Spec 005: respaldos y restauración (design.md, candidato c2) ---------- */
-.notice--warning {
-  background-color: var(--color-warning-bg);
-  border-color: var(--color-warning);
-}
-
 .backup-notice {
   margin-bottom: var(--space-4);
 }
@@ -1321,8 +1475,21 @@ p {
 }
 
 .usb__due {
-  color: var(--color-warning);
+  display: flex;
+  gap: var(--space-2);
+  margin-block: calc(-1 * var(--space-1)); /* el fondo crece hacia los huecos: nada baja */
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2);
+  border-left: var(--space-2) solid var(--sol-2);
+  background-color: var(--color-warning-bg);
+  color: var(--color-text);
   font-weight: var(--weight-bold);
+}
+
+.usb__due::before {
+  width: var(--space-4);
+  height: var(--space-4);
+  margin-top: var(--space-1);
+  background-color: var(--color-warning);
 }
 
 .usb__ok {
@@ -1358,7 +1525,12 @@ p {
 }
 
 .b--open {
-  border-left-color: var(--color-primary);
+  border-left-color: var(--color-text);
+  background-color: var(--color-bg);
+}
+
+.b--open .b__data {
+  background-color: var(--sol-1);
 }
 
 .b-cols,
@@ -1401,7 +1573,7 @@ p {
 .b__body {
   display: flex;
   padding-inline: var(--space-3);
-  padding-bottom: var(--space-3);
+  padding-block: var(--space-2) var(--space-1);
 }
 
 .b-empty {
@@ -1472,7 +1644,7 @@ p {
 .warn {
   padding: var(--space-4);
   background-color: var(--color-warning-bg);
-  border-left: var(--focus-width) solid var(--color-warning);
+  border-left: var(--space-2) solid var(--sol-2);
 }
 
 /* Primer arranque: traer la información de otra PC */

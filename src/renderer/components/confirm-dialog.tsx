@@ -9,6 +9,7 @@ export function ConfirmDialog({
   confirm,
   cancel = 'Cancelar',
   safe,
+  danger,
   onConfirm,
   onClose
 }: {
@@ -18,6 +19,8 @@ export function ConfirmDialog({
   cancel?: string
   /** Se perdería algo sin remedio: el foco empieza en cancelar. */
   safe?: boolean
+  /** Confirma desactivar o eliminar: contorno en vez de la acción principal. El foco no cambia. */
+  danger?: boolean
   onConfirm: () => void
   onClose: () => void
 }) {
@@ -32,7 +35,7 @@ export function ConfirmDialog({
         <Button ref={cancelRef} variant={safe ? 'primary' : 'quiet'} shortcut="Esc" onClick={onClose}>
           {cancel}
         </Button>
-        <Button ref={confirmRef} variant={safe ? 'secondary' : 'primary'} shortcut={safe ? undefined : 'Enter'} onClick={onConfirm}>
+        <Button ref={confirmRef} variant={safe || danger ? 'secondary' : 'primary'} danger={danger} shortcut={safe ? undefined : 'Enter'} onClick={onConfirm}>
           {confirm}
         </Button>
       </div>

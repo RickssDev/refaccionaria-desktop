@@ -7,6 +7,7 @@ export function Button({
   onClick,
   ref,
   variant = 'primary',
+  danger,
   type = 'button',
   disabled,
   busy,
@@ -18,6 +19,8 @@ export function Button({
   onClick?: () => void
   ref?: Ref<HTMLButtonElement>
   variant?: 'primary' | 'secondary' | 'quiet' | 'row' | 'stock'
+  /** Desactivar o eliminar: contorno y «×», nunca relleno. Se combina con cualquier `variant`. */
+  danger?: boolean
   type?: 'button' | 'submit'
   disabled?: boolean
   /** Acción en curso: conserva el foco, lo dice al lector de pantalla y no vuelve a actuar. */
@@ -31,7 +34,7 @@ export function Button({
       ref={ref}
       id={id}
       type={type}
-      className={`button button--${variant}`}
+      className={`button button--${variant}${danger ? ' button--danger' : ''}`}
       onClick={busy || paused ? undefined : onClick}
       aria-keyshortcuts={shortcut}
       aria-busy={busy || undefined}
