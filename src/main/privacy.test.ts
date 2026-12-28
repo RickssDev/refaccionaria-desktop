@@ -19,6 +19,10 @@ const WRONG_PW = 'ClaveMarcada-Mala1'
 let dir: string
 let db: DatabaseSync
 
+/** Un identificador al azar puede traer «1357», y la hora, «1.357»: se quitan antes de buscar cifras. */
+const withoutNoise = (text: string) =>
+  text.replace(/\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b/g, '<id>').replace(/"timestamp":"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z"/g, '"timestamp":"<hora>"')
+
 beforeEach(async () => {
   dir = mkdtempSync(join(tmpdir(), 'refaccionaria-privacidad-'))
   db = new DatabaseSync(join(dir, 'base.sqlite'))
@@ -124,7 +128,13 @@ describe('privacidad del log, la base y la bitácora (CA10, CA13, TM5)', () => {
 
     const log = readFileSync(join(dir, 'logs', LOG_FILE), 'utf8')
     for (const message of ['product.created', 'product.created.rejected', 'product.price-changed', 'product.updated', 'model.created', 'category.created', 'model.deleted.rejected', 'stock.entry', 'stock.adjusted']) expect(log).toContain(`"${message}"`)
-    for (const secret of ['arcad', '7654', '765432', '6543', '654321', '8765', '876543', '1357', '1.357', '4321', '9876', '1234', '3087']) expect(log, secret).not.toContain(secret)
+    // Solo se quitan identificadores y horas completos: una cifra suelta o dentro de otro texto se sigue viendo.
+    expect(withoutNoise('a9db8c62-1357-45a2-9b4e-0b4918765730 y 1357')).toBe('<id> y 1357')
+    expect(withoutNoise('{"timestamp":"2026-12-28T16:08:01.357Z","x":"1.357"}')).toBe('{"timestamp":"<hora>","x":"1.357"}')
+    const readable = withoutNoise(log)
+    expect(readable).toContain('"timestamp":"<hora>"')
+    expect(readable).toContain('"operation_id":"<id>"')
+    for (const secret of ['arcad', '7654', '765432', '6543', '654321', '8765', '876543', '1357', '1.357', '4321', '9876', '1234', '3087']) expect(readable, secret).not.toContain(secret)
     expect(JSON.stringify(db.prepare('SELECT * FROM audit_events').all())).toContain('NombreMarcado')
   })
 
