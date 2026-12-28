@@ -5,7 +5,7 @@ round: 1
 date: 2026-12-28
 base: cd05c76
 head: dc44a1a
-human_signoff: pending
+human_signoff: RickssDev 2026-12-28
 ---
 
 # Review · 007 Programa sin atajos de teclado
