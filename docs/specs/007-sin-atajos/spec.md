@@ -1,7 +1,7 @@
 ---
 id: 007
 slug: sin-atajos
-status: approved
+status: implemented
 created: 2026-12-28
 extends: [002, 003, 004, 005, 006]
 ---

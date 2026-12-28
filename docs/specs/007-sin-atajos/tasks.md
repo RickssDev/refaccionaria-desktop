@@ -64,14 +64,15 @@ Contra la constitución 2.0.0 (en `draft`).
   - nota: con 8 px entre motivos cabía solo por el redondeo del 150 %; a 100 % faltaban 0.03 px. Ahora sobran 4 px a 100, 125 y 150 %, y T011 exige holgura
 
 ## Integración y documentación
-- [ ] T030 Medir las 34 vistas contra la 006 y enseñar las pantallas — `.ai/inspect/007-medidas/ (ignorado por git)` — hecho cuando: solo cambia lo que dice el plan · verificación manual: el usuario ve las pantallas a 1366 y 1920 px — cubre: CA1, CA4, CA6 — depende: T025
-  - nota: A3 — la vista de diseño abre las pantallas con sus botones. 34 vistas a dos tamaños: solo se van las teclas y aparece «Agregar modelo»; nada deja de verse. Falta que el usuario vea las pantallas
+- [x] T030 Medir las 34 vistas contra la 006 y enseñar las pantallas — `.ai/inspect/007-medidas/ (ignorado por git)` — hecho cuando: solo cambia lo que dice el plan · verificación manual: el usuario ve las pantallas a 1366 y 1920 px — cubre: CA1, CA4, CA6 — depende: T025
+  - nota: A3 — la vista de diseño abre las pantallas con sus botones. 34 vistas a dos tamaños: solo se van las teclas y aparece «Agregar modelo»; nada deja de verse
+  - nota: verificación manual OK 2026-12-28 (usuario): «si, se ve bien»
 - [x] T031 Correr la suite completa dos veces, con tipos, lint y gitleaks — `e2e/ (sin cambios desde T014)` — hecho cuando: todo pasa las dos veces — cubre: CA2, CA3, CA5 — depende: T030
   - nota: 92 de 92 e2e dos veces, 847 unitarias, tipos, lint y gitleaks
 - [x] T090 Actualizar arquitectura, observabilidad y deudas del roadmap — `docs/architecture.md`, `docs/observability.md`, `docs/roadmap.md` — hecho cuando: ninguno nombra atajos vigentes
   - nota: A2 — también `docs/security.md`
 - [x] T091 Actualizar cómo se vuelve atrás desde la 0.7.0 — `docs/deployment.md` — hecho cuando: el apartado de rollback lo dice
-- [ ] T092 Marcar spec como `implemented` — `docs/specs/007-sin-atajos/spec.md`, `docs/specs/README.md` — hecho cuando: todo lo anterior está hecho — depende: T031, T090, T091
+- [x] T092 Marcar spec como `implemented` — `docs/specs/007-sin-atajos/spec.md`, `docs/specs/README.md` — hecho cuando: todo lo anterior está hecho — depende: T031, T090, T091
 
 ## Despliegue (lo ejecuta `/release`)
 - [ ] T095 Desplegar a staging y verificar criterios de aceptación — la PC de prueba con Windows

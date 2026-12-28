@@ -11,4 +11,4 @@ Estado actualizado con `python .ai/bin/aidd.py status`.
 | 004 | [Existencias](004-existencias/spec.md) | released (v0.4.0) | 2026-12-23 |
 | 005 | [Respaldo y restauración](005-respaldo-restauracion/spec.md) | implemented | 2026-12-23 |
 | 006 | [Colores de la marca](006-colores-marca/spec.md) | implemented | 2026-12-24 |
-| 007 | [Programa sin atajos de teclado](007-sin-atajos/spec.md) | approved | 2026-12-28 |
+| 007 | [Programa sin atajos de teclado](007-sin-atajos/spec.md) | implemented | 2026-12-28 |
