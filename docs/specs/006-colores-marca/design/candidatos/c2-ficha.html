@@ -542,8 +542,7 @@ p {
 .r__body {
   display: grid;
   gap: var(--space-2);
-  padding-inline: var(--space-3);
-  padding-bottom: var(--space-4);
+  padding: var(--space-2) var(--space-3);
 }
 
 .r[role="option"] {
@@ -767,11 +766,15 @@ p {
   align-items: center;
   min-height: var(--touch-min);
   padding-inline: var(--space-3);
+  border-left-width: var(--focus-width);
+  border-left-style: solid;
+  border-left-color: transparent;
   border-radius: var(--radius-sm);
   cursor: pointer;
 }
 
 .combo__option[aria-selected="true"] {
+  border-left-color: var(--color-text);
   background-color: var(--sol-1);
   color: var(--color-text);
 }
@@ -791,6 +794,7 @@ p {
 }
 
 .strip .field input[type="search"] {
+  padding-block: calc(var(--space-2) - var(--border-width)); /* el borde de 3 px no lo hace más alto */
   border: var(--focus-width) solid var(--color-text);
   font-size: var(--text-h2);
 }
@@ -903,6 +907,7 @@ p {
 .stock--out {
   justify-self: end;
   width: fit-content;
+  margin-block: calc(-1 * var(--border-width));
   padding-inline: var(--space-2);
   border: var(--border-width) solid var(--color-danger);
   border-radius: var(--radius-sm);
@@ -914,6 +919,7 @@ p {
 .stock__low {
   display: block;
   width: fit-content;
+  margin-block: calc(-1 * var(--border-width));
   margin-left: auto;
   padding-inline: var(--space-2);
   border: var(--border-width) solid var(--color-text);
@@ -1432,7 +1438,7 @@ p {
 .usb__due {
   display: flex;
   gap: var(--space-2);
-  margin-block: var(--space-1);
+  margin-block: calc(-1 * var(--space-1)); /* el fondo crece hacia los huecos: nada baja */
   padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2);
   border-left: var(--space-2) solid var(--sol-2);
   background-color: var(--color-warning-bg);
@@ -1517,7 +1523,7 @@ p {
 .b__body {
   display: flex;
   padding-inline: var(--space-3);
-  padding-bottom: var(--space-3);
+  padding-block: var(--space-2) var(--space-1);
 }
 
 .b-empty {
@@ -1628,7 +1634,8 @@ p {
 .bar :focus-visible { outline-color: var(--sol-2); }
 
 /* Quitar o desactivar: contorno, nunca relleno */
-.button--danger { background-color: var(--color-surface); color: var(--color-danger); border-color: var(--color-danger); }
+.button--danger,
+.button--danger:hover { background-color: var(--color-surface); color: var(--color-danger); border-color: var(--color-danger); }
 
 /* Errores y avisos: ícono además del texto */
 .notice:is(.notice--error, .notice--warning, .notice--success) { position: relative; padding-left: var(--space-7); border-width: 0; border-left-width: var(--focus-width); }
@@ -1638,7 +1645,7 @@ p {
 .notice--error::before { color: var(--color-danger); }
 .notice--warning::before { color: var(--color-warning); }
 .notice.notice--warning { border-left: var(--space-2) solid var(--sol-2); }
-.notice--success::before { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2'%3E%3Cpath d='M4 12.5l5 5L20 6.5'/%3E%3C/svg%3E"); }
+.notice.notice--success::before { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2'%3E%3Cpath d='M4 12.5l5 5L20 6.5'/%3E%3C/svg%3E"); }
 .field__error:not(:empty) { display: flex; align-items: center; gap: var(--space-2); }
 .field__error:not(:empty)::before { width: var(--space-4); height: var(--space-4); }
 
@@ -1648,10 +1655,13 @@ p {
 .b--open .b__data { background-color: var(--sol-1); }
 .button--danger::before { flex: none; width: var(--space-4); height: var(--space-4); background-color: currentColor; content: ""; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.5'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E") center / contain no-repeat; }
 .button--danger { gap: var(--space-2); }
-.r--open .r__body,
-.b--open .b__body { padding-top: var(--space-3); }
+
 
 .usb__due::before { flex: none; width: var(--space-4); height: var(--space-4); margin-top: var(--space-1); background-color: var(--color-warning); content: ""; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v6M12 16v1.5'/%3E%3C/svg%3E") center / contain no-repeat; }
 /* El campo donde se escribe la contraseña manda en su renglón */
 .pw-row .field input:not([aria-invalid="true"]) { border-color: var(--color-text); }
+
+/* Falla al iniciar: el título es el error y lleva el mismo ícono */
+.sheet[role="alert"] .notice__title { display: flex; align-items: center; gap: var(--space-3); }
+.sheet[role="alert"] .notice__title::before { flex: none; width: var(--space-6); height: var(--space-6); background-color: currentColor; content: ""; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v6M12 16v1.5'/%3E%3C/svg%3E") center / contain no-repeat; }
 </style></head><body><div id="root"><div class="app"><header class="bar"><span class="brand"><svg class="monogram" viewBox="0 0 64 64" aria-hidden="true" focusable="false" data-origen="dibujada"><clipPath id="m"><rect width="64" height="64" rx="12"></rect></clipPath><g clip-path="url(#m)"><path fill="#F5DA83" d="M0 0h64v16H0z"></path><path fill="#F6AE4D" d="M0 16h64v16H0z"></path><path fill="#E96A47" d="M0 32h64v16H0z"></path><path fill="#D43F3B" d="M0 48h64v16H0z"></path></g><path fill="#141211" d="M15.3 52V12H35.7Q39.7 12 42.1 12.8Q44.6 13.7 45.8 15.3Q47.1 17 47.5 19.5Q47.9 21.9 47.9 25.1Q47.9 27.7 47.6 30Q47.3 32.2 46.2 34Q45.1 35.8 43 36.8L48.7 52H36.4L31.9 38.3Q31.8 38.3 31.6 38.3H27.2V52ZM27.2 30H31.2Q32.8 30 33.7 29.8Q34.7 29.7 35.2 29.2Q35.7 28.7 35.8 27.8Q36 26.9 36 25.3Q36 23.8 35.9 22.9Q35.8 21.9 35.3 21.5Q34.9 21 33.9 20.8Q32.9 20.6 31.2 20.6H27.2Z"></path></svg>Refaccionaria</span><nav class="nav" aria-label="Secciones"><a href="#" aria-current="page" aria-keyshortcuts="Alt+T">Catálogo <kbd>Alt+T</kbd></a><a href="#" aria-keyshortcuts="Alt+U">Usuarios <kbd>Alt+U</kbd></a><a href="#" aria-keyshortcuts="Alt+P">Respaldos <kbd>Alt+P</kbd></a><a href="#" aria-keyshortcuts="Alt+B">Bitácora <kbd>Alt+B</kbd></a></nav><div class="who"><p class="who__name"><strong>Rosa Méndez</strong><span class="small muted">Administrador</span></p><a class="button button--quiet" href="#" aria-keyshortcuts="Alt+C">Mi contraseña <kbd>Alt+C</kbd></a><button type="button" class="button button--secondary" aria-keyshortcuts="Ctrl+Q"><span>Salir</span><kbd>Ctrl+Q</kbd></button></div></header><main class="page"><section class="nota nota--wide" aria-labelledby="ficha-titulo"><div class="nota__head"><h1 id="ficha-titulo" tabindex="-1" class="ficha__name">Llanta trasera</h1><div class="ficha__figures"><p><span class="stock"><span class="small">Hay </span><strong>2</strong> <span class="small">piezas</span> <span class="stock__low small">Por surtir</span></span></p><p><span class="sr-only">Precio </span><span class="ficha__price mono">$890.00</span></p></div></div><div role="status" aria-live="polite" aria-atomic="true"></div><div role="alert"></div><div class="two"><dl class="data"><div class="data__row"><dt>Código</dt><dd class="mono">0007</dd></div><div class="data__row"><dt>Nº de parte</dt><dd class="mono">LT-9090</dd></div><div class="data__row"><dt>Categoría</dt><dd>Llantas</dd></div><div class="data__row"><dt>Marca de la pieza</dt><dd class="muted">—</dd></div><div class="data__row"><dt>Medida</dt><dd class="mono">90/90-18</dd></div><div class="data__row"><dt>Anaquel</dt><dd class="mono">C-1</dd></div><div class="data__row"><dt>Mínimo</dt><dd><span class="mono">4</span> piezas</dd></div><div class="data__row"><dt>Costo</dt><dd class="mono">$640.00</dd></div><div class="data__row"><dt>Notas</dt><dd class="muted">—</dd></div></dl><div><h2 class="two__title">Le queda a</h2><ul class="r-list vehicles"><li>Italika DT150 2018–2023</li><li>Italika FT150 2019–2024</li><li>Vento Workman 150 todos los años</li></ul></div></div><div class="end"><button type="button" class="button button--quiet" aria-keyshortcuts="Esc"><span>Volver</span><kbd>Esc</kbd></button><button type="button" class="button button--quiet button--danger" aria-keyshortcuts="Alt+D"><span>Desactivar</span><kbd>Alt+D</kbd></button><button type="button" class="button button--secondary" aria-keyshortcuts="Ctrl+D"><span>Duplicar</span><kbd>Ctrl+D</kbd></button><button type="button" class="button button--primary" aria-keyshortcuts="Alt+E"><span>Editar</span><kbd>Alt+E</kbd></button></div><section class="mv" aria-labelledby="_r_3_"><div class="mv__head"><h2 id="_r_3_">Movimientos</h2><div class="p__actions"><button type="button" class="button button--stock" aria-keyshortcuts="F7"><span>Entrada</span><kbd>F7</kbd></button><button type="button" class="button button--stock" aria-keyshortcuts="F8"><span>Ajuste</span><kbd>F8</kbd></button></div></div><div role="alert"></div><div class="mv__cols" aria-hidden="true"><span>Fecha</span><span>Qué pasó</span><span>Cambio</span><span>Había → quedó</span></div><ul class="r-list" aria-labelledby="_r_3_"><li class="mv__line" tabindex="-1"><span class="mono small"><span class="mv__part">18 dic</span> <span class="mv__part muted">17:40</span></span><span><strong>Uso en el taller</strong><span class="mv__facts small muted"><span>Rosa Méndez</span><span>«moto del cliente en rampa»</span></span></span><span class="mono">−1</span><span><span aria-hidden="true"><span class="mono">3</span> → <span class="mono">2</span></span><span class="sr-only">había 3, quedó 2</span></span></li><li class="mv__line" tabindex="-1"><span class="mono small"><span class="mv__part">12 dic</span> <span class="mv__part muted">10:05</span></span><span><strong>Merma o daño</strong><span class="mv__facts small muted"><span>Rosa Méndez</span><span>«llegó rajada»</span></span></span><span class="mono">−1</span><span><span aria-hidden="true"><span class="mono">4</span> → <span class="mono">3</span></span><span class="sr-only">había 4, quedó 3</span></span></li><li class="mv__line" tabindex="-1"><span class="mono small"><span class="mv__part">4 dic</span> <span class="mv__part muted">12:20</span></span><span><strong>Entrada</strong><span class="mv__facts small muted"><span>Rosa Méndez</span><span>costo <span class="mono">$640.00</span></span><span>«nota 1182»</span></span></span><span class="mono">+4</span><span><span aria-hidden="true"><span class="mono">0</span> → <span class="mono">4</span></span><span class="sr-only">había 0, quedó 4</span></span></li><li class="mv__line" tabindex="-1"><span class="mono small"><span class="mv__part">1 dic</span> <span class="mv__part muted">09:15</span></span><span><strong>Conteo</strong><span class="mv__facts small muted"><span>Rosa Méndez</span></span></span><span class="mono">0</span><span><span aria-hidden="true">sin contar → <span class="mono">0</span></span><span class="sr-only">estaba sin contar, quedó 0</span></span></li></ul></section></section></main></div></div></body></html>

@@ -17,7 +17,7 @@ updated: 2026-12-24
 Hecho con `/design-spec 006` sobre `docs/design/system.md`, al que reemplaza en color. Los criterios están en la
 spec («Criterios de diseño») y en `design/criterios.json` (Catálogo), `design/criterios-entrada.json` y
 `design/criterios-respaldos.json`. Los candidatos están en `design/candidatos/`; los descartados se conservan.
-Cada candidato son 14 páginas `cN-<pantalla>.html`: **las pantallas reales de la app** con los estilos del
+Cada candidato son 14 páginas `cN-<pantalla>.html` (18 en `c2`, con la lista de motos y tres avisos): **las pantallas reales de la app** con los estilos del
 candidato y datos de ejemplo, no dibujos.
 
 **Idea:** la misma marca que la tienda web. Barra negra con las cuatro franjas del atardecer del logo, hojas
@@ -37,14 +37,14 @@ blancas sobre un gris muy claro, rojo solo para actuar y amarillo para lo elegid
 
 | Puerta o KPI | Objetivo | Medido | |
 |---|---|---|---|
-| Puertas de `criterios.md` §2 | contraste 4.5:1, foco visible, solo colores del sistema, un `h1`, nada tapado, sin red… | sin fallos a 1366 y 1920 en las 13 pantallas medidas; `confirmar` se revisó a la vista | ✅ |
+| Puertas de `criterios.md` §2 | contraste 4.5:1, foco visible, solo colores del sistema, un `h1`, nada tapado, sin red… | sin fallos a 1366 y 1920 en 16 de las 18 páginas. `confirmar` se revisó a la vista y `lista-motos` solo marca que la lista abierta tapa lo que tiene debajo | ✅ |
 | G-sin-js | — | desactivada: el renderer siempre se dibuja con JavaScript (decisión de la 002) | ➖ |
 | K1 · Barra del administrador (CA2) | las cuatro secciones y «Salir» a la vista | a la vista en 1366 y 1920 | ✅ |
 | K2 · Catálogo (CA6) | buscador, filtros y renglón elegido con sus acciones | 7/7 a la vista | ✅ |
 | K3 · «Entrar» (CA3, CA6) | a la vista | a la vista en 1366 y 1920 | ✅ |
 | K4 · «Copiar a USB» y última copia (CA3, CA6) | a la vista | a la vista en 1366 y 1920 | ✅ |
-| K5 · Colores anteriores (CA1, CA7) | 0 | 0 en los 28 archivos y en el ícono | ✅ |
-| K6 · Criterios de las specs 002 a 005 (CA6) | pasan con la paleta nueva | 8 de sus 9 archivos, en su pantalla; el de Catálogo de la 004 queda para la build | ✅ |
+| K5 · Colores anteriores (CA1, CA7) | 0 | 0 en los 32 archivos y en el ícono | ✅ |
+| K6 · Criterios de las specs 002 a 005 (CA6) | pasan con la paleta nueva | 9 de 9, con las copias de [previos/](design/previos/): iguales a los originales salvo la lista de colores | ✅ |
 | K7 · Titulares, K8 · CLS, K9 · Fuentes, K10 · Muestras | ≤ 2 líneas · ≤ 0.1 · cargadas · 0 | dentro del objetivo | ✅ |
 
 | Rúbrica | Peso | Catálogo | Entrada | Respaldos | Evidencia |
@@ -63,6 +63,15 @@ nota es anterior a estos cambios**:
 2. **Aviso de copia vencida:** ícono y espacio arriba y abajo. Conserva el amarillo pálido de la web (CA8), con el
    filete naranja.
 3. **Contraseña en la Entrada:** borde negro. Dónde empieza el foco no cambia (CA6).
+
+### Corregido tras `/analyze` (2026-12-24)
+La revisión de consistencia encontró fallas que ninguna página mostraba. Se corrigieron en `c2` y se volvió a medir:
+1. **Confirmaciones con el ícono de error:** una regla le ganaba a otra. Ahora llevan una palomita.
+2. **Moto señalada en la lista:** el amarillo solo daba 1.4:1 sobre blanco. Lleva además el filete negro.
+3. **«Desactivar» se llenaba de rojo** en su ventana al pasar el ratón. Ya no.
+4. **Falla al iniciar:** su título no llevaba ícono.
+5. **Respaldos bajaba 28 px** y su último renglón a la vista dejaba de verse a 1366 × 768. Se quitó ese espacio: con el
+   mismo aspecto, en las 18 páginas y los dos tamaños nada deja de verse ni empuja lo que sigue.
 
 No se atendió, porque es comportamiento y no color: `Enter` confirma «Desactivar» y las teclas se repiten entre
 pantallas.
@@ -86,6 +95,8 @@ Cada una es `design/candidatos/c2-<página>.html`, a 1366 y 1920 px.
 | Entrada · con error y perfil en espera | `entrada`, `entrada-error` | CA3, CA4, CA5, CA9 |
 | Usuarios · Bitácora | `usuarios`, `bitacora` | CA2, CA3, CA4 |
 | Respaldos · Restaurar | `respaldos`, `restaurar` | CA3, CA4, CA5 |
+| Lista de motos abierta | `lista-motos` | CA4, CA9 |
+| Avisos: listo, falla y falta copia | `aviso-listo`, `aviso-error`, `aviso-copia` | CA5 |
 
 Sin página propia, porque usan las mismas piezas: arranque y su falla, primer administrador, contraseña nueva, «Mi
 contraseña», ajuste, los demás estados de respaldos y las otras confirmaciones. Se revisan al construir.
@@ -98,14 +109,16 @@ contraseña», ajuste, los demás estados de respaldos y las otras confirmacione
 - **Franjas:** cuatro líneas de 2 px (amarillo, naranja, coral y rojo) bajo la barra. No ocupan lugar: nada se mueve.
 - **Hoja:** blanca, con borde `--color-rule`, sobre `--color-bg`.
 - **Renglón elegido** (perfil, pieza, usuario, moto, categoría y respaldo): filete negro, su línea en `--sol-1` y lo
-  que se abre debajo en `--color-bg`, con 12 px de aire. En la lista de motos que se despliega, la opción
-  señalada también va en amarillo.
+  que se abre debajo en `--color-bg`, con 8 px de aire arriba. En la lista de motos que se despliega, la opción
+  señalada también va en amarillo y con filete negro.
 - **Botones:** principal rojo (uno por zona), secundario y de renglón con contorno negro o gris, y **peligro** (nuevo
-  en la app): contorno y texto `--color-danger` con una «×». Solo «Desactivar» y «Eliminar»; «Quitar» una moto de un
+  en la app): contorno y texto `--color-danger` con una «×»; nunca relleno, tampoco con el ratón encima. Solo «Desactivar» y «Eliminar»; «Quitar» una moto de un
   producto sin guardar sigue siendo un botón normal, porque nada se pierde y junto a un error parecería otro.
 - **Franja de búsqueda:** el buscador con borde negro de 3 px y los filtros con borde gris.
-- **Avisos:** error, advertencia y confirmación con fondo suave, filete a la izquierda e ícono. El de las
-  advertencias es naranja y más ancho.
+- **Avisos:** error y advertencia con «!», confirmación con palomita; los tres con fondo suave y filete a la
+  izquierda. El filete de las advertencias es naranja y más ancho. El informativo y la advertencia junto a un campo no
+  llevan ícono.
+- **Falla al iniciar:** el título lleva el mismo «!».
 - **Error de un campo:** ícono y texto bajo el campo.
 - **Existencia:** «Por surtir», en etiqueta naranja con texto y contorno negros; «Agotado», en etiqueta de fondo
   `--color-danger-bg` con texto y contorno `--color-danger`.
@@ -118,8 +131,8 @@ contraseña», ajuste, los demás estados de respaldos y las otras confirmacione
 
 | Token, componente o regla | Modo | Valor (menor) | Valor (mayor) | Motivo |
 |---|---|---|---|---|
-| `--color-bg` | fijo | `#F5F3F1` | — | gris muy claro detrás de la hoja; en la web es `--color-surface-2` |
-| `--color-surface` | fijo | `#FFFFFF` | — | hojas y campos; en la web es `--color-bg` |
+| `--color-bg` | fijo | `#F5F3F1` | — | gris muy claro detrás de la hoja; **en la web es `--color-surface-2`** |
+| `--color-surface` | fijo | `#FFFFFF` | — | hojas y campos; **en la web es `--color-bg`** |
 | `--color-text`, `--color-text-muted` | fijo | `#141211`, `#5A5450` | — | negro del logo y texto secundario |
 | `--color-primary`, `--color-primary-strong` | fijo | `#C9302C`, `#A82420` | — | rojo de acción y su estado al pasar el ratón |
 | `--color-border`, `--color-rule` | fijo | `#8A837D`, `#E2DEDA` | — | borde de control y línea |
@@ -131,6 +144,7 @@ contraseña», ajuste, los demás estados de respaldos y las otras confirmacione
 | `--color-warning`, `--color-warning-bg` | fijo | `#7A4B00`, `#FDF1CF` | — | avisos |
 | `--shadow-1` | fijo | tinta `rgb(20 18 17 / 8%)` | — | misma sombra con el negro nuevo |
 | `--stripe` | fijo | 2 px | — | cada franja bajo la barra |
+| Iconografía de interfaz | fijo | 16, 24 y 32 px (`--space-4`, `--space-5`, `--space-6`), trazo 2; la «×», 2.5 | — | dibujados en el CSS como máscara, toman el color del texto y no se anuncian |
 | Se retiran | — | papel crema, azul de sello, el sello girado como ícono | — | CA1, CA7 |
 
 **Dirección creativa.** Cambia de «Remisión» (papel, tinta y sello) a los colores del atardecer del logo. Se
@@ -161,5 +175,6 @@ Ninguno nuevo.
 | 2026-12-24 | diseño | «Restaurar» en rojo pleno | Es la acción principal de su pantalla, guarda antes un respaldo y pide contraseña; el contorno es para quitar algo desde otra pantalla | /design-spec |
 | 2026-12-24 | refinado | Observaciones del evaluador sobre `c2` | «Agotado» en etiqueta, aviso con ícono y contraseña con borde negro | /design-spec |
 | 2026-12-24 | aprobación | Diseño `c2` con sus tres retoques | Aprobado | usuario |
+| 2026-12-24 | refinado | Cinco fallas encontradas por `/analyze` | Corregidas en `c2` sin cambiar el aspecto aprobado; ver «Corregido tras `/analyze`» | /analyze H2, H3, H4, H7 |
 | 2026-12-24 | supuesto | Letra de los títulos de la web (Saira) | No se trae: el usuario pidió los colores, añadiría una dependencia y cambiaría el ancho de los textos (CA6) | /design-spec |
 | 2026-12-24 | implícita | Valores todavía en borrador en la web | Se copian de su diseño c3; si el usuario los cambia allá, se actualizan aquí antes de `/plan` (CA8) | spec · CA8 |

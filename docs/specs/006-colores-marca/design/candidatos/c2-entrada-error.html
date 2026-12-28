@@ -542,8 +542,7 @@ p {
 .r__body {
   display: grid;
   gap: var(--space-2);
-  padding-inline: var(--space-3);
-  padding-bottom: var(--space-4);
+  padding: var(--space-2) var(--space-3);
 }
 
 .r[role="option"] {
@@ -767,11 +766,15 @@ p {
   align-items: center;
   min-height: var(--touch-min);
   padding-inline: var(--space-3);
+  border-left-width: var(--focus-width);
+  border-left-style: solid;
+  border-left-color: transparent;
   border-radius: var(--radius-sm);
   cursor: pointer;
 }
 
 .combo__option[aria-selected="true"] {
+  border-left-color: var(--color-text);
   background-color: var(--sol-1);
   color: var(--color-text);
 }
@@ -791,6 +794,7 @@ p {
 }
 
 .strip .field input[type="search"] {
+  padding-block: calc(var(--space-2) - var(--border-width)); /* el borde de 3 px no lo hace más alto */
   border: var(--focus-width) solid var(--color-text);
   font-size: var(--text-h2);
 }
@@ -903,6 +907,7 @@ p {
 .stock--out {
   justify-self: end;
   width: fit-content;
+  margin-block: calc(-1 * var(--border-width));
   padding-inline: var(--space-2);
   border: var(--border-width) solid var(--color-danger);
   border-radius: var(--radius-sm);
@@ -914,6 +919,7 @@ p {
 .stock__low {
   display: block;
   width: fit-content;
+  margin-block: calc(-1 * var(--border-width));
   margin-left: auto;
   padding-inline: var(--space-2);
   border: var(--border-width) solid var(--color-text);
@@ -1432,7 +1438,7 @@ p {
 .usb__due {
   display: flex;
   gap: var(--space-2);
-  margin-block: var(--space-1);
+  margin-block: calc(-1 * var(--space-1)); /* el fondo crece hacia los huecos: nada baja */
   padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2);
   border-left: var(--space-2) solid var(--sol-2);
   background-color: var(--color-warning-bg);
@@ -1517,7 +1523,7 @@ p {
 .b__body {
   display: flex;
   padding-inline: var(--space-3);
-  padding-bottom: var(--space-3);
+  padding-block: var(--space-2) var(--space-1);
 }
 
 .b-empty {
@@ -1628,7 +1634,8 @@ p {
 .bar :focus-visible { outline-color: var(--sol-2); }
 
 /* Quitar o desactivar: contorno, nunca relleno */
-.button--danger { background-color: var(--color-surface); color: var(--color-danger); border-color: var(--color-danger); }
+.button--danger,
+.button--danger:hover { background-color: var(--color-surface); color: var(--color-danger); border-color: var(--color-danger); }
 
 /* Errores y avisos: ícono además del texto */
 .notice:is(.notice--error, .notice--warning, .notice--success) { position: relative; padding-left: var(--space-7); border-width: 0; border-left-width: var(--focus-width); }
@@ -1638,7 +1645,7 @@ p {
 .notice--error::before { color: var(--color-danger); }
 .notice--warning::before { color: var(--color-warning); }
 .notice.notice--warning { border-left: var(--space-2) solid var(--sol-2); }
-.notice--success::before { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2'%3E%3Cpath d='M4 12.5l5 5L20 6.5'/%3E%3C/svg%3E"); }
+.notice.notice--success::before { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2'%3E%3Cpath d='M4 12.5l5 5L20 6.5'/%3E%3C/svg%3E"); }
 .field__error:not(:empty) { display: flex; align-items: center; gap: var(--space-2); }
 .field__error:not(:empty)::before { width: var(--space-4); height: var(--space-4); }
 
@@ -1648,10 +1655,13 @@ p {
 .b--open .b__data { background-color: var(--sol-1); }
 .button--danger::before { flex: none; width: var(--space-4); height: var(--space-4); background-color: currentColor; content: ""; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.5'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E") center / contain no-repeat; }
 .button--danger { gap: var(--space-2); }
-.r--open .r__body,
-.b--open .b__body { padding-top: var(--space-3); }
+
 
 .usb__due::before { flex: none; width: var(--space-4); height: var(--space-4); margin-top: var(--space-1); background-color: var(--color-warning); content: ""; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v6M12 16v1.5'/%3E%3C/svg%3E") center / contain no-repeat; }
 /* El campo donde se escribe la contraseña manda en su renglón */
 .pw-row .field input:not([aria-invalid="true"]) { border-color: var(--color-text); }
-</style></head><body><div id="root"><div class="app"><header class="bar"><span class="brand"><svg class="monogram" viewBox="0 0 64 64" aria-hidden="true" focusable="false" data-origen="dibujada"><clipPath id="m"><rect width="64" height="64" rx="12"></rect></clipPath><g clip-path="url(#m)"><path fill="#F5DA83" d="M0 0h64v16H0z"></path><path fill="#F6AE4D" d="M0 16h64v16H0z"></path><path fill="#E96A47" d="M0 32h64v16H0z"></path><path fill="#D43F3B" d="M0 48h64v16H0z"></path></g><path fill="#141211" d="M15.3 52V12H35.7Q39.7 12 42.1 12.8Q44.6 13.7 45.8 15.3Q47.1 17 47.5 19.5Q47.9 21.9 47.9 25.1Q47.9 27.7 47.6 30Q47.3 32.2 46.2 34Q45.1 35.8 43 36.8L48.7 52H36.4L31.9 38.3Q31.8 38.3 31.6 38.3H27.2V52ZM27.2 30H31.2Q32.8 30 33.7 29.8Q34.7 29.7 35.2 29.2Q35.7 28.7 35.8 27.8Q36 26.9 36 25.3Q36 23.8 35.9 22.9Q35.8 21.9 35.3 21.5Q34.9 21 33.9 20.8Q32.9 20.6 31.2 20.6H27.2Z"></path></svg>Refaccionaria</span><span class="bar__date small muted mono">jue 24 de dic de 2026</span></header><main class="page"><form class="nota" novalidate=""><div class="nota__head"><h1>¿Quién atiende?</h1></div><div class="nota__sub small muted"><span>Elige tu perfil y escribe tu contraseña.</span><span><kbd>↑</kbd> <kbd>↓</kbd> elegir</span></div><fieldset class="choices-group"><legend class="sr-only">Elige tu perfil</legend><ul class="r-list"><li class="r r--open"><div class="r__line"><input id="perfil-00000000-0000-4000-8000-000000000001" aria-describedby="perfil-00000000-0000-4000-8000-000000000001-meta" type="radio" checked="" name="perfil" value="on"><label for="perfil-00000000-0000-4000-8000-000000000001"><span class="r__name">Rosa Méndez</span><span class="r__sub" id="perfil-00000000-0000-4000-8000-000000000001-meta">Administrador</span></label></div><div class="r__body"><div class="pw-row"><div class="field"><label for="contrasena">Contraseña</label><input id="contrasena" autocomplete="off" aria-describedby="contrasena-error" type="password" value="" aria-invalid="true" autofocus=""></div><button type="submit" class="button button--primary" aria-keyshortcuts="Enter"><span>Entrar</span><kbd>Enter</kbd></button></div><p id="contrasena-error" class="field__error" role="alert">Contraseña incorrecta</p></div></li><li class="r r--locked"><div class="r__line"><input id="perfil-00000000-0000-4000-8000-000000000002" disabled="" aria-describedby="perfil-00000000-0000-4000-8000-000000000002-meta" type="radio" name="perfil" value="on"><label for="perfil-00000000-0000-4000-8000-000000000002"><span class="r__name">Luis Ortega</span><span class="r__sub" id="perfil-00000000-0000-4000-8000-000000000002-meta">Empleado · <strong class="wait">En espera <span class="mono">4:11</span></strong> · tras 5 intentos fallidos</span></label></div></li></ul></fieldset><div class="nota__foot small muted"><p>¿Olvidaste tu contraseña? Pide al administrador que la restablezca.</p></div><div class="sr-only"><div role="status" aria-live="polite" aria-atomic="true" class="notice notice--info">En espera tras 5 intentos fallidos: Luis Ortega.</div></div></form></main></div></div></body></html>
+
+/* Falla al iniciar: el título es el error y lleva el mismo ícono */
+.sheet[role="alert"] .notice__title { display: flex; align-items: center; gap: var(--space-3); }
+.sheet[role="alert"] .notice__title::before { flex: none; width: var(--space-6); height: var(--space-6); background-color: currentColor; content: ""; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v6M12 16v1.5'/%3E%3C/svg%3E") center / contain no-repeat; }
+</style></head><body><div id="root"><div class="app"><header class="bar"><span class="brand"><svg class="monogram" viewBox="0 0 64 64" aria-hidden="true" focusable="false" data-origen="dibujada"><clipPath id="m"><rect width="64" height="64" rx="12"></rect></clipPath><g clip-path="url(#m)"><path fill="#F5DA83" d="M0 0h64v16H0z"></path><path fill="#F6AE4D" d="M0 16h64v16H0z"></path><path fill="#E96A47" d="M0 32h64v16H0z"></path><path fill="#D43F3B" d="M0 48h64v16H0z"></path></g><path fill="#141211" d="M15.3 52V12H35.7Q39.7 12 42.1 12.8Q44.6 13.7 45.8 15.3Q47.1 17 47.5 19.5Q47.9 21.9 47.9 25.1Q47.9 27.7 47.6 30Q47.3 32.2 46.2 34Q45.1 35.8 43 36.8L48.7 52H36.4L31.9 38.3Q31.8 38.3 31.6 38.3H27.2V52ZM27.2 30H31.2Q32.8 30 33.7 29.8Q34.7 29.7 35.2 29.2Q35.7 28.7 35.8 27.8Q36 26.9 36 25.3Q36 23.8 35.9 22.9Q35.8 21.9 35.3 21.5Q34.9 21 33.9 20.8Q32.9 20.6 31.2 20.6H27.2Z"></path></svg>Refaccionaria</span><span class="bar__date small muted mono">jue 24 de dic de 2026</span></header><main class="page"><form class="nota" novalidate=""><div class="nota__head"><h1>¿Quién atiende?</h1></div><div class="nota__sub small muted"><span>Elige tu perfil y escribe tu contraseña.</span><span><kbd>↑</kbd> <kbd>↓</kbd> elegir</span></div><fieldset class="choices-group"><legend class="sr-only">Elige tu perfil</legend><ul class="r-list"><li class="r r--open"><div class="r__line"><input id="perfil-00000000-0000-4000-8000-000000000001" aria-describedby="perfil-00000000-0000-4000-8000-000000000001-meta" type="radio" checked="" name="perfil" value="on"><label for="perfil-00000000-0000-4000-8000-000000000001"><span class="r__name">Rosa Méndez</span><span class="r__sub" id="perfil-00000000-0000-4000-8000-000000000001-meta">Administrador</span></label></div><div class="r__body"><div class="pw-row"><div class="field"><label for="contrasena">Contraseña</label><input id="contrasena" autocomplete="off" aria-describedby="contrasena-error" type="password" value="" aria-invalid="true" autofocus=""></div><button type="submit" class="button button--primary" aria-keyshortcuts="Enter"><span>Entrar</span><kbd>Enter</kbd></button></div><p id="contrasena-error" class="field__error" role="alert">Contraseña incorrecta</p></div></li><li class="r r--locked"><div class="r__line"><input id="perfil-00000000-0000-4000-8000-000000000002" disabled="" aria-describedby="perfil-00000000-0000-4000-8000-000000000002-meta" type="radio" name="perfil" value="on"><label for="perfil-00000000-0000-4000-8000-000000000002"><span class="r__name">Luis Ortega</span><span class="r__sub" id="perfil-00000000-0000-4000-8000-000000000002-meta">Empleado · <strong class="wait">En espera <span class="mono">4:12</span></strong> · tras 5 intentos fallidos</span></label></div></li></ul></fieldset><div class="nota__foot small muted"><p>¿Olvidaste tu contraseña? Pide al administrador que la restablezca.</p></div><div class="sr-only"><div role="status" aria-live="polite" aria-atomic="true" class="notice notice--info">En espera tras 5 intentos fallidos: Luis Ortega.</div></div></form></main></div></div></body></html>

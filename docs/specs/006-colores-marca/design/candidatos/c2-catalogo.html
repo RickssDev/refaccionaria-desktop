@@ -542,8 +542,7 @@ p {
 .r__body {
   display: grid;
   gap: var(--space-2);
-  padding-inline: var(--space-3);
-  padding-bottom: var(--space-4);
+  padding: var(--space-2) var(--space-3);
 }
 
 .r[role="option"] {
@@ -767,11 +766,15 @@ p {
   align-items: center;
   min-height: var(--touch-min);
   padding-inline: var(--space-3);
+  border-left-width: var(--focus-width);
+  border-left-style: solid;
+  border-left-color: transparent;
   border-radius: var(--radius-sm);
   cursor: pointer;
 }
 
 .combo__option[aria-selected="true"] {
+  border-left-color: var(--color-text);
   background-color: var(--sol-1);
   color: var(--color-text);
 }
@@ -791,6 +794,7 @@ p {
 }
 
 .strip .field input[type="search"] {
+  padding-block: calc(var(--space-2) - var(--border-width)); /* el borde de 3 px no lo hace más alto */
   border: var(--focus-width) solid var(--color-text);
   font-size: var(--text-h2);
 }
@@ -903,6 +907,7 @@ p {
 .stock--out {
   justify-self: end;
   width: fit-content;
+  margin-block: calc(-1 * var(--border-width));
   padding-inline: var(--space-2);
   border: var(--border-width) solid var(--color-danger);
   border-radius: var(--radius-sm);
@@ -914,6 +919,7 @@ p {
 .stock__low {
   display: block;
   width: fit-content;
+  margin-block: calc(-1 * var(--border-width));
   margin-left: auto;
   padding-inline: var(--space-2);
   border: var(--border-width) solid var(--color-text);
@@ -1432,7 +1438,7 @@ p {
 .usb__due {
   display: flex;
   gap: var(--space-2);
-  margin-block: var(--space-1);
+  margin-block: calc(-1 * var(--space-1)); /* el fondo crece hacia los huecos: nada baja */
   padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2);
   border-left: var(--space-2) solid var(--sol-2);
   background-color: var(--color-warning-bg);
@@ -1517,7 +1523,7 @@ p {
 .b__body {
   display: flex;
   padding-inline: var(--space-3);
-  padding-bottom: var(--space-3);
+  padding-block: var(--space-2) var(--space-1);
 }
 
 .b-empty {
@@ -1628,7 +1634,8 @@ p {
 .bar :focus-visible { outline-color: var(--sol-2); }
 
 /* Quitar o desactivar: contorno, nunca relleno */
-.button--danger { background-color: var(--color-surface); color: var(--color-danger); border-color: var(--color-danger); }
+.button--danger,
+.button--danger:hover { background-color: var(--color-surface); color: var(--color-danger); border-color: var(--color-danger); }
 
 /* Errores y avisos: ícono además del texto */
 .notice:is(.notice--error, .notice--warning, .notice--success) { position: relative; padding-left: var(--space-7); border-width: 0; border-left-width: var(--focus-width); }
@@ -1638,7 +1645,7 @@ p {
 .notice--error::before { color: var(--color-danger); }
 .notice--warning::before { color: var(--color-warning); }
 .notice.notice--warning { border-left: var(--space-2) solid var(--sol-2); }
-.notice--success::before { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2'%3E%3Cpath d='M4 12.5l5 5L20 6.5'/%3E%3C/svg%3E"); }
+.notice.notice--success::before { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2'%3E%3Cpath d='M4 12.5l5 5L20 6.5'/%3E%3C/svg%3E"); }
 .field__error:not(:empty) { display: flex; align-items: center; gap: var(--space-2); }
 .field__error:not(:empty)::before { width: var(--space-4); height: var(--space-4); }
 
@@ -1648,10 +1655,13 @@ p {
 .b--open .b__data { background-color: var(--sol-1); }
 .button--danger::before { flex: none; width: var(--space-4); height: var(--space-4); background-color: currentColor; content: ""; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.5'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E") center / contain no-repeat; }
 .button--danger { gap: var(--space-2); }
-.r--open .r__body,
-.b--open .b__body { padding-top: var(--space-3); }
+
 
 .usb__due::before { flex: none; width: var(--space-4); height: var(--space-4); margin-top: var(--space-1); background-color: var(--color-warning); content: ""; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v6M12 16v1.5'/%3E%3C/svg%3E") center / contain no-repeat; }
 /* El campo donde se escribe la contraseña manda en su renglón */
 .pw-row .field input:not([aria-invalid="true"]) { border-color: var(--color-text); }
+
+/* Falla al iniciar: el título es el error y lleva el mismo ícono */
+.sheet[role="alert"] .notice__title { display: flex; align-items: center; gap: var(--space-3); }
+.sheet[role="alert"] .notice__title::before { flex: none; width: var(--space-6); height: var(--space-6); background-color: currentColor; content: ""; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v6M12 16v1.5'/%3E%3C/svg%3E") center / contain no-repeat; }
 </style></head><body><div id="root"><div class="app"><header class="bar"><span class="brand"><svg class="monogram" viewBox="0 0 64 64" aria-hidden="true" focusable="false" data-origen="dibujada"><clipPath id="m"><rect width="64" height="64" rx="12"></rect></clipPath><g clip-path="url(#m)"><path fill="#F5DA83" d="M0 0h64v16H0z"></path><path fill="#F6AE4D" d="M0 16h64v16H0z"></path><path fill="#E96A47" d="M0 32h64v16H0z"></path><path fill="#D43F3B" d="M0 48h64v16H0z"></path></g><path fill="#141211" d="M15.3 52V12H35.7Q39.7 12 42.1 12.8Q44.6 13.7 45.8 15.3Q47.1 17 47.5 19.5Q47.9 21.9 47.9 25.1Q47.9 27.7 47.6 30Q47.3 32.2 46.2 34Q45.1 35.8 43 36.8L48.7 52H36.4L31.9 38.3Q31.8 38.3 31.6 38.3H27.2V52ZM27.2 30H31.2Q32.8 30 33.7 29.8Q34.7 29.7 35.2 29.2Q35.7 28.7 35.8 27.8Q36 26.9 36 25.3Q36 23.8 35.9 22.9Q35.8 21.9 35.3 21.5Q34.9 21 33.9 20.8Q32.9 20.6 31.2 20.6H27.2Z"></path></svg>Refaccionaria</span><nav class="nav" aria-label="Secciones"><a href="#" aria-current="page" aria-keyshortcuts="Alt+T">Catálogo <kbd>Alt+T</kbd></a><a href="#" aria-keyshortcuts="Alt+U">Usuarios <kbd>Alt+U</kbd></a><a href="#" aria-keyshortcuts="Alt+P">Respaldos <kbd>Alt+P</kbd></a><a href="#" aria-keyshortcuts="Alt+B">Bitácora <kbd>Alt+B</kbd></a></nav><div class="who"><p class="who__name"><strong>Rosa Méndez</strong><span class="small muted">Administrador</span></p><a class="button button--quiet" href="#" aria-keyshortcuts="Alt+C">Mi contraseña <kbd>Alt+C</kbd></a><button type="button" class="button button--secondary" aria-keyshortcuts="Ctrl+Q"><span>Salir</span><kbd>Ctrl+Q</kbd></button></div></header><main class="page"><form class="strip" role="search"><div class="field"><label for="_r_0_" class="field__label"><span>Buscar por código, nº de parte, medida o nombre</span><kbd>F2</kbd></label><input id="_r_0_" aria-keyshortcuts="F2" autocomplete="off" spellcheck="false" aria-describedby="_r_0_-error" type="search" value="" autofocus=""><p id="_r_0_-error" class="field__error" role="alert"></p></div><div class="field combo"><label for="_r_1_" class="field__label"><span>Moto o cuatrimoto</span><kbd>F3</kbd></label><input id="_r_1_" role="combobox" autocomplete="off" spellcheck="false" aria-autocomplete="list" aria-expanded="false" aria-describedby="_r_1_-error" aria-keyshortcuts="F3" type="text" value=""><p role="status" class="sr-only"></p><p id="_r_1_-error" class="field__error" role="alert"></p></div><div class="field"><label for="_r_2_" class="field__label"><span>Categoría</span><kbd>F4</kbd></label><span class="select"><select id="_r_2_" aria-describedby="_r_2_-error" aria-keyshortcuts="F4"><option value="" selected="">Todas</option><option value="00000000-0000-4000-8000-000000000200">Aceites</option><option value="00000000-0000-4000-8000-000000000201">Balatas</option><option value="00000000-0000-4000-8000-000000000202">Baleros</option><option value="00000000-0000-4000-8000-000000000203">Llantas</option><option value="00000000-0000-4000-8000-000000000204">Piezas de motor</option><option value="00000000-0000-4000-8000-000000000205">Tornillería</option></select><svg class="select__arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M3 6l5 5 5-5"></path></svg></span><p id="_r_2_-error" class="field__error" role="alert"></p></div></form><div><div role="status" aria-live="polite" aria-atomic="true"></div></div><section class="nota nota--wide" aria-labelledby="catalogo-titulo"><div class="nota__head"><div><h1 id="catalogo-titulo">Catálogo</h1><p role="status" class="muted p-summary">8 productos · 2 por surtir</p></div><div class="p__actions"><button type="button" class="button button--secondary" aria-keyshortcuts="F6"><span>Ver por surtir</span><kbd>F6</kbd></button><button type="button" class="button button--quiet" aria-keyshortcuts="Ctrl+N"><span>Agregar producto</span><kbd>Ctrl+N</kbd></button></div></div><div role="status" aria-live="polite" aria-atomic="true"></div><div role="alert"></div><p role="status" class="p-empty"></p><fieldset class="choices-group"><legend class="sr-only">Elige una pieza</legend><div class="p-cols" aria-hidden="true"><span>Código</span><span>Pieza</span><span>Medida</span><span>Le queda a</span><span>Anaquel</span><span>Hay</span><span>Precio</span></div><ul class="r-list"><li class="p"><div class="p__line"><input id="pieza-00000000-0000-4000-8000-000000000422" class="p__radio" aria-labelledby="pieza-00000000-0000-4000-8000-000000000422-nombre" aria-describedby="pieza-00000000-0000-4000-8000-000000000422-datos" type="radio" name="pieza" value="on"><div class="p__data" id="pieza-00000000-0000-4000-8000-000000000422-datos"><span class="mono"><span class="sr-only">Código </span>0022</span><span><span class="p__name" id="pieza-00000000-0000-4000-8000-000000000422-nombre">Aceite 4T a granel</span><span class="p__sub small muted">Aceites</span></span><span class="mono p__cell"><span class="sr-only">Medida </span>20W-50</span><span class="p__cell small"><span class="sr-only">Le queda a </span>Universal</span><span class="mono p__cell"><span class="sr-only">Anaquel </span>E-1</span><span class="stock"><span class="sr-only">Hay </span><strong>18.5</strong> <span class="small">litros</span></span><span class="p__price"><span class="mono">$95.00</span><span class="p__per small muted"> por litro</span></span></div></div></li><li class="p p--open"><div class="p__line"><input id="pieza-00000000-0000-4000-8000-000000000403" class="p__radio" aria-labelledby="pieza-00000000-0000-4000-8000-000000000403-nombre" aria-describedby="pieza-00000000-0000-4000-8000-000000000403-datos" type="radio" name="pieza" value="on" checked=""><div class="p__data" id="pieza-00000000-0000-4000-8000-000000000403-datos"><span class="mono"><span class="sr-only">Código </span>0003</span><span><span class="p__name" id="pieza-00000000-0000-4000-8000-000000000403-nombre">Balatas delanteras</span><span class="p__sub small muted"><span class="mono">BD-FT150</span> · Balatas</span></span><span class="mono p__cell"><span class="sr-only">Medida </span>—</span><span class="p__cell small"><span class="sr-only">Le queda a </span>Italika FT150 <span class="nb">2019–2024</span></span><span class="mono p__cell"><span class="sr-only">Anaquel </span>A-2</span><span class="stock"><span class="sr-only">Hay </span><strong>12</strong> <span class="small">piezas</span></span><span class="p__price"><span class="mono">$185.00</span></span></div></div><div class="p__body"><div class="small"><p><strong>Le queda a</strong> Italika FT150 2019–2024</p><p class="muted">Sin costo</p></div><div class="p__acts"><div class="p__actions"><button type="button" class="button button--stock" aria-keyshortcuts="F7"><span>Entrada</span><kbd>F7</kbd></button><button type="button" class="button button--stock" aria-keyshortcuts="F8"><span>Ajuste</span><kbd>F8</kbd></button></div><div class="p__actions"><button type="button" class="button button--row" aria-keyshortcuts="Enter"><span>Ver ficha</span><kbd>Enter</kbd></button><button type="button" class="button button--row" aria-keyshortcuts="Alt+E"><span>Editar</span><kbd>Alt+E</kbd></button><button type="button" class="button button--row" aria-keyshortcuts="Ctrl+D"><span>Duplicar</span><kbd>Ctrl+D</kbd></button></div></div></div></li><li class="p"><div class="p__line"><input id="pieza-00000000-0000-4000-8000-000000000404" class="p__radio" aria-labelledby="pieza-00000000-0000-4000-8000-000000000404-nombre" aria-describedby="pieza-00000000-0000-4000-8000-000000000404-datos" type="radio" name="pieza" value="on"><div class="p__data" id="pieza-00000000-0000-4000-8000-000000000404-datos"><span class="mono"><span class="sr-only">Código </span>0004</span><span><span class="p__name" id="pieza-00000000-0000-4000-8000-000000000404-nombre">Balatas traseras</span><span class="p__sub small muted"><span class="mono">BT-FT150</span> · Balatas</span></span><span class="mono p__cell"><span class="sr-only">Medida </span>—</span><span class="p__cell small"><span class="sr-only">Le queda a </span>Italika FT150 <span class="nb">2019–2024</span></span><span class="mono p__cell"><span class="sr-only">Anaquel </span>A-2</span><span class="stock stock--out">Agotado</span><span class="p__price"><span class="mono">$170.00</span></span></div></div></li><li class="p"><div class="p__line"><input id="pieza-00000000-0000-4000-8000-000000000409" class="p__radio" aria-labelledby="pieza-00000000-0000-4000-8000-000000000409-nombre" aria-describedby="pieza-00000000-0000-4000-8000-000000000409-datos" type="radio" name="pieza" value="on"><div class="p__data" id="pieza-00000000-0000-4000-8000-000000000409-datos"><span class="mono"><span class="sr-only">Código </span>0009</span><span><span class="p__name" id="pieza-00000000-0000-4000-8000-000000000409-nombre">Balero de rueda</span><span class="p__sub small muted"><span class="mono">6204-2RS</span> · Baleros</span></span><span class="mono p__cell"><span class="sr-only">Medida </span>20×47×14</span><span class="p__cell small"><span class="sr-only">Le queda a </span>Universal</span><span class="mono p__cell"><span class="sr-only">Anaquel </span>B-4</span><span class="stock"><span class="sr-only">Hay </span><strong>31</strong> <span class="small">piezas</span></span><span class="p__price"><span class="mono">$75.00</span></span></div></div></li><li class="p"><div class="p__line"><input id="pieza-00000000-0000-4000-8000-000000000415" class="p__radio" aria-labelledby="pieza-00000000-0000-4000-8000-000000000415-nombre" aria-describedby="pieza-00000000-0000-4000-8000-000000000415-datos" type="radio" name="pieza" value="on"><div class="p__data" id="pieza-00000000-0000-4000-8000-000000000415-datos"><span class="mono"><span class="sr-only">Código </span>0015</span><span><span class="p__name" id="pieza-00000000-0000-4000-8000-000000000415-nombre">Cable de acelerador</span><span class="p__sub small muted">Piezas de motor</span></span><span class="mono p__cell"><span class="sr-only">Medida </span>—</span><span class="p__cell small"><span class="sr-only">Le queda a </span>Honda TRX 250 <span class="nb">2015–2022</span></span><span class="mono p__cell"><span class="sr-only">Anaquel </span>D-3</span><span class="stock muted">Sin contar</span><span class="p__price"><span class="mono">$140.00</span></span></div></div></li><li class="p"><div class="p__line"><input id="pieza-00000000-0000-4000-8000-000000000407" class="p__radio" aria-labelledby="pieza-00000000-0000-4000-8000-000000000407-nombre" aria-describedby="pieza-00000000-0000-4000-8000-000000000407-datos" type="radio" name="pieza" value="on"><div class="p__data" id="pieza-00000000-0000-4000-8000-000000000407-datos"><span class="mono"><span class="sr-only">Código </span>0007</span><span><span class="p__name" id="pieza-00000000-0000-4000-8000-000000000407-nombre">Llanta trasera</span><span class="p__sub small muted"><span class="mono">LT-9090</span> · Llantas</span></span><span class="mono p__cell"><span class="sr-only">Medida </span>90/90-18</span><span class="p__cell small"><span class="sr-only">Le queda a </span>Italika DT150 <span class="nb">2018–2023</span> y 2 más</span><span class="mono p__cell"><span class="sr-only">Anaquel </span>C-1</span><span class="stock"><span class="sr-only">Hay </span><strong>2</strong> <span class="small">piezas</span> <span class="stock__low small">Por surtir</span></span><span class="p__price"><span class="mono">$890.00</span></span></div></div></li><li class="p"><div class="p__line"><input id="pieza-00000000-0000-4000-8000-000000000430" class="p__radio" aria-labelledby="pieza-00000000-0000-4000-8000-000000000430-nombre" aria-describedby="pieza-00000000-0000-4000-8000-000000000430-datos" type="radio" name="pieza" value="on"><div class="p__data" id="pieza-00000000-0000-4000-8000-000000000430-datos"><span class="mono"><span class="sr-only">Código </span>0030</span><span><span class="p__name" id="pieza-00000000-0000-4000-8000-000000000430-nombre">Manguera de gasolina</span><span class="p__sub small muted">Piezas de motor</span></span><span class="mono p__cell"><span class="sr-only">Medida </span>1/4"</span><span class="p__cell small"><span class="sr-only">Le queda a </span>Universal</span><span class="mono p__cell"><span class="sr-only">Anaquel </span>D-1</span><span class="stock"><span class="sr-only">Hay </span><strong>7.25</strong> <span class="small">metros</span></span><span class="p__price"><span class="mono">$38.00</span><span class="p__per small muted"> por metro</span></span></div></div></li><li class="p"><div class="p__line"><input id="pieza-00000000-0000-4000-8000-000000000411" class="p__radio" aria-labelledby="pieza-00000000-0000-4000-8000-000000000411-nombre" aria-describedby="pieza-00000000-0000-4000-8000-000000000411-datos" type="radio" name="pieza" value="on"><div class="p__data" id="pieza-00000000-0000-4000-8000-000000000411-datos"><span class="mono"><span class="sr-only">Código </span>0011</span><span><span class="p__name" id="pieza-00000000-0000-4000-8000-000000000411-nombre">Tornillo allen</span><span class="p__sub small muted">Tornillería</span></span><span class="mono p__cell"><span class="sr-only">Medida </span>M8×30</span><span class="p__cell small"><span class="sr-only">Le queda a </span>Universal</span><span class="mono p__cell"><span class="sr-only">Anaquel </span>F-2</span><span class="stock"><span class="sr-only">Hay </span><strong>140</strong> <span class="small">piezas</span></span><span class="p__price"><span class="mono">$6.50</span></span></div></div></li></ul></fieldset><div class="nota__foot small muted"><span><kbd>↑</kbd> <kbd>↓</kbd> elegir pieza</span><span class="p__actions"><button type="button" class="button button--row" aria-keyshortcuts="Alt+M"><span>Motos y categorías</span><kbd>Alt+M</kbd></button><button type="button" class="button button--row" aria-keyshortcuts="Alt+I"><span>Ver inactivos</span><kbd>Alt+I</kbd></button></span></div></section></main></div></div></body></html>
