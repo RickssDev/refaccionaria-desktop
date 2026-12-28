@@ -1,7 +1,7 @@
 ---
 id: 006
 slug: colores-marca
-status: approved
+status: implemented
 created: 2026-12-24
 extends: [001, 002, 003, 004, 005]
 ---
@@ -22,29 +22,29 @@ mismo negocio, pero hoy parecen de empresas distintas. El usuario pidió usar es
   equivocarme con prisa.
 
 ## Criterios de aceptación
-- [ ] CA1 · Dada cualquier pantalla del programa, cuando se abre, entonces usa la paleta nueva: fondo
+- [x] CA1 · Dada cualquier pantalla del programa, cuando se abre, entonces usa la paleta nueva: fondo
   blanco, barra negra, rojo para la acción principal, y naranja y amarillo para detalles. No queda crema ni
   azul en ninguna pantalla, ventana de confirmación, aviso ni estado.
-- [ ] CA2 · Dada la barra de arriba, cuando hay alguien dentro, entonces es negra, se leen la marca, las
+- [x] CA2 · Dada la barra de arriba, cuando hay alguien dentro, entonces es negra, se leen la marca, las
   secciones con sus teclas, el nombre, el rol, «Mi contraseña» y «Salir», y se distingue la sección actual
   también sin ver el color. Las cuatro secciones del administrador siguen cabiendo en una línea a 1366 px.
-- [ ] CA3 · Dada una pantalla con acciones, cuando se muestra, entonces la principal es roja y es la única
+- [x] CA3 · Dada una pantalla con acciones, cuando se muestra, entonces la principal es roja y es la única
   así en su zona. Las que quitan o desactivan algo se distinguen de ella por su forma y su texto, no solo
   por el tono.
-- [ ] CA4 · Dado un renglón elegido (perfil, pieza, usuario o respaldo), cuando se ve junto a los demás,
+- [x] CA4 · Dado un renglón elegido (perfil, pieza, usuario o respaldo), cuando se ve junto a los demás,
   entonces se nota cuál es y no parece un error: no lleva rojo.
-- [ ] CA5 · Dado un error, un aviso, una confirmación o un estado («Agotado», «Por surtir», «Sin contar»,
+- [x] CA5 · Dado un error, un aviso, una confirmación o un estado («Agotado», «Por surtir», «Sin contar»,
   «Desactivado», «En espera»), cuando se muestra, entonces se entiende por su texto sin depender del color.
   Los errores llevan además un ícono, para no confundirse con la acción principal.
-- [ ] CA6 · Dada cualquier pantalla de las specs 001 a 005 a 1366 × 768 y a 1920 × 1080 px, cuando se usa
+- [x] CA6 · Dada cualquier pantalla de las specs 001 a 005 a 1366 × 768 y a 1920 × 1080 px, cuando se usa
   con los colores nuevos, entonces tiene los mismos datos, textos, orden y teclas que antes, y nada que
   antes se veía sin desplazarse deja de verse.
-- [ ] CA7 · Dado el programa, cuando se ve su ícono en la ventana, la barra de tareas o el instalador,
+- [x] CA7 · Dado el programa, cuando se ve su ícono en la ventana, la barra de tareas o el instalador,
   entonces lleva los colores nuevos y se reconoce a 16 px. Al abrir, la ventana no parpadea en crema.
-- [ ] CA8 · Dadas la paleta de este programa y la de la tienda web ya aprobada, cuando se comparan,
+- [x] CA8 · Dadas la paleta de este programa y la de la tienda web ya aprobada, cuando se comparan,
   entonces el blanco, el negro, el rojo, el naranja, el amarillo y los colores de error, aviso y
   confirmación tienen los mismos valores.
-- [ ] CA9 · Dada una persona que recorre el programa con el teclado, cuando avanza por los controles,
+- [x] CA9 · Dada una persona que recorre el programa con el teclado, cuando avanza por los controles,
   entonces siempre ve en cuál está, tanto sobre blanco como sobre la barra negra.
 
 ## Fuera de alcance
