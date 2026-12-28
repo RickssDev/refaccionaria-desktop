@@ -1,5 +1,5 @@
 ---
-updated: 2026-12-23
+updated: 2026-12-28
 ---
 
 # Roadmap
@@ -10,10 +10,10 @@ updated: 2026-12-23
 | # | Objetivo | Criterio de éxito | Spec | Estado |
 |---|---|---|---|---|
 | 1 | Proyecto base | `pnpm install`, `dev`, `test`, `lint`, `typecheck` y `build:win` funcionan; ventana Electron endurecida con SQLite y migraciones; dependencias verificadas en un ADR; gitleaks, semgrep y SCA instalados; CI de GitHub en verde; auditoría de la plantilla hecha. Riesgos: RS4.a, RS4.b, RS4.c | [001](specs/001-proyecto-base/spec.md) | cumplido (v0.1.0, 2026-12-13) |
-| 2 | Usuarios, respaldo e inventario | Login local con roles; productos, compatibilidades, entradas y ajustes por movimientos; respaldo y restauración. Riesgos: RS2.a, RS2.b; RS3.a, RS3.b; RS1.a; fuera RS1.b → pendientes; RD1.a, RD1.b, RD1.c; RD2.a, RD2.b; OB1.a, OB1.b | [002](specs/002-usuarios-sesion/spec.md) (usuarios, liberada en v0.2.0); [003](specs/003-catalogo-compatibilidades/spec.md) (catálogo, liberada en v0.3.0); [004](specs/004-existencias/spec.md) (existencias, liberada en v0.4.0); [005](specs/005-respaldo-restauracion/spec.md) (respaldo, spec aprobada) | en curso |
+| 2 | Usuarios, respaldo e inventario | Login local con roles; productos, compatibilidades, entradas y ajustes por movimientos; respaldo y restauración. Riesgos: RS2.a, RS2.b; RS3.a, RS3.b; RS1.a; fuera RS1.b → pendientes; RD1.a, RD1.b, RD1.c; RD2.a, RD2.b; OB1.a, OB1.b | [002](specs/002-usuarios-sesion/spec.md) (usuarios, liberada en v0.2.0); [003](specs/003-catalogo-compatibilidades/spec.md) (catálogo, liberada en v0.3.0); [004](specs/004-existencias/spec.md) (existencias, liberada en v0.4.0); [005](specs/005-respaldo-restauracion/spec.md) (respaldo, liberada en v0.7.0); fuera de lo planeado, a petición del usuario: [006](specs/006-colores-marca/spec.md) (colores) y [007](specs/007-sin-atajos/spec.md) (sin atajos), liberadas en v0.7.0 | cumplido (v0.7.0, 2026-12-28), salvo RD1.c, que se repite en cada entrega, y RD2.b, que pasa al objetivo 5 |
 | 3 | Mostrador y notas | Venta con teclado; efectivo con nota térmica; tarjeta con Point manual y nº de operación; cancelaciones y devoluciones. Riesgos: RD3.a, RD3.b | — | pendiente |
 | 4 | Gastos, ganancias y nómina semanal | Registro de gastos, reporte de ingresos/costos/ganancia por periodo, pagos semanales a empleados | — | pendiente |
-| 5 | Instalador y entrega | Instalador probado con actualización desde la versión anterior y manual del cliente. Riesgos: RD4.a | — | pendiente |
+| 5 | Instalador y entrega | Instalador probado con actualización desde la versión anterior y manual del cliente. Riesgos: RD4.a; RD2.b (RD2.a, ya liberada en 005) | — | pendiente |
 
 ## Próxima etapa
 Pasar a **producción** (entrega al cliente) cuando el cliente elija esta propuesta y tenga todos
@@ -37,7 +37,7 @@ registros acordada.
 - ~~El test «ELECTRON_RUN_AS_NODE» de `e2e/packaged.e2e.ts` abre la app empaquetada sin carpeta de datos aparte~~ (atendido en 004: usa una carpeta temporal; también 001/R19).
 - `INSERT OR REPLACE` se salta el borrado protegido de `audit_events` y de los productos sin movimientos (visto en 004). Ningún código lo usa y `test/repo/stock-writes.test.ts` lo vigila; se corrige con una migración aparte, que cierra también 004/R16.
 - Deuda de la spec 004 (aceptada en `/review`, 2026-12-23):
-  - Tests — 004/R11 `privacy.test.ts` busca cifras de 4 dígitos en un log con UUID: puede fallar por azar · 004/R14 e2e del historial sin fecha, hora ni costo, ni entrada desde la ficha.
+  - Tests — ~~004/R11 `privacy.test.ts` busca cifras de 4 dígitos en un log con UUID: puede fallar por azar~~ (atendida en la ficha [2026-12-28-fix-privacidad-azar](changes/2026-12-28-fix-privacidad-azar.md)) · 004/R14 e2e del historial sin fecha, hora ni costo, ni entrada desde la ficha.
   - Datos y bitácora — ~~004/R12 unidad y mínimo con antes → después~~ (atendida en 003, T067) · 004/R16 `OR REPLACE` por `rowid` con claves foráneas apagadas.
   - Código y diseño — 004/R13 regla «por surtir», nombres de motivos y botones Entrada/Ajuste repetidos · 004/R15 tamaño de la existencia en la ficha frente a `system.md`.
   - Pantalla — ~~a 1366×768 «Guardar» queda cortado en la captura de un movimiento~~ (atendida en 007 T025: los motivos caben en una línea).
@@ -45,6 +45,10 @@ registros acordada.
 - Deuda de la spec 003 (aceptada en `/review`, 2026-12-23):
   - Tests — 003/R14 descarte de respuestas viejas de la búsqueda · 003/R15 alta «sin ratón» que enfoca por código · 003/R16 duplicar sin comparar todos los campos · 003/R21 clave del nº de parte y avisos al editar · 003/R22 renombrar una categoría · 003/R23 «en uso» con un producto inactivo · 003/R24 texto literal en modelo y categoría.
   - Código y pantalla — 003/R20 el precio del renglón sin su nombre para el lector de pantalla · 003/R26 filtro del catálogo copiado en el total y en los renglones.
+- Deuda de la spec 005 (aceptada en `/review`, 2026-12-23 y 2026-12-24):
+  - Código y seguridad — 005/R19 registrar el nombre de un error inesperado al abrir o copiar · 005/R24 limitar el costo de la huella que trae un archivo en una PC nueva · 005/R25 endurecer la lectura del archivo (`cell_size_check`, `mmap_size`) · 005/R26 columnas de la bitácora escritas a mano al unirla · 005/R27 carpeta de respaldos del migrador opcional sin aviso · 005/R28 accesos a `app_meta` repetidos y código muerto en un test · 005/R37 «Cancelar» al restaurar en una PC nueva deja la copia preparada.
+  - Tests — 005/R23 expresiones de `backup-text.test.ts` que no exigen todas las frases.
+  - Prueba real pendiente — retirar una USB a media copia y restaurar en una PC sin datos (hoy, simulado y en e2e).
 - Primera entrega al taller: probar el instalador **sin red** (en v0.1.0 la prueba manual fue con red; el modo sin red lo cubre `e2e/offline.e2e.ts`).
 - RS1.b: cifrado de la base y de los respaldos (spec propia, si el cliente lo pide).
 - La Barra del administrador ya no admite una quinta sección a 1366 px: el objetivo 3 debe replantearla (visto en 005).

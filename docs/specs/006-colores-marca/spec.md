@@ -1,7 +1,8 @@
 ---
 id: 006
 slug: colores-marca
-status: implemented
+status: released
+released: v0.7.0 (2026-12-28)
 created: 2026-12-24
 extends: [001, 002, 003, 004, 005]
 ---
@@ -143,3 +144,4 @@ Ninguna.
 |---|---|---|
 | 2026-12-24 | Creada en `draft` | /specify, petición del usuario |
 | 2026-12-24 | Aprobada | usuario |
+| 2026-12-28 | Liberada en v0.7.0 | /release |

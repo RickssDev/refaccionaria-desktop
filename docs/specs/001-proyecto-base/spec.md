@@ -140,3 +140,4 @@ Ninguna.
 | 2026-12-04 | Aprobada (status: approved) | usuario |
 | 2026-12-09 | Vuelve a approved: /review ronda 1 pide cambios (R1–R11) | /review 001 |
 | 2026-12-09 | Implementada (status: implemented) | /implement 001: 13/13 CA con test en verde; CI 48373849937 |
+| 2026-12-28 | Comportamiento modificado por 005, 006 en v0.7.0 | /release |

@@ -84,7 +84,7 @@ Reglas base en `shared/agent-security.md` del plugin. Específicas de este proye
 Cualquiera con acceso a la PC o a una USB de respaldo puede leer ventas, salarios y hashes.
 
 Correcciones:
-- RS1.a Recomendar al cliente cuenta de Windows con contraseña y BitLocker — estado: implementada en pantalla («Respaldos», spec 005; se libera con la v0.5.0); pendiente su texto en el manual del cliente (objetivo 5)
+- RS1.a Recomendar al cliente cuenta de Windows con contraseña y BitLocker — estado: implementada en pantalla («Respaldos», spec 005, v0.7.0); pendiente su texto en el manual del cliente (objetivo 5)
 - RS1.b Evaluar cifrado de la base (p. ej. SQLCipher) y de los respaldos en una spec propia — estado: pendiente
 
 ### RS2 · Media — Pérdida de acceso del único admin

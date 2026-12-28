@@ -210,8 +210,9 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
   - nota: 2026-12-28 — se entrega dentro de la 0.7.0. Falta retirar una USB real a media copia (solo simulado) y restaurar en una PC de verdad sin datos (solo en e2e). El usuario aprobó la entrega sabiéndolo
 - [x] T096 Aprobación humana para producción
   - aprobado por RickssDev el 2026-12-28 16:13 para v0.7.0 («desplegar v0.7.0 a produccion»)
-- [ ] T097 Desplegar a producción y vigilar métricas del plan (Rollout)
-- [ ] T098 Marcar spec como `released`
+- [x] T097 Desplegar a producción y vigilar métricas del plan (Rollout)
+  - nota: PR #9 fusionado en `main` (953a68d) con el CI en verde; etiqueta anotada `v0.7.0` sobre e5abd3e, el commit del instalador probado (SHA-256 a9ea3c9030fdfc6e2ac601b2546d4de837cd3e5dd4516251f497fe3328fbfda0). La instalación física en el taller, sin red, la hace el usuario; revisar después `ipc.failed` y `app.fatal` en `logs/app.log`
+- [x] T098 Marcar spec como `released`
 
 ## Cobertura
 | Criterio | Tarea(s) de test | Tarea(s) de implementación |

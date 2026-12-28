@@ -124,13 +124,13 @@ a la PC del taller ni se envía por chat o correo.
 No hay servidor del que recuperar la base.
 Correcciones:
 - RD1.a Respaldo automático antes de migrar (P7) con test — estado: mitigada (v0.1.0; spec 001: `src/main/db/migrator.test.ts`)
-- RD1.b Pantalla de respaldo manual y restauración (a USB o carpeta elegida) — estado: implementada (spec 005; se libera con la v0.5.0); falta probarla con una USB real (T095)
+- RD1.b Pantalla de respaldo manual y restauración (a USB o carpeta elegida) — estado: mitigada (v0.7.0; spec 005; copia y restauración probadas con una USB real)
 - RD1.c Prueba de actualización desde la versión instalada antes de cada entrega — estado: pendiente
 
 ### RD2 · Media — Falla de disco o robo de la PC
 Toda la información vive en un solo equipo.
 Correcciones:
-- RD2.a Recordatorio periódico de respaldo externo (USB) con fecha del último respaldo visible — estado: implementada (spec 005; se libera con la v0.5.0)
+- RD2.a Recordatorio periódico de respaldo externo (USB) con fecha del último respaldo visible — estado: mitigada (v0.7.0; spec 005)
 - RD2.b Documentar en el manual del cliente cómo restaurar en otra PC — estado: pendiente
 
 ### RD3 · Media — Impresora térmica incompatible o desconectada

@@ -1,6 +1,7 @@
 ---
 lane: fix
-status: done
+status: released
+released: v0.7.0 (2026-12-28)
 base: 95deadf
 relates: [003, 004]
 covers: []

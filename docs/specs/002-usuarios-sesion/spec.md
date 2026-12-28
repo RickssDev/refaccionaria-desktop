@@ -177,3 +177,4 @@ Ninguna.
 | 2026-12-14 | Aprobada de nuevo (status: approved) | usuario |
 | 2026-12-22 | Comportamiento modificado por 003 en v0.3.0: el marco suma «Catálogo» para los dos roles y es la pantalla inicial (CA12) | /release |
 | 2026-12-22 | Corregido por la ficha 2026-12-16-fix-foco-titulos en v0.3.0 (CA12) | /release |
+| 2026-12-28 | Comportamiento modificado por 005, 006, 007 en v0.7.0 | /release |

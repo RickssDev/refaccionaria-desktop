@@ -1,7 +1,8 @@
 ---
 id: 007
 slug: sin-atajos
-status: implemented
+status: released
+released: v0.7.0 (2026-12-28)
 created: 2026-12-28
 extends: [002, 003, 004, 005, 006]
 ---
@@ -82,3 +83,4 @@ Ninguna.
 |---|---|---|
 | 2026-12-28 | Creada en `draft` | /specify, petición del usuario tras probar la 0.6.0 |
 | 2026-12-28 | Aprobada, con la enmienda de P21 | usuario |
+| 2026-12-28 | Liberada en v0.7.0 | /release |

@@ -168,3 +168,4 @@ Ninguna.
 | 2026-12-23 | Vuelve a `approved` por la review posterior a v0.3.0: T066–T076 | /review |
 | 2026-12-23 | CA5: se aclara cuándo dos códigos son el mismo (decisión del usuario, R25); CA14: antes → después de cada campo editado, como pide P15 (R1) | /review |
 | 2026-12-23 | Correcciones de la review liberadas en v0.4.1 (primera entrega: v0.3.0, 2026-12-22) | /release |
+| 2026-12-28 | Comportamiento modificado por 006, 007 en v0.7.0 | /release |

@@ -86,8 +86,9 @@ Contra la constitución 2.0.0 (en `draft`).
   - nota: 2026-12-28 — 0.7.0 instalada sobre la 0.6.0 en la PC del usuario, con su permiso: datos reales idénticos, y una copia con 5 productos y 3 perfiles se abre y cierra sin cambios. El usuario la probó con datos de prueba (moto nueva y una entrada registradas) y confirmó «todo salio bien». Volver de 0.7.0 a 0.4.1 no se probó; de 0.6.0 a 0.4.1, sí, con el mismo esquema
 - [x] T096 Aprobación humana para producción
   - aprobado por RickssDev el 2026-12-28 16:13 para v0.7.0 («desplegar v0.7.0 a produccion»)
-- [ ] T097 Desplegar a producción y vigilar métricas del plan (Rollout)
-- [ ] T098 Marcar spec como `released`
+- [x] T097 Desplegar a producción y vigilar métricas del plan (Rollout)
+  - nota: PR #9 fusionado en `main` (953a68d) con el CI en verde; etiqueta anotada `v0.7.0` sobre e5abd3e, el commit del instalador probado (SHA-256 a9ea3c9030fdfc6e2ac601b2546d4de837cd3e5dd4516251f497fe3328fbfda0). La instalación física en el taller, sin red, la hace el usuario; revisar después `ipc.failed` y `app.fatal` en `logs/app.log`
+- [x] T098 Marcar spec como `released`
 
 ## Cobertura
 | Criterio | Tarea(s) de test | Tarea(s) de implementación |
