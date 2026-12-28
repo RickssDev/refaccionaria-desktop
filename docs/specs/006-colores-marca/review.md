@@ -5,7 +5,7 @@ round: 2
 date: 2026-12-28
 base: 754f0b9
 head: 78ad170
-human_signoff: pending
+human_signoff: RickssDev 2026-12-28
 ---
 
 # Review · 006 Colores de la marca
