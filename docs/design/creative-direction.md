@@ -4,9 +4,9 @@ Decisiones fijadas con el usuario a partir de `brief.md`. Cambiarlas requiere pe
 las skills la leen antes de diseñar cualquier pantalla.
 
 ## Estética
-- Mostrador honesto: papel, tinta y un sello; nada de cromo ni velocidad.
+- Mostrador honesto con los colores del logo del cliente (petición del usuario, 2026-12-24, spec 006); nada de cromo ni velocidad.
 - Datos de la pieza (número de parte, medida, compatibilidad) como protagonistas, alineados en renglones.
-- Una sola señal de color, usada como el sello de "pagado" en una nota.
+- Cada color con un solo trabajo: rojo para actuar, amarillo para lo elegido, naranja para avisar.
 - Referencias de sensación: McMaster-Carr (sobriedad, búsqueda primero, tablas que se leen de un
   vistazo); RevZilla (compatibilidad "le queda a tu moto" visible en la ficha); una nota de
   remisión de papelería mexicana (renglones, folio, total al pie).
@@ -22,7 +22,9 @@ que le queda, importe. El carrito es la nota completa con folio y total al pie; 
 del mostrador repite la misma composición impresa.
 
 ## Color y tipografía
-- Fondo papel crema, tinta casi negra y un azul de sello como color de acción y de estado "pagado".
+- Hojas blancas sobre un gris muy claro, barra negra con las cuatro franjas del atardecer del logo (amarillo, naranja,
+  coral y rojo), rojo como único color de acción y texto casi negro. Los mismos valores que la tienda web
+  (usuario, 2026-12-24, spec 006; antes, papel crema y azul de sello).
 - Atkinson Hyperlegible Next para todo el texto (legibilidad en pantallas chicas y al sol;
   distingue 0/O e I/l/1); Atkinson Hyperlegible Mono solo para datos: número de parte, medidas,
   folios, importes en columnas y el ticket.
@@ -38,14 +40,14 @@ del mostrador repite la misma composición impresa.
 
 ## Superficies y fondos
 - Claro: uso al sol (celular) y en interior (mostrador); el ticket impreso es claro.
-- Papel crema liso; la nota (carrito, ticket, ficha) como hoja blanca con borde de renglones y
+- Gris muy claro y liso; la nota (carrito, ticket, ficha) como hoja blanca con borde de renglones y
   remate perforado/dentado abajo; separadores como líneas de renglón.
-- Recursos de marca disponibles: ninguno (sin logo ni fotos); piezas dibujadas en línea fina.
+- Recursos de marca disponibles: los colores del logo del cliente (el logo y el nombre no se usan todavía; sin fotos); piezas dibujadas en línea fina.
 - Cambios entre secciones y separadores: línea de renglón doble (como el total de una nota).
 - Tratamiento de imagen: fotos de producto sin recorte, sobre superficie real, cuando existan.
 
 ## Recursos propios
-- El renglón de remisión, el folio, el sello azul "le queda a tu moto" / "pagado", el borde dentado del ticket.
+- El renglón de remisión, el folio, las cuatro franjas del logo, el sello "le queda a tu moto" / "pagado", el borde dentado del ticket.
 
 ## Prioridades ante conflicto
 - Accesibilidad y rendimiento ganan sobre cualquier efecto visual.

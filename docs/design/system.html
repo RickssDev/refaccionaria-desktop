@@ -152,19 +152,30 @@
 <style id="tokens">
   /* Valores de la opción. Nombres = docs/design/system.md. */
   .opt {
-    --color-bg: #F5EFE3;
-    --color-surface: #FFFDF7;
-    --color-text: #1D1B17;
-    --color-text-muted: #5B554A;
-    --color-primary: #1F45A0;
+    --color-bg: #F5F3F1;
+    --color-surface: #FFFFFF;
+    --color-text: #141211;
+    --color-text-muted: #5A5450;
+    --color-primary: #C9302C;
+    --color-primary-strong: #A82420;
     --color-on-primary: #FFFFFF;
-    --color-border: #8A8273;
-    --color-rule: #D9CFBC;
-    --color-focus: #1F45A0;
-    --color-danger: #A42A1F;
+    --color-border: #8A837D;
+    --color-rule: #E2DEDA;
+    --color-focus: #141211;
+    --color-focus-on-bar: var(--sol-2);
+    --color-danger: #9B1C1C;
+    --color-danger-bg: #FBE9E7;
     --color-success: #1F6B3A;
-    --color-warning: #8A5A00;
-    --color-warning-bg: #FBEFD0;
+    --color-success-bg: #E6F2EA;
+    --color-warning: #7A4B00;
+    --color-warning-bg: #FDF1CF;
+    --color-bar: #141211;
+    --color-on-bar: #FFFFFF;
+    --color-on-bar-muted: #C9C4BE;
+    --sol-1: #F5DA83;
+    --sol-2: #F6AE4D;
+    --sol-3: #E96A47;
+    --sol-4: #D43F3B;
 
     --font-sans: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
     --font-mono: 'Atkinson Hyperlegible Mono', ui-monospace, monospace;
@@ -175,8 +186,8 @@
     --space-5: 24px; --space-6: 32px; --space-7: 48px; --space-8: 64px;
     --space-gutter: 16px;
     --radius-sm: 2px; --radius-md: 4px; --radius-lg: 6px;
-    --border-width: 1px;
-    --shadow-1: 0 1px 0 #D9CFBC, 0 2px 6px rgb(29 27 23 / .08);
+    --border-width: 1px; --stripe: 2px;
+    --shadow-1: 0 1px 0 #E2DEDA, 0 2px 6px rgb(20 18 17 / .08);
     --touch-min: 44px;
     --sheet-max: 56rem;
     --field-search: 52px;
@@ -207,10 +218,11 @@
                 transition: background-color var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-out); }
   .opt .c-btn:active { transform: translateY(1px); }
   .opt .c-btn--primary { background: var(--color-primary); color: var(--color-on-primary); }
-  .opt .c-btn--primary:hover, .opt .c-btn--primary.is-hover { background: var(--color-text); }
+  .opt .c-btn--primary:hover, .opt .c-btn--primary.is-hover { background: var(--color-primary-strong); }
   .opt .c-btn--secondary { background: var(--color-surface); color: var(--color-text); border-color: var(--color-text); }
   .opt .c-btn--secondary:hover { background: var(--color-bg); }
   .opt .c-btn--danger { background: var(--color-surface); color: var(--color-danger); border-color: var(--color-danger); }
+  .opt .c-btn--danger::before { content: "×"; font-size: 1.2em; line-height: 1; }
   .opt .c-btn.is-focus { outline: calc(var(--border-width) * 3) solid var(--color-focus); outline-offset: 2px; }
   .opt .c-btn:disabled { opacity: .5; cursor: not-allowed; }
   .opt .c-btn[aria-busy="true"]::before { content: ""; width: 1em; height: 1em; border-radius: 50%;
@@ -254,8 +266,8 @@
   .opt .c-renglon-buy { grid-column: 2; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
   .opt .c-importe { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 600; font-size: 19px; }
   .opt .c-sello { display: inline-block; margin-top: var(--space-1); padding: 0 var(--space-2); font-size: var(--text-small);
-                  color: var(--color-primary); border: 2px solid var(--color-primary); border-radius: var(--radius-sm); }
-  .opt .c-sello--pagado { transform: rotate(-4deg); font-weight: var(--weight-strong); }
+                  color: var(--color-text); border: 2px solid var(--color-text); border-radius: var(--radius-sm); }
+  .opt .c-sello--pagado { font-weight: var(--weight-strong); }
   /* Nota (carrito, venta, ticket) */
   .opt .c-nota-linea { display: grid; grid-template-columns: 2.5em minmax(0, 1fr) auto; gap: var(--space-2);
                        padding: var(--space-2) 0; border-bottom: var(--border-width) solid var(--color-rule); font-variant-numeric: tabular-nums; }
@@ -266,37 +278,41 @@
   .opt .c-indice a { display: flex; align-items: baseline; gap: var(--space-2); min-height: var(--touch-min); padding: var(--space-2) 0;
                      color: var(--color-text); text-decoration: none; border-bottom: var(--border-width) solid var(--color-rule); }
   .opt .c-indice a::after { content: ""; flex: 1; border-bottom: 2px dotted var(--color-border); transform: translateY(-4px); order: 1; }
-  .opt .c-indice a span { order: 2; color: var(--color-primary); }
+  .opt .c-indice a span { order: 2; }
 
   .opt .c-alert { display: grid; gap: var(--space-1); padding: var(--space-4); border-radius: var(--radius-sm);
                 border: var(--border-width) solid currentColor; background: var(--color-surface); }
-  .opt .c-alert--error { color: var(--color-danger); }
-  .opt .c-alert--success { color: var(--color-success); }
-  .opt .c-alert--warning { color: var(--color-text); background: var(--color-warning-bg); border-color: var(--color-warning); }
+  .opt .c-alert--error { color: var(--color-danger); background: var(--color-danger-bg); border-width: 0 0 0 3px; }
+  .opt .c-alert--success { color: var(--color-success); background: var(--color-success-bg); border-width: 0 0 0 3px; }
+  .opt .c-alert--warning { color: var(--color-text); background: var(--color-warning-bg); border-width: 0 0 0 8px; border-color: var(--sol-2); }
   .opt .c-alert p { margin: 0; color: var(--color-text); }
   .opt .c-dialog { background: var(--color-surface); border-radius: var(--radius-sm); padding: var(--space-5);
                 border: var(--border-width) solid var(--color-border); box-shadow: var(--shadow-1); display: grid; gap: var(--space-4); max-width: 360px; }
   .opt .c-appbar { display: flex; align-items: center; gap: var(--space-5); padding: var(--space-2) var(--space-4);
-                background: var(--color-surface); border-bottom: 2px solid var(--color-text); flex-wrap: wrap; }
+                position: relative; background: var(--color-bar); color: var(--color-on-bar); margin-bottom: calc(4 * var(--stripe)); flex-wrap: wrap; }
+  .opt .c-appbar::after { content: ""; position: absolute; inset: 100% 0 auto; height: calc(4 * var(--stripe)); background: linear-gradient(var(--sol-1) 25%, var(--sol-2) 25% 50%, var(--sol-3) 50% 75%, var(--sol-4) 75%); }
+  .opt .c-appbar .t-small { color: var(--color-on-bar-muted); }
+  .opt .c-appbar :is(.c-btn, kbd) { background: transparent; color: var(--color-on-bar); border-color: var(--color-on-bar-muted); }
   .opt .c-appbar nav { display: flex; gap: var(--space-2); }
   .opt .c-appbar nav a { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--touch-min); padding: 0 var(--space-3);
-                color: var(--color-text); text-decoration: none; font-weight: var(--weight-strong); }
-  .opt .c-appbar nav a[aria-current="page"] { color: var(--color-primary); box-shadow: inset 0 -3px 0 var(--color-primary); }
+                color: var(--color-on-bar-muted); text-decoration: none; font-weight: var(--weight-strong); }
+  .opt .c-appbar nav a[aria-current="page"] { color: var(--color-on-bar); box-shadow: inset 0 -3px 0 var(--sol-2); }
   .opt .c-appbar .c-who { margin-left: auto; display: flex; align-items: center; gap: var(--space-3); }
   .opt .c-find { display: grid; grid-template-columns: minmax(0, 1fr) var(--filter-vehicle) var(--filter-category); gap: var(--space-4); }
   .opt .c-find label { display: flex; justify-content: space-between; gap: var(--space-2); }
-  .opt .c-find input, .opt .c-find select { min-height: var(--field-search); border-color: var(--color-text); }
-  .opt .c-find .c-field:first-child input { border-width: 2px; font-size: var(--text-h2); }
+  .opt .c-find input, .opt .c-find select { min-height: var(--field-search); }
+  .opt .c-find .c-field:first-child input { border: 3px solid var(--color-text); font-size: var(--text-h2); }
   .opt .c-piece-cols, .opt .c-piece-line { display: grid; grid-template-columns: var(--col-code) minmax(0, 1fr) var(--col-size) var(--col-years) var(--col-shelf) var(--col-stock) var(--col-price); gap: var(--space-4); padding: var(--space-2) var(--space-3); align-items: baseline; }
   .opt .c-piece-cols { color: var(--color-text-muted); font-size: var(--text-small); font-weight: 700; border-bottom: var(--border-width) solid var(--color-rule); }
   .opt .c-piece-cols > :nth-last-child(-n+2), .opt .c-piece-line > :nth-last-child(-n+2) { text-align: right; }
   .opt .c-piece { border-bottom: var(--border-width) solid var(--color-rule); background: var(--color-surface); }
   .opt .c-piece small { display: block; color: var(--color-text-muted); font-size: var(--text-small); }
-  .opt .c-piece[aria-current] { box-shadow: inset 3px 0 0 var(--color-primary); }
+  .opt .c-piece[aria-current] { box-shadow: inset 3px 0 0 var(--color-text); }
+  .opt .c-piece[aria-current] .c-piece-line, .opt .c-backups li[aria-current="true"] > div { background: var(--sol-1); }
   .opt .c-nb { white-space: nowrap; }
   .opt .c-stock strong { font-family: var(--font-mono); font-size: var(--text-h2); line-height: 1; }
-  .opt .c-stock-low { display: block; color: var(--color-warning); font-size: var(--text-small); font-weight: 700; }
-  .opt .c-stock--out { color: var(--color-danger); font-weight: 700; }
+  .opt .c-stock-low { display: block; width: fit-content; margin-left: auto; padding: 0 var(--space-2); border: 1px solid var(--color-text); border-radius: var(--radius-sm); background: var(--sol-2); color: var(--color-text); font-size: var(--text-small); font-weight: 700; }
+  .opt .c-stock--out { justify-self: end; width: fit-content; padding: 0 var(--space-2); border: 1px solid var(--color-danger); border-radius: var(--radius-sm); background: var(--color-danger-bg); color: var(--color-danger); font-weight: 700; }
   .opt .c-stock--none { color: var(--color-text-muted); }
   .opt .c-acts { display: flex; justify-content: space-between; gap: var(--space-5); }
   .opt .c-btn.c-btn--stock { border-color: var(--color-text); background: var(--color-surface); }
@@ -314,7 +330,7 @@
   .opt .c-backup-cols > :last-child, .opt .c-backups li > div > :last-child { text-align: right; }
   .opt .c-backups { list-style: none; margin: 0; padding: 0; max-width: var(--sheet-max); }
   .opt .c-backups li { border-bottom: var(--border-width) solid var(--color-rule); }
-  .opt .c-backups li[aria-current="true"] { box-shadow: inset 3px 0 0 var(--color-primary); padding-bottom: var(--space-3); }
+  .opt .c-backups li[aria-current="true"] { box-shadow: inset 3px 0 0 var(--color-text); padding-bottom: var(--space-3); }
   .opt .c-backups li > button { margin-left: var(--space-3); }
   .opt .c-compare { width: 100%; border-collapse: collapse; }
   .opt .c-compare :is(th, td) { padding: var(--space-3); text-align: right; font-weight: var(--weight-regular); border-bottom: var(--border-width) solid var(--color-rule); }
@@ -323,7 +339,7 @@
   .opt .c-compare td:last-child { font-size: var(--text-h2); font-weight: var(--weight-mono-strong); }
   .opt .c-pick { list-style: none; margin: 0; padding: 0; max-width: var(--sheet-max); background: var(--color-surface); border: var(--border-width) solid var(--color-border); }
   .opt .c-pick > li { border-bottom: var(--border-width) solid var(--color-rule); padding: var(--space-3); }
-  .opt .c-pick > li[aria-selected="true"] { box-shadow: inset 3px 0 0 var(--color-primary); }
+  .opt .c-pick > li[aria-selected="true"] { box-shadow: inset 3px 0 0 var(--color-text); }
   .opt .c-pick .c-pick-name { font-weight: var(--weight-strong); }
   .opt .c-pick .c-pick-meta { display: block; font-size: var(--text-small); color: var(--color-text-muted); }
   .opt .c-pick .c-pick-meta strong { color: var(--color-text); }
@@ -383,8 +399,8 @@
   <div class="v-wrap">
     <p class="v-project">Refaccionaria — sistema de diseño (aceptado por criterios · pendiente de aprobación del usuario)</p>
     <h1>Remisión: cuenta clara, pieza correcta</h1>
-    <p class="v-why">Cada producto es un renglón de nota de remisión (nº de parte, moto que le queda, importe) y el carrito es la nota con total al pie: el mismo lenguaje que el ticket del mostrador. Papel crema, tinta y un azul de sello; Atkinson Hyperlegible para leer al sol y no confundir 0/O ni 1/l.</p>
-    <p class="v-risk">Riesgo asumido: puede sentirse austero; se compensa con el sello azul, el borde dentado de la hoja y las piezas dibujadas. Sin logo todavía: monograma provisional.</p>
+    <p class="v-why">Cada producto es un renglón de nota de remisión (nº de parte, moto que le queda, importe) y el carrito es la nota con total al pie: el mismo lenguaje que el ticket del mostrador. Los colores son los del logo del cliente (spec 006): barra negra con cuatro franjas, hojas blancas, rojo para actuar y amarillo para lo elegido; Atkinson Hyperlegible para leer al sol y no confundir 0/O ni 1/l.</p>
+    <p class="v-risk">Riesgo asumido: puede sentirse austero; se compensa con las franjas del logo, el borde dentado de la hoja y las piezas dibujadas. Sin logo todavía: monograma provisional.</p>
     <div class="v-controls">
       <button type="button" class="v-toggle" id="toggle-scheme" aria-pressed="false">Modo oscuro</button>
       <button type="button" class="v-toggle" id="toggle-motion" aria-pressed="false">Sin movimiento</button>
@@ -677,12 +693,12 @@
 
   <section class="v-section" id="superficies">
     <h2>Superficies y fondos</h2>
-    <p class="v-note">Salen de la nota de remisión: fondo papel crema liso, la hoja blanca con remate dentado para lo que es "una nota" (búsqueda, carrito, venta, ticket), líneas de renglón como separadores y regla doble antes de un total o de un encabezado de sección. Sin texturas ni fotos de fondo; la zona más difícil es la propia hoja (<code>--color-surface</code>).</p>
+    <p class="v-note">Salen de la nota de remisión: fondo gris muy claro y liso, la hoja blanca con remate dentado para lo que es "una nota" (búsqueda, carrito, venta, ticket), líneas de renglón como separadores y regla doble antes de un total o de un encabezado de sección. Sin texturas ni fotos de fondo; la zona más difícil es la propia hoja (<code>--color-surface</code>).</p>
     <div class="v-stage"><div class="opt" style="padding:var(--space-5);display:grid;gap:var(--space-6)">
       <div class="c-sheet" style="max-width:420px"><div class="c-sheet-head"><p class="t-h2">Hoja de remisión</p><span class="t-small mono">F-000124</span></div><p class="t-body">Texto sobre la hoja, la zona más clara.</p></div>
       <div class="s-renglones" style="max-width:420px"><p class="t-body" style="margin:0">Renglones como separadores</p><p class="t-body" style="margin:0">entre piezas de la nota</p></div>
       <div style="max-width:420px"><p class="t-h2 c-head">Regla doble antes de un total</p><div class="c-nota-total"><span>Total</span><span class="c-importe">$375.00</span></div></div>
-      <p><span class="c-sello c-sello--pagado">PAGADO</span> <span class="t-small">Sello: el único elemento girado, solo para estados confirmados.</span></p>
+      <p><span class="c-sello c-sello--pagado">PAGADO</span> <span class="t-small">Sello: siempre recto, solo para estados confirmados.</span></p>
     </div></div>
   </section>
 
@@ -693,24 +709,24 @@
       <div>
         <span class="v-label">Pestaña del navegador (16 px), clara y oscura</span>
         <div class="v-tabs">
-          <div class="v-tab" data-tab="light"><span class="v-tab-icon"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="#F5EFE3"/><g fill="none" stroke="#1F45A0" stroke-width="6" stroke-linecap="square" transform="rotate(-4 32 32)"><rect x="7" y="7" width="50" height="50"/><path d="M23 48V17h11a8.5 8.5 0 0 1 0 17H23M34 34l10 14"/></g></svg></span><span class="v-tab-title">Refaccionaria · Refacciones para motos</span></div>
-          <div class="v-tab" data-tab="dark"><span class="v-tab-icon"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="#F5EFE3"/><g fill="none" stroke="#1F45A0" stroke-width="6" stroke-linecap="square" transform="rotate(-4 32 32)"><rect x="7" y="7" width="50" height="50"/><path d="M23 48V17h11a8.5 8.5 0 0 1 0 17H23M34 34l10 14"/></g></svg></span><span class="v-tab-title">Refaccionaria · Refacciones para motos</span></div>
+          <div class="v-tab" data-tab="light"><span class="v-tab-icon"><svg viewBox="0 0 64 64" aria-hidden="true"><clipPath id="m"><rect width="64" height="64" rx="12"/></clipPath><g clip-path="url(#m)"><path fill="#F5DA83" d="M0 0h64v16H0z"/><path fill="#F6AE4D" d="M0 16h64v16H0z"/><path fill="#E96A47" d="M0 32h64v16H0z"/><path fill="#D43F3B" d="M0 48h64v16H0z"/></g><path fill="#141211" d="M15.3 52V12H35.7Q39.7 12 42.1 12.8Q44.6 13.7 45.8 15.3Q47.1 17 47.5 19.5Q47.9 21.9 47.9 25.1Q47.9 27.7 47.6 30Q47.3 32.2 46.2 34Q45.1 35.8 43 36.8L48.7 52H36.4L31.9 38.3Q31.8 38.3 31.6 38.3H27.2V52ZM27.2 30H31.2Q32.8 30 33.7 29.8Q34.7 29.7 35.2 29.2Q35.7 28.7 35.8 27.8Q36 26.9 36 25.3Q36 23.8 35.9 22.9Q35.8 21.9 35.3 21.5Q34.9 21 33.9 20.8Q32.9 20.6 31.2 20.6H27.2Z"/></svg></span><span class="v-tab-title">Refaccionaria · Refacciones para motos</span></div>
+          <div class="v-tab" data-tab="dark"><span class="v-tab-icon"><svg viewBox="0 0 64 64" aria-hidden="true"><clipPath id="m"><rect width="64" height="64" rx="12"/></clipPath><g clip-path="url(#m)"><path fill="#F5DA83" d="M0 0h64v16H0z"/><path fill="#F6AE4D" d="M0 16h64v16H0z"/><path fill="#E96A47" d="M0 32h64v16H0z"/><path fill="#D43F3B" d="M0 48h64v16H0z"/></g><path fill="#141211" d="M15.3 52V12H35.7Q39.7 12 42.1 12.8Q44.6 13.7 45.8 15.3Q47.1 17 47.5 19.5Q47.9 21.9 47.9 25.1Q47.9 27.7 47.6 30Q47.3 32.2 46.2 34Q45.1 35.8 43 36.8L48.7 52H36.4L31.9 38.3Q31.8 38.3 31.6 38.3H27.2V52ZM27.2 30H31.2Q32.8 30 33.7 29.8Q34.7 29.7 35.2 29.2Q35.7 28.7 35.8 27.8Q36 26.9 36 25.3Q36 23.8 35.9 22.9Q35.8 21.9 35.3 21.5Q34.9 21 33.9 20.8Q32.9 20.6 31.2 20.6H27.2Z"/></svg></span><span class="v-tab-title">Refaccionaria · Refacciones para motos</span></div>
         </div>
       </div>
       <div>
         <span class="v-label">32 px y pantalla de inicio (180 px)</span>
         <div class="opt v-icons">
-          <div class="c-icon c-icon--32"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="#F5EFE3"/><g fill="none" stroke="#1F45A0" stroke-width="6" stroke-linecap="square" transform="rotate(-4 32 32)"><rect x="7" y="7" width="50" height="50"/><path d="M23 48V17h11a8.5 8.5 0 0 1 0 17H23M34 34l10 14"/></g></svg></div>
-          <div class="c-icon c-icon--180"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="#F5EFE3"/><g fill="none" stroke="#1F45A0" stroke-width="6" stroke-linecap="square" transform="rotate(-4 32 32)"><rect x="7" y="7" width="50" height="50"/><path d="M23 48V17h11a8.5 8.5 0 0 1 0 17H23M34 34l10 14"/></g></svg></div>
+          <div class="c-icon c-icon--32"><svg viewBox="0 0 64 64" aria-hidden="true"><clipPath id="m"><rect width="64" height="64" rx="12"/></clipPath><g clip-path="url(#m)"><path fill="#F5DA83" d="M0 0h64v16H0z"/><path fill="#F6AE4D" d="M0 16h64v16H0z"/><path fill="#E96A47" d="M0 32h64v16H0z"/><path fill="#D43F3B" d="M0 48h64v16H0z"/></g><path fill="#141211" d="M15.3 52V12H35.7Q39.7 12 42.1 12.8Q44.6 13.7 45.8 15.3Q47.1 17 47.5 19.5Q47.9 21.9 47.9 25.1Q47.9 27.7 47.6 30Q47.3 32.2 46.2 34Q45.1 35.8 43 36.8L48.7 52H36.4L31.9 38.3Q31.8 38.3 31.6 38.3H27.2V52ZM27.2 30H31.2Q32.8 30 33.7 29.8Q34.7 29.7 35.2 29.2Q35.7 28.7 35.8 27.8Q36 26.9 36 25.3Q36 23.8 35.9 22.9Q35.8 21.9 35.3 21.5Q34.9 21 33.9 20.8Q32.9 20.6 31.2 20.6H27.2Z"/></svg></div>
+          <div class="c-icon c-icon--180"><svg viewBox="0 0 64 64" aria-hidden="true"><clipPath id="m"><rect width="64" height="64" rx="12"/></clipPath><g clip-path="url(#m)"><path fill="#F5DA83" d="M0 0h64v16H0z"/><path fill="#F6AE4D" d="M0 16h64v16H0z"/><path fill="#E96A47" d="M0 32h64v16H0z"/><path fill="#D43F3B" d="M0 48h64v16H0z"/></g><path fill="#141211" d="M15.3 52V12H35.7Q39.7 12 42.1 12.8Q44.6 13.7 45.8 15.3Q47.1 17 47.5 19.5Q47.9 21.9 47.9 25.1Q47.9 27.7 47.6 30Q47.3 32.2 46.2 34Q45.1 35.8 43 36.8L48.7 52H36.4L31.9 38.3Q31.8 38.3 31.6 38.3H27.2V52ZM27.2 30H31.2Q32.8 30 33.7 29.8Q34.7 29.7 35.2 29.2Q35.7 28.7 35.8 27.8Q36 26.9 36 25.3Q36 23.8 35.9 22.9Q35.8 21.9 35.3 21.5Q34.9 21 33.9 20.8Q32.9 20.6 31.2 20.6H27.2Z"/></svg></div>
         </div>
       </div>
     </div>
     <div id="icono-escritorio">
       <span class="v-label">App de escritorio: <code>icon.ico</code> (ventana, barra de tareas e instalador) a 16, 32 y 48 px · spec 001</span>
       <div class="opt v-icons">
-        <div style="width:16px;height:16px"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="#F5EFE3"/><g fill="none" stroke="#1F45A0" stroke-width="6" stroke-linecap="square" transform="rotate(-4 32 32)"><rect x="7" y="7" width="50" height="50"/><path d="M23 48V17h11a8.5 8.5 0 0 1 0 17H23M34 34l10 14"/></g></svg></div>
-        <div style="width:32px;height:32px"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="#F5EFE3"/><g fill="none" stroke="#1F45A0" stroke-width="6" stroke-linecap="square" transform="rotate(-4 32 32)"><rect x="7" y="7" width="50" height="50"/><path d="M23 48V17h11a8.5 8.5 0 0 1 0 17H23M34 34l10 14"/></g></svg></div>
-        <div style="width:48px;height:48px"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="#F5EFE3"/><g fill="none" stroke="#1F45A0" stroke-width="6" stroke-linecap="square" transform="rotate(-4 32 32)"><rect x="7" y="7" width="50" height="50"/><path d="M23 48V17h11a8.5 8.5 0 0 1 0 17H23M34 34l10 14"/></g></svg></div>
+        <div style="width:16px;height:16px"><svg viewBox="0 0 64 64" aria-hidden="true"><clipPath id="m"><rect width="64" height="64" rx="12"/></clipPath><g clip-path="url(#m)"><path fill="#F5DA83" d="M0 0h64v16H0z"/><path fill="#F6AE4D" d="M0 16h64v16H0z"/><path fill="#E96A47" d="M0 32h64v16H0z"/><path fill="#D43F3B" d="M0 48h64v16H0z"/></g><path fill="#141211" d="M15.3 52V12H35.7Q39.7 12 42.1 12.8Q44.6 13.7 45.8 15.3Q47.1 17 47.5 19.5Q47.9 21.9 47.9 25.1Q47.9 27.7 47.6 30Q47.3 32.2 46.2 34Q45.1 35.8 43 36.8L48.7 52H36.4L31.9 38.3Q31.8 38.3 31.6 38.3H27.2V52ZM27.2 30H31.2Q32.8 30 33.7 29.8Q34.7 29.7 35.2 29.2Q35.7 28.7 35.8 27.8Q36 26.9 36 25.3Q36 23.8 35.9 22.9Q35.8 21.9 35.3 21.5Q34.9 21 33.9 20.8Q32.9 20.6 31.2 20.6H27.2Z"/></svg></div>
+        <div style="width:32px;height:32px"><svg viewBox="0 0 64 64" aria-hidden="true"><clipPath id="m"><rect width="64" height="64" rx="12"/></clipPath><g clip-path="url(#m)"><path fill="#F5DA83" d="M0 0h64v16H0z"/><path fill="#F6AE4D" d="M0 16h64v16H0z"/><path fill="#E96A47" d="M0 32h64v16H0z"/><path fill="#D43F3B" d="M0 48h64v16H0z"/></g><path fill="#141211" d="M15.3 52V12H35.7Q39.7 12 42.1 12.8Q44.6 13.7 45.8 15.3Q47.1 17 47.5 19.5Q47.9 21.9 47.9 25.1Q47.9 27.7 47.6 30Q47.3 32.2 46.2 34Q45.1 35.8 43 36.8L48.7 52H36.4L31.9 38.3Q31.8 38.3 31.6 38.3H27.2V52ZM27.2 30H31.2Q32.8 30 33.7 29.8Q34.7 29.7 35.2 29.2Q35.7 28.7 35.8 27.8Q36 26.9 36 25.3Q36 23.8 35.9 22.9Q35.8 21.9 35.3 21.5Q34.9 21 33.9 20.8Q32.9 20.6 31.2 20.6H27.2Z"/></svg></div>
+        <div style="width:48px;height:48px"><svg viewBox="0 0 64 64" aria-hidden="true"><clipPath id="m"><rect width="64" height="64" rx="12"/></clipPath><g clip-path="url(#m)"><path fill="#F5DA83" d="M0 0h64v16H0z"/><path fill="#F6AE4D" d="M0 16h64v16H0z"/><path fill="#E96A47" d="M0 32h64v16H0z"/><path fill="#D43F3B" d="M0 48h64v16H0z"/></g><path fill="#141211" d="M15.3 52V12H35.7Q39.7 12 42.1 12.8Q44.6 13.7 45.8 15.3Q47.1 17 47.5 19.5Q47.9 21.9 47.9 25.1Q47.9 27.7 47.6 30Q47.3 32.2 46.2 34Q45.1 35.8 43 36.8L48.7 52H36.4L31.9 38.3Q31.8 38.3 31.6 38.3H27.2V52ZM27.2 30H31.2Q32.8 30 33.7 29.8Q34.7 29.7 35.2 29.2Q35.7 28.7 35.8 27.8Q36 26.9 36 25.3Q36 23.8 35.9 22.9Q35.8 21.9 35.3 21.5Q34.9 21 33.9 20.8Q32.9 20.6 31.2 20.6H27.2Z"/></svg></div>
       </div>
     </div>
     <p><button type="button" class="v-toggle" id="toggle-safe" aria-pressed="false">Zona segura</button></p>
@@ -758,7 +774,7 @@
         <p class="v-link-desc">Le queda a Italika FT150 2019–2024. $185.00 MXN. Envío gratis en zona centro.</p>
       </div>
     </div>
-    <p class="v-check"><strong>Pieza firma que repite:</strong> la hoja de remisión con su remate dentado, el monograma de sello y, en productos, el renglón con nº de parte, sello de compatibilidad e importe. Precios de ejemplo. Revisión: ¿se reconoce el sitio en la vista previa del enlace? ¿el ícono se distingue a 16 px en las dos pestañas?</p>
+    <p class="v-check"><strong>Pieza firma que repite:</strong> la hoja de remisión con su remate dentado, el monograma sobre las franjas y, en productos, el renglón con nº de parte, sello de compatibilidad e importe. Precios de ejemplo. Revisión: ¿se reconoce el sitio en la vista previa del enlace? ¿el ícono se distingue a 16 px en las dos pestañas?</p>
   </section>
 
   <section class="v-section" id="movimiento">
@@ -767,7 +783,7 @@
     <ul class="v-motion">
       <li><strong>El renglón entra en la nota</strong>: al agregar una pieza, el renglón nuevo baja 8 px y aparece (opacity, transform; <code>--duration-base</code> 250 ms, <code>--ease-out</code>); el contador de "Nota" cambia y un aviso con <code>role="status"</code> lo anuncia. Sin movimiento: el renglón aparece sin desplazamiento.</li>
       <li><strong>Pulsar un botón</strong>: baja 1 px y cambia de fondo (<code>--duration-fast</code> 150 ms). Sin movimiento: solo el cambio de fondo.</li>
-      <li><strong>Sello "PAGADO"</strong>: aparece ya girado, sin animación (estado confirmado, no un efecto).</li>
+      <li><strong>Sello "PAGADO"</strong>: aparece sin animación (estado confirmado, no un efecto).</li>
     </ul>
     <button type="button" class="v-toggle" id="replay">Reproducir</button>
     <div class="v-stage"><div class="opt" id="motion-demo" data-play style="padding:var(--space-5)">

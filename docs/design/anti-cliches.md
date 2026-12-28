@@ -24,7 +24,7 @@ busca en las capturas.
 | Hero genérico con ilustración stock y "Bienvenido a X" | La tarea principal del usuario visible desde el inicio |
 | Grid de cards idénticas sin jerarquía | Elemento destacado y variaciones de tamaño |
 | Dashboard de métricas decorativas | Solo indicadores que llevan a una decisión |
-| Negro con rojo/naranja y cromo, estética "racing" | Papel crema, tinta y un azul de sello |
+| Cromo, fibra de carbono y efectos de velocidad, estética "racing" | Los colores del logo, planos y con un trabajo cada uno (negro con rojo y naranja sí: usuario, 2026-12-24, spec 006) |
 | Foto de producto recortada sobre blanco genérico | Foto sin recorte sobre superficie real, o pieza dibujada con su medida |
 | Rejilla de tarjetas iguales con botón "Comprar" | Renglones de remisión con nº de parte, moto que le queda e importe |
 | Letra itálica o angulada "de velocidad" | Atkinson Hyperlegible, recta y legible |

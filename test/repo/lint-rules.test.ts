@@ -83,7 +83,7 @@ describe('stylelint · solo tokens (P22)', () => {
   })
 
   it('permite valores literales solo en tokens.css', async () => {
-    const warnings = await stylelintWarnings(':root { --color-bg: #F5EFE3; }', 'src/renderer/styles/tokens.css')
+    const warnings = await stylelintWarnings(':root { --color-bg: #F5F3F1; }', 'src/renderer/styles/tokens.css')
     expect(warnings).toEqual([])
   })
 })
