@@ -19,7 +19,7 @@ pnpm test                        # tests unitarios e integración (Vitest)
 pnpm test:e2e                    # compila y corre los e2e de Electron (Playwright)
 pnpm lint && pnpm typecheck      # ESLint + stylelint, tsc de main/preload y renderer
 pnpm build:win                   # instalador NSIS x64 en dist/ (carpeta de instalación fija)
-pnpm build:icon                  # regenera build/icon.png desde el monograma
+pnpm build:icon                  # regenera build/icon.png desde build/icon.svg
 ```
 
 ## Flujo de trabajo

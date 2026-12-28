@@ -46,7 +46,7 @@ flowchart LR
 | Renderer | `src/renderer/` | Pantallas React con tokens del sistema de diseño (`styles/tokens.css`) y fuentes autoalojadas; `app/app-shell.tsx` elige la pantalla según `auth:get-state` (ADR 0008) | Contrato, sistema de diseño |
 | Vista de diseño | `src/renderer/design-preview/`, `vite.design.config.ts` | Las pantallas reales con un `window.api` falso, compiladas en `out-design/` para `evaluate.mjs`; nunca entra en `out/` ni en el instalador (`e2e/packaged.e2e.ts`) | Renderer |
 | Migraciones | `migrations/NNNN-nombre.sql` | SQL de SQLite, incluido en el bundle del main | — |
-| Empaquetado | `electron-builder.yml`, `build/icon.png`, `scripts/build-icon.mjs` | Instalador NSIS x64 por usuario en carpeta fija, fuses de Electron, ícono | electron-builder |
+| Empaquetado | `electron-builder.yml`, `build/icon.svg` (origen del ícono), `build/icon.png` (generado), `scripts/build-icon.mjs` | Instalador NSIS x64 por usuario en carpeta fija, fuses de Electron, ícono | electron-builder |
 
 ## Flujo principal
 Venta en mostrador: el empleado busca la pieza por código, medida o nombre (atajo `F2`) →

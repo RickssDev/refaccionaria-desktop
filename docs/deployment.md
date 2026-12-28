@@ -92,6 +92,8 @@ a la PC del taller ni se envía por chat o correo.
   `backups/refaccionaria-…-esquema-3.sqlite` (el respaldo que hizo 0.4.0 al migrar). Se conservan los
   perfiles, el catálogo y la bitácora hasta ese momento y se pierde lo hecho después con 0.4.0:
   existencias, movimientos, unidades, mínimos y cualquier otro cambio.
+- **De 0.6.0 a 0.5.0:** no hay migración ni cambian los datos, solo el aspecto; basta instalar 0.5.0
+  encima, sin restaurar nada.
 - **De 0.5.0 a 0.4.1:** no hay migración; basta reinstalar 0.4.1, sin restaurar nada. Los respaldos
   quedan en su carpeta, dejan de hacerse solos y la bitácora muestra los eventos nuevos con su nombre interno.
 
