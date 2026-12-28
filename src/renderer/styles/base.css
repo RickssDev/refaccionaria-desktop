@@ -77,7 +77,26 @@ body {
   flex: none;
   width: var(--space-7);
   height: var(--space-7);
-  color: var(--color-primary);
+}
+
+.monogram__sol-1 {
+  fill: var(--sol-1);
+}
+
+.monogram__sol-2 {
+  fill: var(--sol-2);
+}
+
+.monogram__sol-3 {
+  fill: var(--sol-3);
+}
+
+.monogram__sol-4 {
+  fill: var(--sol-4);
+}
+
+.monogram__letter {
+  fill: var(--color-text);
 }
 
 .version {
