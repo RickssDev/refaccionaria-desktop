@@ -84,7 +84,8 @@ Contra la constitución 2.0.0 (en `draft`).
 - [x] T095 Desplegar a staging y verificar criterios de aceptación — la PC de prueba con Windows
   - nota: 2026-12-28 — rama y PR #9 con CI 4/4 en verde (incluye SAST y dependencias). Instalador `Refaccionaria Setup 0.7.0.exe` creado con permiso del usuario (sha256 `a9ea3c90…28fbfda0`); 4/4 e2e del empaquetado. Falta instalarlo y probarlo en la PC de prueba
   - nota: 2026-12-28 — 0.7.0 instalada sobre la 0.6.0 en la PC del usuario, con su permiso: datos reales idénticos, y una copia con 5 productos y 3 perfiles se abre y cierra sin cambios. El usuario la probó con datos de prueba (moto nueva y una entrada registradas) y confirmó «todo salio bien». Volver de 0.7.0 a 0.4.1 no se probó; de 0.6.0 a 0.4.1, sí, con el mismo esquema
-- [ ] T096 Aprobación humana para producción
+- [x] T096 Aprobación humana para producción
+  - aprobado por RickssDev el 2026-12-28 16:13 para v0.7.0 («desplegar v0.7.0 a produccion»)
 - [ ] T097 Desplegar a producción y vigilar métricas del plan (Rollout)
 - [ ] T098 Marcar spec como `released`
 

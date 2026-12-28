@@ -106,7 +106,8 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
   - nota: 2026-12-28, instalador 0.6.0: 0.4.1 → 0.6.0 → 0.4.1 → 0.6.0 con datos de prueba conserva perfiles, piezas, existencias, bitácora y respaldos; datos reales sin cambios. El usuario confirmó «todo bien» en restaurar, ícono y cierre
   - nota: el primer cierre de la 0.6.0, pedido de forma automática, no terminó en 20 s; 9 cierres posteriores, bien. Causa desconocida
   - nota: 2026-12-28 — se entrega dentro de la 0.7.0; prueba confirmada por el usuario
-- [ ] T096 Aprobación humana para producción
+- [x] T096 Aprobación humana para producción
+  - aprobado por RickssDev el 2026-12-28 16:13 para v0.7.0 («desplegar v0.7.0 a produccion»)
 - [ ] T097 Desplegar a producción y vigilar métricas del plan (Rollout)
 - [ ] T098 Marcar spec como `released`
 

@@ -198,7 +198,7 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
 - [x] T092 Marcar spec como `implemented` — `docs/specs/005-respaldo-restauracion/spec.md`, `docs/specs/README.md` — hecho cuando: todas las tareas anteriores están hechas y el validador no marca errores — depende: T060, T061, T062, T090, T091
 
 ## Despliegue (lo ejecuta `/release`)
-- [ ] T095 Desplegar a staging y verificar criterios de aceptación — la PC de prueba con Windows
+- [x] T095 Desplegar a staging y verificar criterios de aceptación — la PC de prueba con Windows
   - Instalar sobre v0.4.1 con perfiles, productos, movimientos y respaldos anteriores: se conserva todo, sin respaldo de migración, y los anteriores aparecen en «Respaldos».
   - Con una USB real (la conecta el usuario): copiar, expulsar, volver a conectar y restaurar desde ella; la fecha de la última copia cambia.
   - Retirar la USB a la mitad de una copia: mensaje claro, la fecha no cambia, la información sigue igual y el archivo incompleto se rechaza al restaurar.
@@ -207,8 +207,9 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
   - nota: decisión del usuario, 2026-12-28: se entrega junto con la 006 en la v0.6.0
   - nota: 2026-12-28, instalador 0.5.0 con datos de prueba: el usuario copió a una USB real (FAT32) y restauró desde ella; «todo salió bien», y el log lo confirma. Datos reales sin cambios. Faltan los demás puntos, que se prueban con la 0.6.0
   - nota: 2026-12-28, instalador 0.6.0: actualizar desde 0.4.1 y volver a ella conserva todo. El usuario restauró la copia de la USB en una carpeta sin datos, pero creando antes un administrador: el camino directo de PC nueva solo está probado en los e2e. Retirar la USB a media copia, solo simulado: la USB disponible es un instalador de Windows y podía dañarse
-  - nota: 2026-12-28 — se entrega dentro de la 0.7.0. Falta retirar una USB real a media copia (solo simulado) y restaurar en una PC de verdad sin datos (solo en e2e)
-- [ ] T096 Aprobación humana para producción
+  - nota: 2026-12-28 — se entrega dentro de la 0.7.0. Falta retirar una USB real a media copia (solo simulado) y restaurar en una PC de verdad sin datos (solo en e2e). El usuario aprobó la entrega sabiéndolo
+- [x] T096 Aprobación humana para producción
+  - aprobado por RickssDev el 2026-12-28 16:13 para v0.7.0 («desplegar v0.7.0 a produccion»)
 - [ ] T097 Desplegar a producción y vigilar métricas del plan (Rollout)
 - [ ] T098 Marcar spec como `released`
 
