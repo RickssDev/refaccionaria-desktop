@@ -1,5 +1,5 @@
 /*
- * Tokens de docs/design/system.md (v1.0.0). Único archivo con valores literales (P22, stylelint).
+ * Tokens de docs/design/system.md (v2.0.0). Único archivo con valores literales (P22, stylelint).
  * Un valor nuevo se añade primero a system.md.
  */
 :root {
@@ -28,6 +28,7 @@
   --sol-3: #E96A47;
   --sol-4: #D43F3B;
   --color-focus-on-bar: var(--sol-2);
+  --color-icon-forced: CanvasText; /* íconos en contraste alto: el color de texto de Windows */
 
   /* Tipografía */
   --font-sans: 'Atkinson Hyperlegible Next', system-ui, sans-serif;

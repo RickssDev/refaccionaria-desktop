@@ -47,6 +47,7 @@ protagonistas. Dirección creativa: [creative-direction.md](creative-direction.m
 | `--color-bar` | `#141211` | Barra de la app | — |
 | `--color-on-bar` | `#FFFFFF` | Texto de la barra | 18.6:1 sobre --color-bar |
 | `--color-on-bar-muted` | `#C9C4BE` | Secciones no actuales, rol y bordes en la barra | 10.7:1 sobre --color-bar |
+| `--color-icon-forced` | `CanvasText` | Íconos en contraste alto: el color de texto que Windows elija | — |
 | `--sol-1` | `#F5DA83` | Amarillo del logo: renglón elegido y opción señalada | encima solo texto negro |
 | `--sol-2` | `#F6AE4D` | Naranja: «Por surtir», sección actual y filete de aviso | encima solo texto negro |
 | `--sol-3` | `#E96A47` | Coral: solo franjas e ícono | — |
@@ -207,7 +208,8 @@ Enlaces con línea de puntos hasta la flecha, en 2 columnas; cada enlace ≥ `--
 Informativo, éxito (`role="status"`), error (`role="alert"`, dice qué no se perdió y cómo
 reintentar) y advertencia. Los tres últimos llevan fondo suave, filete a la izquierda e ícono: palomita en el éxito y «!»
 en error y advertencia, que además lleva el filete `--sol-2` más ancho. El informativo y la advertencia de un campo no
-llevan ícono. La falla al iniciar lleva el «!» en su título. Diálogo modal con foco atrapado, retorno del
+llevan ícono. De las fallas al iniciar, la de la base es un aviso de error con su «!» y la de la
+sesión lo lleva en el título. Diálogo modal con foco atrapado, retorno del
 foco y verbo en el botón de confirmación ("Cancelar venta").
 
 ### Estados de pantalla
@@ -223,7 +225,8 @@ Vacío con acción ("Tu nota está vacía" → "Elegir mi moto"), cargando (`ari
 
 - Estilo: línea, retícula de 64, trazo 2 (dibujos de pieza), extremos rectos; SVG en línea, sin librerías de íconos salvo ADR.
 - Íconos de interfaz («!», palomita y «×»): retícula de 24, trazo 2 (la «×», 2.5), como máscara en el CSS. Toman el color
-  del texto o el de su aviso y no se anuncian: el texto dice lo mismo.
+  del texto o el de su aviso y no se anuncian: el texto dice lo mismo. En contraste alto de Windows se pintan con el color de texto del sistema.
+- Texto seleccionado: `--color-text` sobre `--sol-1`.
 - Tamaños: dibujos de pieza 48 px (móvil) y 64–72 px (escritorio); íconos de interfaz `--space-4` junto
   a texto o en botones, `--space-5` en avisos y `--space-6` en la falla al iniciar;
   marco táctil ≥ `--touch-min`.

@@ -66,7 +66,7 @@ const TEXT: [text: string, on: string[]][] = [
   ['--color-warning', ['--color-surface', '--color-warning-bg']]
 ]
 const SHAPE: [shape: string, on: string[]][] = [
-  ['--color-border', ['--color-surface', '--color-bg']],
+  ['--color-border', ['--color-surface', '--color-bg', '--color-warning-bg']],
   ['--color-text', ['--color-surface', '--color-bg', '--sol-1']], // filete de lo elegido y de la opción señalada
   ['--color-focus', ['--color-surface', '--color-bg']],
   ['--color-focus-on-bar', ['--color-bar']],

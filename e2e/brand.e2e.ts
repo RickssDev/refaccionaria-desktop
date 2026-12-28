@@ -56,12 +56,15 @@ const token = (window: Page, name: string) =>
     return color
   }, name)
 
+/** Trazo que distingue cada ícono dentro de su máscara. */
+const ICON = { cross: 'M6 6l12 12', bang: 'M12 7v6', tick: 'M4 12.5l5 5' }
+
 const look = (target: Locator, pseudo?: '::before' | '::after') =>
   target.evaluate((el, pseudo) => {
     const s = getComputedStyle(el, pseudo)
     // Con la pantalla al 125 o 150 %, Chromium ajusta los bordes al píxel: 3 px se leen como 2.67.
     const px = (width: string) => `${Math.round(parseFloat(width))}px`
-    return { background: s.backgroundColor, color: s.color, content: s.content, mask: s.maskImage, image: s.backgroundImage, height: s.height, top: s.borderTopColor, left: s.borderLeftColor, leftWidth: px(s.borderLeftWidth), bottom: s.borderBottomColor, bottomWidth: px(s.borderBottomWidth) }
+    return { background: s.backgroundColor, color: s.color, content: s.content, mask: s.maskImage, image: s.backgroundImage, width: s.width, height: s.height, top: s.borderTopColor, left: s.borderLeftColor, leftWidth: px(s.borderLeftWidth), bottom: s.borderBottomColor, bottomWidth: px(s.borderBottomWidth) }
   }, pseudo)
 /** Espera a que terminen las transiciones de color. */
 const expectLook = (target: Locator, expected: Partial<Awaited<ReturnType<typeof look>>>) => expect.poll(() => look(target)).toMatchObject(expected)
@@ -80,23 +83,26 @@ async function expectDanger(window: Page, target: Locator) {
   await expectLook(target, { background: await token(window, '--color-surface'), color: danger, top: danger, left: danger })
   const icon = await look(target, '::before')
   expect(icon).toMatchObject({ content: '""', background: danger })
-  expect(icon.mask).toContain('svg')
+  expect(icon.mask).toContain(ICON.cross)
+  expect(Math.round(Math.min(parseFloat(icon.width), parseFloat(icon.height)))).toBeGreaterThanOrEqual(16)
 }
+/** Que termine el cambio de color antes de comprobar que no cambió. */
+const settled = (target: Locator) => target.evaluate(async (el) => void (await Promise.all(el.getAnimations().map((a) => a.finished))))
 /** Línea amarilla y filete negro (CA4). */
 async function expectChosen(window: Page, row: Locator, line: string) {
   await expectLook(row.locator(line), { background: await token(window, '--sol-1') })
   await expectLook(row, { left: await token(window, '--color-text'), leftWidth: '3px' })
 }
 /** El rojo es solo de la acción principal: ni filetes, ni bordes, ni texto (CA4). */
-async function expectNoOtherRed(window: Page) {
-  const primary = await token(window, '--color-primary')
-  const red = await main(window).evaluate((root, primary) => {
+async function expectNoOtherRed(window: Page, zone = main(window)) {
+  const reds = [await token(window, '--color-primary'), await token(window, '--sol-4')]
+  const red = await zone.evaluate((root, reds) => {
     const shown = (el: Element) => {
       const s = getComputedStyle(el)
-      return ['Top', 'Right', 'Bottom', 'Left'].some((side) => s.getPropertyValue(`border-${side.toLowerCase()}-width`) !== '0px' && s.getPropertyValue(`border-${side.toLowerCase()}-color`) === primary) || s.color === primary || s.backgroundColor === primary
+      return ['Top', 'Right', 'Bottom', 'Left'].some((side) => s.getPropertyValue(`border-${side.toLowerCase()}-width`) !== '0px' && reds.includes(s.getPropertyValue(`border-${side.toLowerCase()}-color`))) || reds.includes(s.color) || reds.includes(s.backgroundColor)
     }
     return [...root.querySelectorAll('*')].filter((el) => !el.closest('.button--primary') && shown(el)).map((el) => el.className || el.tagName)
-  }, primary)
+  }, reds)
   expect(red).toEqual([])
 }
 
@@ -115,22 +121,25 @@ const focusRing = (window: Page) =>
     while (around && rgb(getComputedStyle(around).backgroundColor)[3] === 0) around = around.parentElement
     const [low, high] = [light(rgb(s.outlineColor)), light(rgb(getComputedStyle(around ?? document.body).backgroundColor))].sort((a, b) => a - b)
     const box = el.getBoundingClientRect()
+    const again = el.hasAttribute('data-visto')
+    el.setAttribute('data-visto', '')
     return {
+      again,
       name: `${el.tagName} ${el.id || (el.textContent ?? '').trim().slice(0, 30)}`,
       bar: Boolean(el.closest('header')),
-      ok: s.outlineStyle === 'solid' && Math.round(parseFloat(s.outlineWidth)) >= 3 && (high! + 0.05) / (low! + 0.05) >= 3 && box.height > 0 && box.top >= 0 && box.bottom <= innerHeight,
+      ok: s.outlineStyle === 'solid' && Math.round(parseFloat(s.outlineWidth)) >= 3 && (high! + 0.05) / (low! + 0.05) >= 3 && box.height > 0 && box.top >= 0 && box.bottom <= innerHeight && box.left >= 0 && box.right <= innerWidth,
       color: s.outlineColor
     }
   })
 async function walkWithTab(window: Page) {
-  const seen = new Map<string, NonNullable<Awaited<ReturnType<typeof focusRing>>>>()
+  const stops: NonNullable<Awaited<ReturnType<typeof focusRing>>>[] = []
+  await window.evaluate(() => document.querySelectorAll('[data-visto]').forEach((el) => el.removeAttribute('data-visto')))
   for (let i = 0; i < 60; i++) {
     await window.keyboard.press('Tab')
     const at = await focusRing(window)
-    if (at && seen.has(at.name)) break
-    if (at) seen.set(at.name, at)
+    if (at?.again) break
+    if (at) stops.push(at)
   }
-  const stops = [...seen.values()]
   expect(stops.filter((s) => !s.ok)).toEqual([])
   expect(stops.filter((s) => s.bar).length).toBeGreaterThan(4)
   expect(stops.filter((s) => !s.bar).length).toBeGreaterThan(1)
@@ -151,6 +160,14 @@ test('barra negra con franjas, acción principal, peligro y renglón elegido (CA
   const links = nav.getByRole('link')
   await expect(links).toHaveCount(4)
   expect(new Set(await links.evaluateAll((all) => all.map((a) => a.getBoundingClientRect().top))).size).toBe(1)
+  // Todo cabe a 1366 px y nada se encima.
+  const boxes = await bar.locator('.brand, .nav a, .who__name, .who .button').evaluateAll((all) => all.map((el) => el.getBoundingClientRect()).map(({ left, right }) => ({ left: Math.round(left), right: Math.round(right) })))
+  expect(boxes).toHaveLength(8)
+  for (const [i, box] of boxes.entries()) {
+    expect(box.left).toBeGreaterThanOrEqual(i === 0 ? 0 : boxes[i - 1]!.right)
+    expect(box.right).toBeLessThanOrEqual(1366)
+  }
+  expect(await window.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1366)
   await expectLook(nav.locator('[aria-current="page"]'), { color: await token(window, '--color-on-bar'), bottom: await token(window, '--sol-2'), bottomWidth: '3px' })
   await expect(nav.locator('[aria-current="page"]')).toContainText('Usuarios')
   await expectLook(links.first(), { color: await token(window, '--color-on-bar-muted'), bottom: 'rgba(0, 0, 0, 0)' })
@@ -186,6 +203,7 @@ test('barra negra con franjas, acción principal, peligro y renglón elegido (CA
   await expect(button(dialog, /^Desactivar/)).toBeFocused()
   await expectDanger(window, button(dialog, /^Desactivar/))
   await expect(dialog.locator('.button--primary')).toHaveCount(0)
+  await expectNoOtherRed(window, dialog)
   await accessible(window)
   await window.keyboard.press('Escape')
   await window.keyboard.press('Escape')
@@ -223,7 +241,7 @@ test('con el ratón encima, el peligro no se rellena y la principal se oscurece 
   await window.getByRole('radio', { name: new RegExp(EMPLOYEE) }).focus()
   await window.keyboard.press('Space')
   await button(main(window), /^Desactivar/).hover()
-  await window.waitForTimeout(400) // que termine la transición: aquí se comprueba que no cambia
+  await settled(button(main(window), /^Desactivar/))
   await expectDanger(window, button(main(window), /^Desactivar/))
   await openSection(window, 'Alt+t', 'Catálogo')
   await window.keyboard.type('llanta')
@@ -234,17 +252,17 @@ test('con el ratón encima, el peligro no se rellena y la principal se oscurece 
   await window.keyboard.press('Alt+d')
   const confirm = button(window.getByRole('dialog'), /^Desactivar/)
   await confirm.hover()
-  await window.waitForTimeout(400)
+  await settled(confirm)
   await expectDanger(window, confirm)
 })
 
 test('entrada, errores, avisos y existencias con ícono y texto (CA3, CA4, CA5)', async () => {
   let window = await prepared()
-  const iconOf = async (target: Locator, color: string) => {
+  const iconOf = async (target: Locator, color: string, drawing = ICON.bang) => {
     const icon = await look(target, '::before')
     expect(icon).toMatchObject({ content: '""', background: await token(window, color) })
-    expect(icon.mask).toContain('svg')
-    return icon.mask
+    expect(icon.mask).toContain(drawing)
+    expect(Math.round(Math.min(parseFloat(icon.width), parseFloat(icon.height)))).toBeGreaterThanOrEqual(16)
   }
 
   // Existencias
@@ -262,7 +280,7 @@ test('entrada, errores, avisos y existencias con ícono y texto (CA3, CA4, CA5)'
   await window.keyboard.press('Control+g')
   const fieldError = window.locator('.field__error:not(:empty)').first()
   await expect(fieldError).toBeVisible()
-  const bang = await iconOf(fieldError, '--color-danger')
+  await iconOf(fieldError, '--color-danger')
   await accessible(window)
   await window.keyboard.press('Escape')
 
@@ -276,7 +294,7 @@ test('entrada, errores, avisos y existencias con ícono y texto (CA3, CA4, CA5)'
   const error = window.locator('.notice--error')
   await expect(error).toBeVisible()
   await expectLook(error, { background: await token(window, '--color-danger-bg') })
-  expect(await iconOf(error, '--color-danger')).toBe(bang)
+  await iconOf(error, '--color-danger')
   await accessible(window)
   await window.getByRole('radio', { name: /TRX 250/ }).focus()
   await window.keyboard.press('Space')
@@ -286,7 +304,7 @@ test('entrada, errores, avisos y existencias con ícono y texto (CA3, CA4, CA5)'
   const success = window.locator('.notice--success')
   await expect(success).toContainText('Se eliminó')
   await expectLook(success, { background: await token(window, '--color-success-bg') })
-  expect(await iconOf(success, '--color-success')).not.toBe(bang)
+  await iconOf(success, '--color-success', ICON.tick)
   await accessible(window)
 
   // Entrada: principal, elegido y perfil en espera
@@ -295,7 +313,7 @@ test('entrada, errores, avisos y existencias con ícono y texto (CA3, CA4, CA5)'
   await expectChosen(window, window.locator('.r--open'), '.r__line')
   await expectPrimary(window, main(window), /^Entrar/)
   await expect(window.getByRole('alert').filter({ hasText: 'Contraseña incorrecta' })).toBeVisible()
-  expect(await iconOf(window.locator('#contrasena-error'), '--color-danger')).toBe(bang)
+  await iconOf(window.locator('#contrasena-error'), '--color-danger')
   await expectNoOtherRed(window)
   await accessible(window)
   for (let i = 2; i <= 5; i++) {
@@ -317,16 +335,50 @@ test('entrada, errores, avisos y existencias con ícono y texto (CA3, CA4, CA5)'
   const warning = window.locator('.notice--warning')
   await expect(warning).toContainText('hace 9 días')
   await expectLook(warning, { background: await token(window, '--color-warning-bg'), left: await token(window, '--sol-2') })
-  expect(await iconOf(warning, '--color-warning')).toBe(bang)
+  await iconOf(warning, '--color-warning')
   await accessible(window)
   await openSection(window, 'Alt+p', 'Respaldos')
   await expectPrimary(window, main(window), /Ctrl\+U/)
   await window.getByRole('group', { name: 'Elige un respaldo' }).getByRole('radio').first().focus()
   await window.keyboard.press('Space')
   await expectChosen(window, window.locator('.b--open'), '.b__data')
-  expect(await iconOf(window.locator('.usb__due').first(), '--color-warning')).toBe(bang)
+  await iconOf(window.locator('.usb__due').first(), '--color-warning')
   await expectNoOtherRed(window)
   await accessible(window)
+  // La CSP deja pintar las máscaras: ninguna quedó bloqueada.
+  expect(readLog(userDataDir).filter((e) => e.message === 'csp.blocked')).toEqual([])
+})
+
+test('«Mi contraseña» actual, texto seleccionado y contraste alto de Windows (CA1, CA2, CA3, CA5)', async () => {
+  const window = await prepared()
+  await window.keyboard.press('Alt+c')
+  await expect(heading(window)).toHaveText('Mi contraseña')
+  await expectLook(window.getByRole('banner').locator('.button[aria-current="page"]'), { background: await token(window, '--color-on-bar'), color: await token(window, '--color-bar') })
+  await accessible(window)
+  expect(await heading(window).evaluate((el) => [getComputedStyle(el, '::selection').backgroundColor, getComputedStyle(el, '::selection').color])).toEqual([await token(window, '--sol-1'), await token(window, '--color-text')])
+
+  // En contraste alto Windows pone sus colores: los íconos siguen a la vista.
+  await window.emulateMedia({ forcedColors: 'active' })
+  const seen = (target: Locator) =>
+    target.evaluate((el) => {
+      const probe = document.createElement('i')
+      probe.style.cssText = 'background-color: CanvasText'
+      document.body.append(probe)
+      const ink = getComputedStyle(probe).backgroundColor
+      probe.remove()
+      return getComputedStyle(el, '::before').backgroundColor === ink
+    })
+  await openSection(window, 'Alt+u', 'Usuarios')
+  await window.getByRole('radio', { name: new RegExp(EMPLOYEE) }).focus()
+  await window.keyboard.press('Space')
+  expect(await seen(button(main(window), /^Desactivar/))).toBe(true)
+  await openSection(window, 'Alt+t', 'Catálogo')
+  await window.keyboard.press('Control+n')
+  await expect(window.locator('.preview__row')).toBeVisible()
+  await window.keyboard.press('Control+g')
+  await expect(window.locator('.field__error:not(:empty)').first()).toBeVisible()
+  expect(await seen(window.locator('.field__error:not(:empty)').first())).toBe(true)
+  await window.keyboard.press('Escape')
 })
 
 test('el foco se ve en cada parada, en la barra, la hoja y la lista de motos (CA9)', async () => {
@@ -367,7 +419,7 @@ test('las dos fallas al iniciar llevan su ícono (CA5)', async () => {
   await expect(base).toContainText('No se pudo iniciar Refaccionaria')
   const icon = await look(base, '::before')
   expect(icon).toMatchObject({ content: '""', background: await token(window, '--color-danger') })
-  expect(icon.mask).toContain('svg')
+  expect(icon.mask).toContain(ICON.bang)
   await accessible(window)
 
   // La base responde, pero no la sesión: la falla de app-shell

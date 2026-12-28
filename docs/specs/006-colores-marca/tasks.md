@@ -85,6 +85,18 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
 - [x] T091 Actualizar `docs/deployment.md` (volver de la 0.6.0 a la 0.5.0 es instalar encima, sin restaurar) y el comando del ícono en `AGENTS.md` — `docs/deployment.md`, `AGENTS.md` — hecho cuando: el apartado de rollback lo dice y `AGENTS.md` nombra `build/icon.svg`. `docs/observability.md` no cambia — depende: T030
 - [x] T092 Marcar spec como `implemented` — `docs/specs/006-colores-marca/spec.md`, `docs/specs/README.md` — hecho cuando: todas las tareas anteriores están hechas y el validador no marca errores — depende: T002, T031, T090, T091
 
+### Correcciones de la review
+- [x] T040 Hacer más estrictas las pruebas en ventana y añadir contraste alto, selección de texto y «Mi contraseña» actual — `e2e/brand.e2e.ts` — hecho cuando: contraste alto y selección fallan por los estilos de hoy; la barra desbordada y la CSP sin `data:` las hacen fallar — cubre: CA1, CA2, CA3, CA4, CA5, CA9
+  - nota: comprobado con la barra desbordada, la CSP sin «data:», y sin los estilos de selección ni de contraste alto: falla en cada caso
+  - nota: añadida por /review: R1, R2, R3, R4, R6, R10, R11, R12, R13
+- [x] T041 Añadir el borde del botón sobre el aviso a los pares de contraste — `test/repo/brand-palette.test.ts` — hecho cuando: el par se comprueba a 3:1 — cubre: CA9
+  - nota: añadida por /review: R5
+- [x] T042 Mostrar los íconos en contraste alto, usar los colores de la marca al seleccionar texto y corregir el comentario del buscador — `src/renderer/styles/base.css` — hecho cuando: T040 pasa dos veces — cubre: CA1, CA3, CA5 — depende: T040
+  - nota: añadida por /review: R1, R4, R7
+- [x] T043 Poner al día la versión citada en los tokens y describir las dos fallas al iniciar, el contraste alto y la selección — `src/renderer/styles/tokens.css`, `docs/design/system.md` — hecho cuando: los textos corresponden al código — cubre: CA5 — depende: T042
+  - nota: añade el token «--color-icon-forced»
+  - nota: añadida por /review: R8, R9
+
 ## Despliegue (lo ejecuta `/release`)
 - [ ] T095 Desplegar a staging y verificar criterios de aceptación — la PC de prueba con Windows
   - CA7: el ícono nuevo se ve en el instalador, la ventana, la barra de tareas y el acceso directo; al abrir no hay destello crema. Si Windows conserva el ícono anterior, se anota en `docs/deployment.md`
@@ -97,15 +109,15 @@ Revisión del desglose contra [plan.md](plan.md) → Constitution Check (constit
 ## Cobertura
 | Criterio | Tarea(s) de test | Tarea(s) de implementación |
 |---|---|---|
-| CA1 | T010, T030 | T001, T002, T020, T021, T026 |
-| CA2 | T012, T030 | T021, T027 |
-| CA3 | T012 | T022, T024, T025 |
-| CA4 | T012, T030 | T022 |
-| CA5 | T013, T030, T031 | T023 |
+| CA1 | T010, T030, T040 | T001, T002, T020, T021, T026, T042 |
+| CA2 | T012, T030, T040 | T021, T027 |
+| CA3 | T012, T040 | T022, T024, T025, T042 |
+| CA4 | T012, T030, T040 | T022 |
+| CA5 | T013, T030, T031, T040 | T023, T042, T043 |
 | CA6 | T003, T030, T031 | T021, T022, T023, T025 |
 | CA7 | T010, T011 | T020, T026, T027 |
 | CA8 | T010 | T020 |
-| CA9 | T010, T013 | T021, T022 |
+| CA9 | T010, T013, T040, T041 | T021, T022 |
 
 | Amenaza (TM#) | Tarea(s) de control | Tarea(s) de test |
 |---|---|---|

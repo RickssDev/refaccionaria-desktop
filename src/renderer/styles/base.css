@@ -21,6 +21,11 @@ body {
   font-weight: var(--weight-regular);
 }
 
+::selection {
+  background-color: var(--sol-1);
+  color: var(--color-text);
+}
+
 :focus-visible {
   outline: var(--focus-width) solid var(--color-focus);
   outline-offset: var(--space-1);
@@ -807,7 +812,7 @@ p {
   color: var(--color-text);
 }
 
-/* El buscador manda sobre los filtros: borde de 2 px y letra mayor */
+/* El buscador manda sobre los filtros: borde de 3 px y letra mayor */
 .strip {
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--filter-vehicle) var(--filter-category);
@@ -1664,4 +1669,17 @@ p {
 /* Se sabe enseguida si hay aviso de respaldo; mientras, la lista no se dibuja para no saltar. */
 .nota--pending {
   visibility: hidden;
+}
+
+/* Contraste alto de Windows: los fondos se quitan, y los íconos son un fondo recortado */
+@media (forced-colors: active) {
+  .button--danger::before,
+  .notice--error::before,
+  .notice--warning::before,
+  .notice--success::before,
+  .field__error:not(:empty)::before,
+  .usb__due::before,
+  .sheet[role="alert"] .notice__title::before {
+    background-color: var(--color-icon-forced);
+  }
 }
