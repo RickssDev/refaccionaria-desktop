@@ -31,7 +31,7 @@ updated: 2026-12-22
   contraseñas con scrypt (N = 2^17). **Sin recuperación por correo** (decisión del usuario,
   2026-12-03): el admin restablece la de los demás con una contraseña temporal que obliga a
   cambiarla al entrar. Tras **5 intentos fallidos** el perfil queda en espera **5 minutos**. La
-  sesión **no expira por inactividad**: termina con «Salir» (`Ctrl+Q`) o al cerrar la app.
+  sesión **no expira por inactividad**: termina con «Salir» o al cerrar la app.
 - Si se pierde el acceso del admin: restablecimiento de soporte con un archivo firmado (Ed25519)
   para ese equipo, de un solo uso y válido 24 h; ver `docs/deployment.md`.
 - Modelo de autorización: roles `admin` y `empleado` con matriz de permisos por acción (el

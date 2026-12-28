@@ -1,10 +1,9 @@
 import { useId, useState, type KeyboardEvent, type Ref } from 'react'
 import { maxYear, OPTIONS_MAX, vehicleOptions, type VehicleOption } from '@shared/domain/fitment'
 import type { ModelOption } from '@shared/schemas/catalog'
-import { FieldLabel } from '../components/field'
 
 const matches = (n: number) =>
-  n === OPTIONS_MAX ? `Se ven ${n} motos; escribe más para acotar.` : n === 1 ? '1 moto coincide.' : `${n} motos coinciden; ↑ ↓ para elegir.`
+  n === OPTIONS_MAX ? `Se ven ${n} motos; escribe más para acotar.` : n === 1 ? '1 moto coincide.' : `${n} motos coinciden.`
 
 /**
  * Campo para elegir moto o cuatrimoto escribiendo parte de su nombre («ft150 2020»). ↑ ↓ eligen,
@@ -13,7 +12,6 @@ const matches = (n: number) =>
  */
 export function VehicleField({
   label,
-  shortcut,
   models,
   value,
   onPick,
@@ -25,7 +23,6 @@ export function VehicleField({
   inputRef
 }: {
   label: string
-  shortcut?: string
   models: readonly ModelOption[]
   /** Texto de lo ya elegido. */
   value: string
@@ -69,7 +66,7 @@ export function VehicleField({
   function onKeyDown(event: KeyboardEvent) {
     if (event.nativeEvent.isComposing) return
     if (event.key === 'Escape' && typed !== null) {
-      // Solo cierra la lista: que no llegue a los atajos de la pantalla.
+      // Solo cierra la lista.
       event.stopPropagation()
       event.preventDefault()
       close()
@@ -93,7 +90,7 @@ export function VehicleField({
 
   return (
     <div className="field combo">
-      <FieldLabel htmlFor={id} label={label} shortcut={shortcut} />
+      <label htmlFor={id}>{label}</label>
       <input
         ref={inputRef}
         id={id}
@@ -108,7 +105,6 @@ export function VehicleField({
         aria-activedescendant={open ? `${listId}-${current}` : undefined}
         aria-invalid={error ? true : undefined}
         aria-describedby={errorId}
-        aria-keyshortcuts={shortcut}
         onFocus={(event) => {
           setFocused(true)
           event.target.select()

@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
 import { pickNext } from './helpers/backup-data'
-import { pieces, seedCatalog } from './helpers/catalog-data'
+import { act, pieces, seedCatalog } from './helpers/catalog-data'
 import { createAdmin, launchApp, loginAs, type LaunchedApp } from './helpers/launch'
 
 let launched: LaunchedApp | undefined
@@ -23,7 +23,7 @@ test('crear admin, salir, entrar, consultar el catálogo, copiar un respaldo y a
   })
   await window.reload()
   await createAdmin(window, 'Rosa Méndez', 'Clave-Rosa-2026')
-  await window.keyboard.press('Control+q')
+  await act(window, 'Salir')
   await loginAs(window, 'Rosa Méndez', 'Clave-Rosa-2026')
   await expect(window.getByRole('heading', { level: 1, name: 'Catálogo' })).toBeVisible()
   await seedCatalog(window)
@@ -33,24 +33,24 @@ test('crear admin, salir, entrar, consultar el catálogo, copiar un respaldo y a
   await expect(window.getByRole('radio', { name: 'Llanta trasera' })).toBeFocused()
   await window.keyboard.press('Enter')
   await expect(window.getByRole('heading', { level: 1, name: 'Llanta trasera' })).toBeVisible()
-  await window.keyboard.press('F8')
+  await act(window, 'Ajuste')
   await expect(window.getByLabel(/^Cuántas hay/)).toBeFocused()
   await window.keyboard.type('3')
-  await window.keyboard.press('Control+g')
+  await act(window, 'Guardar ajuste')
   await expect(window.getByRole('status').filter({ hasText: 'Hay 3 piezas' })).toBeVisible()
-  await window.keyboard.press('Alt+u')
+  await act(window, 'Usuarios')
   await expect(window.getByRole('heading', { level: 1, name: 'Usuarios' })).toBeVisible()
   const usb = mkdtempSync(join(tmpdir(), 'refaccionaria-usb-'))
   try {
     await pickNext(launched.app, usb)
-    await window.keyboard.press('Alt+p')
+    await act(window, 'Respaldos')
     await expect(window.getByRole('heading', { level: 1, name: 'Respaldos' })).toBeVisible()
-    await window.keyboard.press('Control+u')
+    await act(window, 'Copiar a USB')
     await expect(window.getByRole('status').filter({ hasText: 'Copia guardada' })).toBeVisible()
   } finally {
     rmSync(usb, { recursive: true, force: true })
   }
-  await window.keyboard.press('Alt+b')
+  await act(window, 'Bitácora')
   await expect(window.getByRole('heading', { level: 1, name: 'Bitácora' })).toBeVisible()
 
   const loaded = await window.evaluate(async () => {

@@ -79,13 +79,13 @@ del usuario, 2026-12-03).
 - Estado: **en uso** desde la spec 002 (antes solo presente).
 - Almacenamiento: tabla `audit_events` en la misma base; **solo anexado** (triggers que rechazan `UPDATE`/`DELETE`) (P15).
 - Retención: TODO(init) — por definir con el cliente (referencia: el SAT pide conservar la contabilidad 5 años).
-- Quién puede leerlo: solo admin, desde la pantalla «Bitácora» (`Alt+B`), del más reciente al más antiguo, 50 por página.
+- Quién puede leerlo: solo admin, desde la pantalla «Bitácora», del más reciente al más antiguo, 50 por página.
 
 ## Métricas y alertas
 No aplica como servicio. Avisos dentro de la app:
 | Aviso | Umbral | Canal |
 |---|---|---|
-| Existencia baja | mínimo por producto, o agotado | pantalla de inicio: texto «Por surtir», total y filtro `F6` (spec 004) |
+| Existencia baja | mínimo por producto, o agotado | pantalla de inicio: texto «Por surtir», total y botón «Ver por surtir» (spec 004) |
 | Último respaldo externo | > 7 días, o nunca y el primer administrador tiene más de 7 días | Catálogo, solo para el administrador (spec 005) |
 | Respaldo diario fallido | el de hoy no se pudo hacer | Catálogo y «Respaldos» (spec 005) |
 

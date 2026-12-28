@@ -115,9 +115,6 @@ export function LoginScreen({
           </div>
           <div className="nota__sub small muted">
             <span>Elige tu perfil y escribe tu contraseña.</span>
-            <span>
-              <kbd>↑</kbd> <kbd>↓</kbd> elegir
-            </span>
           </div>
           {notice && <ArrivalStatus>{notice}</ArrivalStatus>}
           <fieldset className="choices-group">
@@ -162,7 +159,7 @@ export function LoginScreen({
                           onChange={(e) => setPassword(e.target.value)}
                         />
                       </div>
-                      <Button type="submit" shortcut="Enter" disabled={busy}>
+                      <Button type="submit" disabled={busy}>
                         Entrar
                       </Button>
                     </div>

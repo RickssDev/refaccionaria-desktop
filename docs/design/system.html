@@ -231,8 +231,6 @@
                 animation: opt-spin calc(var(--duration-base) * 4) linear infinite; }
   .opt[data-motion="reduced"] .c-btn[aria-busy="true"]::before { animation: none; border-right-color: currentColor; opacity: .5; }
   @keyframes opt-spin { to { transform: rotate(360deg); } }
-  .opt kbd { font-family: var(--font-mono); font-size: var(--text-small); border: var(--border-width) solid var(--color-border);
-             border-bottom-width: 2px; border-radius: var(--radius-sm); padding: 0 var(--space-1); background: var(--color-surface); }
 
   .opt .c-field { display: grid; gap: var(--space-1); }
   .opt .c-field label { font-weight: var(--weight-strong); font-size: var(--text-small); }
@@ -293,7 +291,7 @@
                 position: relative; background: var(--color-bar); color: var(--color-on-bar); margin-bottom: calc(4 * var(--stripe)); flex-wrap: wrap; }
   .opt .c-appbar::after { content: ""; position: absolute; inset: 100% 0 auto; height: calc(4 * var(--stripe)); background: linear-gradient(var(--sol-1) 25%, var(--sol-2) 25% 50%, var(--sol-3) 50% 75%, var(--sol-4) 75%); }
   .opt .c-appbar .t-small { color: var(--color-on-bar-muted); }
-  .opt .c-appbar :is(.c-btn, kbd) { background: transparent; color: var(--color-on-bar); border-color: var(--color-on-bar-muted); }
+  .opt .c-appbar .c-btn { background: transparent; color: var(--color-on-bar); border-color: var(--color-on-bar-muted); }
   .opt .c-appbar nav { display: flex; gap: var(--space-2); }
   .opt .c-appbar nav a { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--touch-min); padding: 0 var(--space-3);
                 color: var(--color-on-bar-muted); text-decoration: none; font-weight: var(--weight-strong); }
@@ -538,8 +536,8 @@
         <div>
           <span class="v-label">Barra de la app (spec 002)</span>
           <div class="c-appbar"><strong>Refaccionaria</strong>
-            <nav aria-label="Secciones (muestra)"><a href="#componentes" aria-current="page">Usuarios <kbd>Alt+U</kbd></a><a href="#componentes">Bitácora <kbd>Alt+B</kbd></a></nav>
-            <span class="c-who"><span class="t-small"><strong>Administrador</strong></span><button class="c-btn c-btn--secondary" type="button">Salir <kbd>Ctrl+Q</kbd></button></span></div>
+            <nav aria-label="Secciones (muestra)"><a href="#componentes" aria-current="page">Usuarios</a><a href="#componentes">Bitácora</a></nav>
+            <span class="c-who"><span class="t-small"><strong>Administrador</strong></span><button class="c-btn c-btn--secondary" type="button">Salir</button></span></div>
         </div>
         <div>
           <span class="v-label">Renglón elegible: normal, elegido (abierto, con botones de renglón) y desactivado</span>
@@ -547,7 +545,7 @@
           <ul class="c-pick">
             <li><input type="radio" name="muestra-perfil" id="mp1"><label for="mp1" class="c-pick-name">Administrador</label><span class="c-pick-meta">Administrador · <strong>Activo</strong> · único administrador: no se puede desactivar</span></li>
             <li aria-current="true"><input type="radio" name="muestra-perfil" id="mp2" checked><label for="mp2" class="c-pick-name">Empleado de mostrador</label><span class="c-pick-meta">Empleado · <strong>Activo</strong></span>
-              <div class="c-pick-actions"><button class="c-btn c-btn--row" type="button">Restablecer contraseña <kbd>Alt+R</kbd></button><button class="c-btn c-btn--row" type="button">Desactivar <kbd>Alt+D</kbd></button></div></li>
+              <div class="c-pick-actions"><button class="c-btn c-btn--row" type="button">Restablecer contraseña</button><button class="c-btn c-btn--row" type="button">Desactivar</button></div></li>
             <li class="is-off"><input type="radio" name="muestra-perfil" id="mp3"><label for="mp3" class="c-pick-name">Empleado anterior</label><span class="c-pick-meta">Empleado · <strong>Desactivado</strong></span></li>
           </ul></fieldset>
           <p class="t-small" style="margin-top:var(--space-2)">Los estados se escriben; el color solo apoya.</p>
@@ -556,14 +554,14 @@
           <span class="v-label">Franja de búsqueda y renglón de pieza: normal, elegido, por litro o metro, agotado y sin contar (specs 003 y 004) · precios de ejemplo</span>
           <div style="min-width:66rem">
             <div class="c-find" role="search" aria-label="Catálogo (muestra)" style="margin-bottom:var(--space-4)">
-              <div class="c-field"><label for="fb1"><span>Buscar por código, nº de parte, medida o nombre</span><kbd>F2</kbd></label><input id="fb1" type="search"></div>
-              <div class="c-field"><label for="fb2"><span>Moto o cuatrimoto</span><kbd>F3</kbd></label><input id="fb2" value="Italika FT150 2020"></div>
-              <div class="c-field"><label for="fb3"><span>Categoría</span><kbd>F4</kbd></label><select id="fb3"><option>Todas</option></select></div>
+              <div class="c-field"><label for="fb1"><span>Buscar por código, nº de parte, medida o nombre</span></label><input id="fb1" type="search"></div>
+              <div class="c-field"><label for="fb2"><span>Moto o cuatrimoto</span></label><input id="fb2" value="Italika FT150 2020"></div>
+              <div class="c-field"><label for="fb3"><span>Categoría</span></label><select id="fb3"><option>Todas</option></select></div>
             </div>
             <div class="c-piece-cols"><span>Código</span><span>Pieza</span><span>Medida</span><span>Años que le queda</span><span>Anaquel</span><span>Hay</span><span>Precio</span></div>
             <div class="c-piece"><div class="c-piece-line"><span class="mono">0003</span><span><strong>Balatas delanteras</strong><small><span class="mono">BD-FT150</span> · Balatas</small></span><span class="mono">—</span><span class="mono c-nb">2019–2024</span><span class="mono">A-2</span><span class="c-stock"><strong>12</strong> <span class="t-small">piezas</span></span><strong class="mono">$185.00</strong></div></div>
             <div class="c-piece" aria-current="true"><div class="c-piece-line"><span class="mono">0004</span><span><strong>Balatas traseras</strong><small><span class="mono">BT-FT150</span> · Balatas</small></span><span class="mono">110 mm</span><span class="mono c-nb">2019–2024</span><span class="mono">A-2</span><span class="c-stock"><strong>2</strong> <span class="t-small">piezas</span><span class="c-stock-low">Por surtir</span></span><strong class="mono">$160.00</strong></div>
-              <div class="c-piece-body"><span class="t-small">También: Italika FT125 2015 en adelante · Mínimo <span class="mono">4</span> piezas · Costo <span class="mono">$90.00</span></span><span class="c-acts"><span class="c-row"><button class="c-btn c-btn--row c-btn--stock" type="button">Entrada <kbd>F7</kbd></button><button class="c-btn c-btn--row c-btn--stock" type="button">Ajuste <kbd>F8</kbd></button></span><span class="c-row"><button class="c-btn c-btn--row" type="button">Ver ficha <kbd>Enter</kbd></button><button class="c-btn c-btn--row" type="button">Editar <kbd>Alt+E</kbd></button></span></span></div></div>
+              <div class="c-piece-body"><span class="t-small">También: Italika FT125 2015 en adelante · Mínimo <span class="mono">4</span> piezas · Costo <span class="mono">$90.00</span></span><span class="c-acts"><span class="c-row"><button class="c-btn c-btn--row c-btn--stock" type="button">Entrada</button><button class="c-btn c-btn--row c-btn--stock" type="button">Ajuste</button></span><span class="c-row"><button class="c-btn c-btn--row" type="button">Ver ficha</button><button class="c-btn c-btn--row" type="button">Editar</button></span></span></div></div>
             <div class="c-piece"><div class="c-piece-line"><span class="mono">0030</span><span><strong>Manguera de gasolina</strong><small>Piezas de motor</small></span><span class="mono">1/4&quot;</span><span class="t-small">Universal</span><span class="mono">D-1</span><span class="c-stock"><strong>7.25</strong> <span class="t-small">metros</span></span><span class="c-per"><strong class="mono">$38.00</strong><small>por metro</small></span></div></div>
             <div class="c-piece"><div class="c-piece-line"><span class="mono">0031</span><span><strong>Balero de rueda</strong><small>Baleros</small></span><span class="mono">20×47×14</span><span class="t-small">Universal</span><span class="mono">B-4</span><span class="c-stock c-stock--out">Agotado</span><strong class="mono">$75.00</strong></div></div>
             <div class="c-piece"><div class="c-piece-line"><span class="mono">0015</span><span><strong>Cable de acelerador</strong><small>Piezas de motor</small></span><span class="mono">—</span><span class="mono c-nb">2015–2022</span><span class="mono">D-3</span><span class="c-stock c-stock--none">Sin contar</span><strong class="mono">$140.00</strong></div></div>
@@ -580,7 +578,7 @@
         <div style="grid-column:1/-1">
           <span class="v-label">Renglón de respaldo: encabezados, normal y elegido (spec 005) · datos de ejemplo</span>
           <div class="c-backup-cols"><span>Fecha</span><span>Tipo</span><span>Tamaño</span></div>
-          <ul class="c-backups"><li><div><span>Hoy, 23 de diciembre · <span class="mono">8:52</span></span><span class="t-small">Diario</span><span class="mono">4.1 MB</span></div></li><li aria-current="true"><div><strong>Domingo 20 de diciembre · <span class="mono">9:03</span></strong><span class="t-small">Diario</span><span class="mono">4.0 MB</span></div><button class="c-btn c-btn--row" type="button">Restaurar este respaldo <kbd>Alt+R</kbd></button></li></ul>
+          <ul class="c-backups"><li><div><span>Hoy, 23 de diciembre · <span class="mono">8:52</span></span><span class="t-small">Diario</span><span class="mono">4.1 MB</span></div></li><li aria-current="true"><div><strong>Domingo 20 de diciembre · <span class="mono">9:03</span></strong><span class="t-small">Diario</span><span class="mono">4.0 MB</span></div><button class="c-btn c-btn--row" type="button">Restaurar este respaldo</button></li></ul>
         </div>
         <div>
           <span class="v-label">Cuenta de restauración (spec 005) · datos de ejemplo</span>
@@ -662,14 +660,14 @@
       <figure class="v-frame" id="mostrador-d" data-width="1440" data-height="900">
         <figcaption>Mostrador de la app de escritorio a 1440 px — operar con teclado</figcaption>
         <div class="v-viewport"><div class="v-scaler"><div class="opt">
-          <div class="c-bar"><span class="c-brand"><span class="c-mark"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><g transform="rotate(-4 32 32)"><rect x="6" y="6" width="52" height="52"/><path d="M23 48V17h11a8.5 8.5 0 0 1 0 17H23M34 34l10 14"/></g></svg></span><span>Mostrador<small>Empleado · sin conexión</small></span></span><span class="c-row t-small"><span><kbd>F2</kbd> Buscar</span><span><kbd>F9</kbd> Cobrar</span><span><kbd>Esc</kbd> Cancelar</span></span></div>
+          <div class="c-bar"><span class="c-brand"><span class="c-mark"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><g transform="rotate(-4 32 32)"><rect x="6" y="6" width="52" height="52"/><path d="M23 48V17h11a8.5 8.5 0 0 1 0 17H23M34 34l10 14"/></g></svg></span><span>Mostrador<small>Empleado · sin conexión</small></span></span></div>
           <div class="c-screen c-mostrador">
             <div>
               <div class="c-field"><label for="mb">Buscar por código, medida o nombre</label><input id="mb" class="mono" value="6204"></div>
               <ul class="c-list" style="display:block;margin-top:var(--space-4)">
                 <li class="c-renglon"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" role="img" aria-label="Balero"><circle cx="32" cy="32" r="24"/><circle cx="32" cy="32" r="10"/><circle cx="32" cy="15" r="4"/><circle cx="49" cy="32" r="4"/><circle cx="32" cy="49" r="4"/><circle cx="15" cy="32" r="4"/></svg>
                   <div><h3>Balero de rueda</h3><p class="parte mono">6204-2RS · anaquel B-3</p><span class="c-sello">Existencia: 14</span></div>
-                  <div class="c-renglon-buy"><span class="c-importe">$95.00</span><button class="c-btn c-btn--secondary" type="button">Agregar <kbd>Enter</kbd></button></div></li>
+                  <div class="c-renglon-buy"><span class="c-importe">$95.00</span><button class="c-btn c-btn--secondary" type="button">Agregar</button></div></li>
                 <li class="c-renglon"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" role="img" aria-label="Balero"><circle cx="32" cy="32" r="24"/><circle cx="32" cy="32" r="10"/></svg>
                   <div><h3>Balero de dirección</h3><p class="parte mono">6204-ZZ · anaquel B-3</p><span class="c-sello">Existencia: 3</span></div>
                   <div class="c-renglon-buy"><span class="c-importe">$80.00</span><button class="c-btn c-btn--secondary" type="button">Agregar</button></div></li>

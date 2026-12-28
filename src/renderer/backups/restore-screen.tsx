@@ -5,7 +5,6 @@ import { call, failureText } from '../app/ipc'
 import { Button } from '../components/button'
 import { Field } from '../components/field'
 import { AlertRegion } from '../components/notice'
-import { useShortcuts } from '../components/use-shortcuts'
 import { useSingleRun } from '../components/use-single-run'
 import { BUSY_TEXT, restoreFailedText, timeText, titleDay, weekdayText } from './backup-text'
 
@@ -113,7 +112,6 @@ export function RestoreScreen({
     event.preventDefault()
     if (!waiting) void restore()
   }
-  useShortcuts({ Escape: busy ? undefined : onCancel })
 
   const { at, kind, brings } = backup
   const day = `${weekdayText(at)} ${titleDay(at, now)}`
@@ -184,10 +182,10 @@ export function RestoreScreen({
         </div>
       </div>
       <div className="end">
-        <Button variant="quiet" shortcut="Esc" disabled={busy} onClick={onCancel}>
+        <Button variant="quiet" disabled={busy} onClick={onCancel}>
           Cancelar
         </Button>
-        <Button type="submit" shortcut="Enter" busy={busy} disabled={waiting}>
+        <Button type="submit" busy={busy} disabled={waiting}>
           {busy ? 'Restaurando…' : 'Restaurar'}
         </Button>
       </div>

@@ -245,8 +245,7 @@ if (screen === 'entrada-espera') {
   setTimeout(submit, 50)
 }
 
-// Como lo haría quien atiende: se elige la llanta y se abre cada pantalla con su atajo.
-const press = (key: string, target: EventTarget = document.body, more: KeyboardEventInit = {}) => target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...more }))
+// Como lo haría quien atiende: se elige la llanta y se abre cada pantalla con su botón.
 const until = async <T,>(get: () => T | null | undefined): Promise<T> => {
   for (;;) {
     const value = get()
@@ -254,6 +253,8 @@ const until = async <T,>(get: () => T | null | undefined): Promise<T> => {
     await new Promise((resolve) => setTimeout(resolve, 20))
   }
 }
+/** Pulsa el botón que empieza con ese nombre, en cuanto aparece. */
+const press = async (name: string) => (await until(() => [...document.querySelectorAll('button')].find((b) => b.textContent.startsWith(name)))).click()
 const type = (input: HTMLInputElement, text: string) => {
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, text)
   input.dispatchEvent(new Event('input', { bubbles: true }))
@@ -267,10 +268,10 @@ const open: Partial<Record<Screen, () => Promise<unknown>>> = {
     ;(await until(() => document.querySelector<HTMLElement>('[role="option"]'))).click()
     await until(() => document.querySelector('.p-group'))
   },
-  ficha: async () => press('Enter', document.activeElement!),
-  alta: async () => press('d', document.body, { ctrlKey: true }),
+  ficha: async () => press('Ver ficha'),
+  alta: async () => press('Duplicar'),
   movimiento: async () => {
-    press('F7')
+    await press('Entrada')
     await until(() => document.querySelector('.capture'))
     const [quantity, cost, note] = document.querySelectorAll<HTMLInputElement>('.capture .field input')
     type(quantity!, '6')
@@ -278,7 +279,7 @@ const open: Partial<Record<Screen, () => Promise<unknown>>> = {
     type(note!, 'nota 1204')
   },
   ajuste: async () => {
-    press('F8')
+    await press('Ajuste')
     await until(() => document.querySelector('.capture'))
     document.querySelectorAll<HTMLElement>('.kinds input')[2]!.click()
     const [quantity, note] = await until(() => {
@@ -289,7 +290,7 @@ const open: Partial<Record<Screen, () => Promise<unknown>>> = {
     type(note!, 'llegó rajada')
   },
   'motos-categorias': async () => {
-    press('m', document.body, { altKey: true })
+    await press('Motos y categorías')
     ;(await until(() => document.getElementById(`moto-${uuid(302)}`))).click()
   }
 }
@@ -304,17 +305,17 @@ if (steps)
     if (screen !== 'catalogo-moto') await steps()
   })()
 
-// Respaldos (005): cada estado se alcanza con sus atajos.
+// Respaldos (005): cada estado se alcanza con sus botones.
 const wait = <T extends Element>(selector: string) => until(() => document.querySelector<T>(selector))
 if (screen.startsWith('respaldos') || screen === 'restaurar' || screen === 'restaurar-espera')
   void (async () => {
     await wait('.usb')
-    if (['copiando', 'terminada', 'mismo-disco', 'sin-disco', 'fallida'].includes(state)) return press('u', document.body, { ctrlKey: true })
+    if (['copiando', 'terminada', 'mismo-disco', 'sin-disco', 'fallida'].includes(state)) return press('Copiar a USB')
     if (screen !== 'respaldos' && !screen.startsWith('restaurar')) return
     document.querySelector<HTMLElement>(`[id="respaldo-ejemplo-${month(20, 9, 3)}.sqlite"]`)!.click()
     await wait('.b__body')
     if (screen === 'respaldos') return
-    press('r', document.body, { altKey: true })
+    await press('Restaurar este respaldo')
     const password = await wait<HTMLInputElement>('.rs input')
     if (screen === 'restaurar') return
     type(password, 'ejemplo')
@@ -323,7 +324,7 @@ if (screen.startsWith('respaldos') || screen === 'restaurar' || screen === 'rest
 if (screen === 'restaurar-pc-nueva')
   void (async () => {
     await wait('.other-pc')
-    press('r', document.body, { altKey: true })
+    await press('Restaurar un respaldo')
   })()
 
 const root = document.getElementById('root')

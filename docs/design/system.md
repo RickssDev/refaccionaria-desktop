@@ -1,7 +1,7 @@
 ---
 status: draft            # draft | approved (solo el usuario aprueba)
 source: chosen
-version: 2.0.0
+version: 2.1.0
 html: docs/design/system.html
 canvas: null
 widths: [390, 1440]          # del ciclo del sistema; pantallas del escritorio: 1366, 1920
@@ -109,10 +109,11 @@ Primario (rojo, una acción principal por zona), secundario (hoja con borde de t
 `--color-danger` con una «×»; se combina con cualquier tamaño y nunca va relleno, tampoco con el ratón encima). El de
 peligro es solo para «Desactivar» y «Eliminar»; «Quitar» algo sin guardar es un botón normal. Estados: reposo, hover
 (primario → `--color-primary-strong`), foco (anillo 3 px), activo (baja `--press-offset`), deshabilitado (50 %),
-cargando (`aria-busy`). Altura ≥ `--touch-min`. En escritorio admite atajo visible con `<kbd>`.
+cargando (`aria-busy`). Altura ≥ `--touch-min`. No nombra teclas: el programa no tiene atajos
+propios (P21, spec 007).
 **Botón de renglón** (variante, spec 002): acciones secundarias dentro de un renglón elegido;
-alto `--touch-min`, texto `--text-small`, relleno `--space-1` `--space-3`, borde `--color-border`,
-fondo transparente y `<kbd>` con su atajo.
+alto `--touch-min`, texto `--text-small`, relleno `--space-1` `--space-3`, borde `--color-border` y
+fondo transparente.
 
 ### Campo de formulario
 Etiqueta visible arriba en negrita pequeña, ayuda debajo en `--text-small`, error junto al campo
@@ -128,14 +129,14 @@ descripción, compra alineada a la derecha). No hay rejilla de tarjetas.
 ### Barra de la app (spec 002)
 Marco común de la app de escritorio, sobre `--color-bar` con texto `--color-on-bar`. Bajo ella, las cuatro **franjas**
 (`--sol-1` a `--sol-4`, `--stripe` cada una), que no ocupan lugar.
-Marca a la izquierda; navegación del rol (`nav aria-label="Secciones"`) con su atajo en `<kbd>` y
+Marca a la izquierda; navegación del rol (`nav aria-label="Secciones"`) con
 la sección actual en `--color-on-bar` con subrayado `--sol-2` de 3 px (`aria-current="page"`), las demás en
 `--color-on-bar-muted`; a la derecha
 nombre y rol, «Mi contraseña» y «Salir», en contorno; si «Mi contraseña» es la pantalla actual, se invierte. En la Entrada solo lleva la
 marca y la fecha en mono.
 
 Con las cuatro secciones del administrador cabe en una línea a 1366 px (spec 005): separación entre
-grupos `--space-4`, enlaces con `--space-2` a los lados, `<kbd>` con `--space-1`, botones con
+grupos `--space-4`, enlaces con `--space-2` a los lados, botones con
 `--space-3` y el nombre en una sola línea. No admite una quinta sección: la siguiente debe replantear
 la navegación.
 
@@ -186,8 +187,8 @@ columna, a `--text-h2` y en la letra de datos; las demás, en peso normal. En un
 «Hoy hay».
 
 ### Franja de búsqueda (spec 003)
-`role="search"` sobre la hoja: buscador, moto y categoría en una fila, cada uno con su etiqueta y su
-tecla visible. Controles de `--field-search` de alto con borde `--color-border`; el buscador destaca con
+`role="search"` sobre la hoja: buscador, moto y categoría en una fila, cada uno con su etiqueta.
+Controles de `--field-search` de alto con borde `--color-border`; el buscador destaca con
 borde negro de 3 px y texto `--text-h2`, y recibe el foco al abrir la pantalla. Las demás acciones de la
 hoja pesan menos: botones callados o de renglón. En la lista de motos, la opción señalada va en `--sol-1` con filete
 negro de 3 px: indica dónde está el teclado.
@@ -305,11 +306,11 @@ sistema; peso ≤ 300 kB.
 |---|---|---|---|
 | Portada de la tienda (persuadir) | `system.html#inicio-m` · `candidatos/c2-pagina.html` | `system.html#inicio-d` | Barra, hoja "Elige tu moto", índice, renglones, cuenta clara |
 | Carrito "Nota" (operar) | `system.html#nota-m` | — | Hoja, líneas de nota, total, botones |
-| Mostrador de escritorio (operar) | — | `system.html#mostrador-d` | Campo de búsqueda, renglones con existencia, nota de venta, atajos `<kbd>` |
+| Mostrador de escritorio (operar) | — | `system.html#mostrador-d` | Campo de búsqueda, renglones con existencia, nota de venta |
 
 ## Reglas de uso
 
-- Momento protagonista: uno por página (la hoja de búsqueda en la portada; la nota en carrito y mostrador); escenas ligadas al scroll: ninguna; lo de alta frecuencia (atajos, navegación) no se anima.
+- Momento protagonista: uno por página (la hoja de búsqueda en la portada; la nota en carrito y mostrador); escenas ligadas al scroll: ninguna; lo de alta frecuencia (teclado, navegación) no se anima.
 - Efecto firma (remate dentado de la hoja): solo en hojas que son "una nota"; como máximo dos visibles por pantalla.
 - Rojo: solo la acción principal, una por zona. Nunca en lo elegido, el foco, la sección actual ni párrafos.
 - Amarillo pleno: solo lo elegido. Naranja: avisos, «Por surtir», sección actual y foco sobre la barra. Encima, solo texto negro.
@@ -336,3 +337,4 @@ sistema; peso ≤ 300 kB.
 | 2026-12-22 | diseño | Cambios de la spec 004 (candidato c2) | Token `--col-stock` 8rem y `--col-years` de 13rem a 11rem; un rango de años no se parte; «Renglón de pieza» con existencia y dos grupos de acciones; componentes «Existencia», «Cuenta del movimiento» y «Renglón de movimiento» | /design-spec 004 · docs/specs/004-existencias/design.md |
 | 2026-12-23 | diseño | Cambios de la spec 005 (candidato c2) | Barra compacta para cuatro secciones a 1366 px; componentes «Renglón de respaldo» y «Cuenta de restauración»; sin tokens nuevos | /design-spec 005 · docs/specs/005-respaldo-restauracion/design.md |
 | 2026-12-28 | diseño | Cambios de la spec 006 (candidato c2) | Versión 2.0.0: colores del logo del cliente en lugar de papel crema y azul de sello; Barra negra con franjas, elegido amarillo, botón de peligro, íconos en avisos y errores, ícono del programa; el sello deja de ir girado | usuario · /design-spec 006 · docs/specs/006-colores-marca/design.md |
+| 2026-12-28 | diseño | Cambios de la spec 007 | Versión 2.1.0: sin `<kbd>` en botones, campos ni Barra; ninguna pantalla nombra teclas. Sin colores ni tokens nuevos | usuario · docs/specs/007-sin-atajos/design.md |

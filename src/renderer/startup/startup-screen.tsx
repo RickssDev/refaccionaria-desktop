@@ -79,24 +79,17 @@ export function StartupScreen({ api, onReady }: { api: Api; onReady?: () => void
   )
 }
 
-/** Foco inicial en «Cerrar Refaccionaria» y `Esc` cierra (design.md → Accesibilidad). */
-function useCloseWithEscape(onClose: () => void) {
+/** Foco inicial en «Cerrar Refaccionaria» (design.md → Accesibilidad). */
+function useInitialFocus() {
   const closeButton = useRef<HTMLButtonElement>(null)
 
-  useEffect(() => {
-    closeButton.current?.focus()
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  useEffect(() => closeButton.current?.focus(), [])
   return closeButton
 }
 
 /** El main no pudo dar el estado: no se puede operar; se muestra el código para soporte. */
 function StartFailed({ operationId, onClose }: { operationId: string | undefined; onClose: () => void }) {
-  const closeButton = useCloseWithEscape(onClose)
+  const closeButton = useInitialFocus()
   return (
     <>
       <NoticeTitle>No se pudo iniciar Refaccionaria</NoticeTitle>
@@ -106,16 +99,16 @@ function StartFailed({ operationId, onClose }: { operationId: string | undefined
           Código: <span className="mono">{operationId}</span>
         </p>
       )}
-      <Button ref={closeButton} shortcut="Esc" onClick={onClose}>
+      <Button ref={closeButton} onClick={onClose}>
         Cerrar Refaccionaria
       </Button>
     </>
   )
 }
 
-/** CA5: la base no cambió, dónde está el respaldo (si existe) y una sola acción: cerrar (Esc). */
+/** CA5: la base no cambió, dónde está el respaldo (si existe) y una sola acción: cerrar. */
 function UpdateFailed({ backupDir, onClose }: { backupDir: string | undefined; onClose: () => void }) {
-  const closeButton = useCloseWithEscape(onClose)
+  const closeButton = useInitialFocus()
 
   return (
     <>
@@ -132,7 +125,7 @@ function UpdateFailed({ backupDir, onClose }: { backupDir: string | undefined; o
           <p>No se pudo crear un respaldo. No uses el programa y comunícate con soporte.</p>
         </>
       )}
-      <Button ref={closeButton} shortcut="Esc" onClick={onClose}>
+      <Button ref={closeButton} onClick={onClose}>
         Cerrar Refaccionaria
       </Button>
     </>

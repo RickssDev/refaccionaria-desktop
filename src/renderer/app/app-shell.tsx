@@ -14,7 +14,6 @@ import { NewPasswordScreen } from '../auth/new-password-screen'
 import { SetupAdminScreen } from '../auth/setup-admin-screen'
 import { AppBar, type Section } from '../components/app-bar'
 import { ConfirmDialog } from '../components/confirm-dialog'
-import { useShortcuts } from '../components/use-shortcuts'
 import { StartupScreen } from '../startup/startup-screen'
 import { UsersScreen } from '../users/users-screen'
 import { call, failureText } from './ipc'
@@ -95,7 +94,7 @@ function Frame({
   const [section, setSection] = useState<Section>(initialSection ?? 'catalog')
   // Cada visita al Catálogo empieza de nuevo, también si ya se estaba en él: lista completa y foco en buscar.
   const [visit, setVisit] = useState(0)
-  // Salir de una captura con cambios pregunta antes: por atajo, por la barra o al cerrar sesión (003 CA5).
+  // Salir de una captura con cambios pregunta antes: por la barra o al cerrar sesión (003 CA5).
   const capture = useRef<(() => CaptureState) | null>(null)
   const [pending, setPending] = useState<{ action: () => void } | null>(null)
   const guard = useMemo<LeaveGuard>(
@@ -111,7 +110,7 @@ function Frame({
     }),
     []
   )
-  /** Mientras se restaura, ni la Barra ni los atajos responden (005 CA8). */
+  /** Mientras se restaura, la Barra no responde (005 CA8). */
   const [restoring, setRestoring] = useState(false)
   /** Vive aquí para que una copia en curso no se pierda de vista al cambiar de sección (005 CA4). */
   const backupWork = useBackupWork(api)
@@ -122,14 +121,6 @@ function Frame({
       setVisit((n) => n + 1)
     })
   const logout = () => guard.leave(onLogout)
-  useShortcuts({
-    'Ctrl+Q': logout,
-    'Alt+T': () => go('catalog'),
-    'Alt+C': () => go('account'),
-    'Alt+U': can(session.role, 'users.manage') ? () => go('users') : undefined,
-    'Alt+P': can(session.role, 'backups.manage') ? () => go('backups') : undefined,
-    'Alt+B': can(session.role, 'audit.read') ? () => go('audit') : undefined
-  }, !restoring)
   return (
     <div className="app">
       <AppBar name={session.name} role={session.role} current={section} paused={restoring} onNavigate={go} onLogout={logout} />

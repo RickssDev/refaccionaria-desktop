@@ -92,6 +92,9 @@ a la PC del taller ni se envía por chat o correo.
   `backups/refaccionaria-…-esquema-3.sqlite` (el respaldo que hizo 0.4.0 al migrar). Se conservan los
   perfiles, el catálogo y la bitácora hasta ese momento y se pierde lo hecho después con 0.4.0:
   existencias, movimientos, unidades, mínimos y cualquier otro cambio.
+- **De 0.7.0 a 0.4.1:** la 0.7.0 reúne las 0.5.0 y 0.6.0, que no se entregaron por separado, y no añade
+  migraciones: basta instalar 0.4.1 encima, sin restaurar nada. Se pierden los respaldos diarios y la
+  pantalla «Respaldos», y vuelven los atajos y los colores anteriores; los datos no cambian.
 - **De 0.6.0 a 0.5.0:** no hay migración ni cambian los datos, solo el aspecto; basta instalar 0.5.0
   encima, sin restaurar nada. La 0.5.0 no se entregó por separado: en el taller se vuelve a la 0.4.1,
   como dice el punto siguiente.

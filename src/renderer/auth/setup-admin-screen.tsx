@@ -6,7 +6,6 @@ import { EntryBar } from '../components/app-bar'
 import { Button } from '../components/button'
 import { Field } from '../components/field'
 import { AlertRegion, ArrivalAlert } from '../components/notice'
-import { useShortcuts } from '../components/use-shortcuts'
 import { call, failureText } from '../app/ipc'
 
 type Fields = Partial<Record<'name' | 'password' | 'confirmation', string>>
@@ -53,7 +52,6 @@ export function SetupAdminScreen({ api, onDone, onRestored }: { api: Api; onDone
     setRestoreProblem(problem)
     setOpened(null)
   }
-  useShortcuts({ 'Alt+R': () => void openBackup() }, !opened)
 
   async function submit(event: FormEvent) {
     event.preventDefault()
@@ -106,14 +104,14 @@ export function SetupAdminScreen({ api, onDone, onRestored }: { api: Api; onDone
             <Field label="Confirmación" value={confirmation} onChange={setConfirmation} error={fields.confirmation} inputRef={confirmationRef} />
             <AlertRegion>{failure || undefined}</AlertRegion>
             <div className="form-actions">
-              <Button type="submit" shortcut="Enter" disabled={busy || checking}>
+              <Button type="submit" disabled={busy || checking}>
                 Crear y entrar
               </Button>
             </div>
             <div>
               <div className="other-pc">
                 <p>¿Ya usabas el programa en otra PC?</p>
-                <Button ref={restoreRef} variant="secondary" shortcut="Alt+R" busy={checking} disabled={busy} onClick={() => void openBackup()}>
+                <Button ref={restoreRef} variant="secondary" busy={checking} disabled={busy} onClick={() => void openBackup()}>
                   {checking ? 'Comprobando el respaldo…' : 'Restaurar un respaldo'}
                 </Button>
               </div>

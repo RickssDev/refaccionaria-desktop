@@ -5,7 +5,7 @@ import { rmSync } from 'node:fs'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import type { Api } from '../src/shared/ipc/channels'
 import { DAY, setMeta } from './helpers/backup-data'
-import { ADMIN, ADMIN_PW, counted, EMPLOYEE, EMPLOYEE_PW, expectPieces, heading, main, openSection, piece, searchBox, seedCatalog, seedMovement, vehicleBox } from './helpers/catalog-data'
+import { act, ADMIN, ADMIN_PW, counted, EMPLOYEE, EMPLOYEE_PW, expectPieces, heading, main, openSection, piece, searchBox, seedCatalog, seedMovement, vehicleBox } from './helpers/catalog-data'
 import { createAdmin, launchApp, loginAs, readLog, seriousA11yViolations, waitForApp, type LaunchedApp } from './helpers/launch'
 
 let launched: LaunchedApp | undefined
@@ -152,7 +152,7 @@ test('barra negra con franjas, acción principal, peligro y renglón elegido (CA
   const bar = window.getByRole('banner')
   const nav = window.getByRole('navigation', { name: 'Secciones' })
 
-  await openSection(window, 'Alt+u', 'Usuarios')
+  await openSection(window, 'Usuarios')
   await expectLook(bar, { background: await token(window, '--color-bar') })
   const stripes = await look(bar, '::after')
   for (const n of [1, 2, 3, 4]) expect(stripes.image).toContain(await token(window, `--sol-${n}`))
@@ -186,7 +186,7 @@ test('barra negra con franjas, acción principal, peligro y renglón elegido (CA
   await accessible(window)
 
   // Catálogo y ficha
-  await openSection(window, 'Alt+t', 'Catálogo')
+  await openSection(window, 'Catálogo')
   await window.keyboard.type('llanta')
   await expectPieces(window, ['Llanta trasera'])
   await window.keyboard.press('ArrowDown')
@@ -198,7 +198,7 @@ test('barra negra con franjas, acción principal, peligro y renglón elegido (CA
   await expectDanger(window, button(main(window), /^Desactivar/))
   await expectNoOtherRed(window)
   await accessible(window)
-  await window.keyboard.press('Alt+d')
+  await act(window, 'Desactivar')
   const dialog = window.getByRole('dialog')
   await expect(button(dialog, /^Desactivar/)).toBeFocused()
   await expectDanger(window, button(dialog, /^Desactivar/))
@@ -206,27 +206,27 @@ test('barra negra con franjas, acción principal, peligro y renglón elegido (CA
   await expectNoOtherRed(window, dialog)
   await accessible(window)
   await window.keyboard.press('Escape')
-  await window.keyboard.press('Escape')
+  await act(window, 'Volver')
 
   // Alta, con su vista previa
   await expect(heading(window)).toHaveText('Catálogo')
-  await window.keyboard.press('Control+n')
+  await act(window, 'Agregar producto')
   await expect(window.locator('.preview__row')).toBeVisible()
   await expectLook(window.locator('.preview__row'), { left: await token(window, '--color-text'), leftWidth: '3px' })
-  await expectPrimary(window, main(window), /Ctrl\+Shift\+G/)
+  await expectPrimary(window, main(window), /^Guardar y capturar otro/)
   await expectNoOtherRed(window)
-  await window.keyboard.press('Escape')
+  await act(window, 'Cancelar')
 
   // Motos y categorías
   await expect(heading(window)).toHaveText('Catálogo')
-  await window.keyboard.press('Alt+m')
+  await act(window, 'Motos y categorías')
   await expect(heading(window)).toHaveText('Motos y categorías')
   await window.getByRole('radio', { name: /TRX 250/ }).focus()
   await window.keyboard.press('Space')
   await expectChosen(window, window.locator('.r--open'), '.r__line')
   await expectDanger(window, button(main(window), /^Eliminar/))
   await expectNoOtherRed(window)
-  await window.keyboard.press('Delete')
+  await act(window, 'Eliminar')
   await expect(button(dialog, /^Eliminar/)).toBeFocused()
   await expectDanger(window, button(dialog, /^Eliminar/))
   await accessible(window)
@@ -235,7 +235,7 @@ test('barra negra con franjas, acción principal, peligro y renglón elegido (CA
 
 test('con el ratón encima, el peligro no se rellena y la principal se oscurece (CA3)', async () => {
   const window = await prepared()
-  await openSection(window, 'Alt+u', 'Usuarios')
+  await openSection(window, 'Usuarios')
   await button(main(window), /Crear perfil/).hover()
   await expectLook(button(main(window), /Crear perfil/), { background: await token(window, '--color-primary-strong') })
   await window.getByRole('radio', { name: new RegExp(EMPLOYEE) }).focus()
@@ -243,13 +243,13 @@ test('con el ratón encima, el peligro no se rellena y la principal se oscurece 
   await button(main(window), /^Desactivar/).hover()
   await settled(button(main(window), /^Desactivar/))
   await expectDanger(window, button(main(window), /^Desactivar/))
-  await openSection(window, 'Alt+t', 'Catálogo')
+  await openSection(window, 'Catálogo')
   await window.keyboard.type('llanta')
   await expectPieces(window, ['Llanta trasera'])
   await window.keyboard.press('ArrowDown')
   await window.keyboard.press('Enter')
   await expect(heading(window)).toContainText('Llanta trasera')
-  await window.keyboard.press('Alt+d')
+  await act(window, 'Desactivar')
   const confirm = button(window.getByRole('dialog'), /^Desactivar/)
   await confirm.hover()
   await settled(confirm)
@@ -266,31 +266,31 @@ test('entrada, errores, avisos y existencias con ícono y texto (CA3, CA4, CA5)'
   }
 
   // Existencias
-  await openSection(window, 'Alt+t', 'Catálogo')
+  await openSection(window, 'Catálogo')
   const stock = (name: string) => piece(window, name)
   await expectLook(stock('Junta de cabeza').getByText('Agotado', { exact: true }), { color: await token(window, '--color-danger'), background: await token(window, '--color-danger-bg'), top: await token(window, '--color-danger') })
   await expectLook(stock('Llanta trasera').getByText('Por surtir', { exact: true }), { color: await token(window, '--color-text'), background: await token(window, '--sol-2') })
   await expect(stock('Bujía').getByText('Sin contar', { exact: true })).toBeVisible()
 
   // Error de un campo; vacío no lleva ícono
-  await window.keyboard.press('Control+n')
+  await act(window, 'Agregar producto')
   await expect(window.locator('.preview__row')).toBeVisible()
   const empty = window.locator('.field__error').first()
   expect((await look(empty, '::before')).content).toBe('none')
-  await window.keyboard.press('Control+g')
+  await act(window, 'Guardar')
   const fieldError = window.locator('.field__error:not(:empty)').first()
   await expect(fieldError).toBeVisible()
   await iconOf(fieldError, '--color-danger')
   await accessible(window)
-  await window.keyboard.press('Escape')
+  await act(window, 'Cancelar')
 
   // Aviso de error y de confirmación: dibujos distintos
   await expect(heading(window)).toHaveText('Catálogo')
-  await window.keyboard.press('Alt+m')
+  await act(window, 'Motos y categorías')
   await expect(heading(window)).toHaveText('Motos y categorías')
   await window.getByRole('radio', { name: /FT150/ }).focus()
   await window.keyboard.press('Space')
-  await window.keyboard.press('Delete')
+  await act(window, 'Eliminar')
   const error = window.locator('.notice--error')
   await expect(error).toBeVisible()
   await expectLook(error, { background: await token(window, '--color-danger-bg') })
@@ -298,7 +298,7 @@ test('entrada, errores, avisos y existencias con ícono y texto (CA3, CA4, CA5)'
   await accessible(window)
   await window.getByRole('radio', { name: /TRX 250/ }).focus()
   await window.keyboard.press('Space')
-  await window.keyboard.press('Delete')
+  await act(window, 'Eliminar')
   await expect(window.getByRole('dialog')).toBeVisible()
   await window.keyboard.press('Enter')
   const success = window.locator('.notice--success')
@@ -308,7 +308,7 @@ test('entrada, errores, avisos y existencias con ícono y texto (CA3, CA4, CA5)'
   await accessible(window)
 
   // Entrada: principal, elegido y perfil en espera
-  await window.keyboard.press('Control+q')
+  await act(window, 'Salir')
   await loginAs(window, EMPLOYEE, 'mala-mala-1')
   await expectChosen(window, window.locator('.r--open'), '.r__line')
   await expectPrimary(window, main(window), /^Entrar/)
@@ -337,8 +337,8 @@ test('entrada, errores, avisos y existencias con ícono y texto (CA3, CA4, CA5)'
   await expectLook(warning, { background: await token(window, '--color-warning-bg'), left: await token(window, '--sol-2') })
   await iconOf(warning, '--color-warning')
   await accessible(window)
-  await openSection(window, 'Alt+p', 'Respaldos')
-  await expectPrimary(window, main(window), /Ctrl\+U/)
+  await openSection(window, 'Respaldos')
+  await expectPrimary(window, main(window), /^Copiar a USB/)
   await window.getByRole('group', { name: 'Elige un respaldo' }).getByRole('radio').first().focus()
   await window.keyboard.press('Space')
   await expectChosen(window, window.locator('.b--open'), '.b__data')
@@ -351,7 +351,7 @@ test('entrada, errores, avisos y existencias con ícono y texto (CA3, CA4, CA5)'
 
 test('«Mi contraseña» actual, texto seleccionado y contraste alto de Windows (CA1, CA2, CA3, CA5)', async () => {
   const window = await prepared()
-  await window.keyboard.press('Alt+c')
+  await act(window, 'Mi contraseña')
   await expect(heading(window)).toHaveText('Mi contraseña')
   await expectLook(window.getByRole('banner').locator('.button[aria-current="page"]'), { background: await token(window, '--color-on-bar'), color: await token(window, '--color-bar') })
   await accessible(window)
@@ -368,29 +368,29 @@ test('«Mi contraseña» actual, texto seleccionado y contraste alto de Windows 
       probe.remove()
       return getComputedStyle(el, '::before').backgroundColor === ink
     })
-  await openSection(window, 'Alt+u', 'Usuarios')
+  await openSection(window, 'Usuarios')
   await window.getByRole('radio', { name: new RegExp(EMPLOYEE) }).focus()
   await window.keyboard.press('Space')
   expect(await seen(button(main(window), /^Desactivar/))).toBe(true)
-  await openSection(window, 'Alt+t', 'Catálogo')
-  await window.keyboard.press('Control+n')
+  await openSection(window, 'Catálogo')
+  await act(window, 'Agregar producto')
   await expect(window.locator('.preview__row')).toBeVisible()
-  await window.keyboard.press('Control+g')
+  await act(window, 'Guardar')
   await expect(window.locator('.field__error:not(:empty)').first()).toBeVisible()
   expect(await seen(window.locator('.field__error:not(:empty)').first())).toBe(true)
-  await window.keyboard.press('Escape')
+  await act(window, 'Cancelar')
 })
 
 test('el foco se ve en cada parada, en la barra, la hoja y la lista de motos (CA9)', async () => {
   const window = await prepared()
-  await openSection(window, 'Alt+u', 'Usuarios')
+  await openSection(window, 'Usuarios')
   await walkWithTab(window)
-  await openSection(window, 'Alt+t', 'Catálogo')
+  await openSection(window, 'Catálogo')
   await expect(searchBox(window)).toBeFocused()
   await walkWithTab(window)
 
-  await openSection(window, 'Alt+t', 'Catálogo')
-  await window.keyboard.press('F3')
+  await openSection(window, 'Catálogo')
+  await vehicleBox(window).click()
   await expect(vehicleBox(window)).toBeFocused()
   await window.keyboard.type('i')
   await expect(window.getByRole('option')).not.toHaveCount(0)

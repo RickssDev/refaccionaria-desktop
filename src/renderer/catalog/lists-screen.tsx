@@ -6,7 +6,6 @@ import { Button } from '../components/button'
 import { ConfirmDialog } from '../components/confirm-dialog'
 import { AlertRegion, StatusRegion } from '../components/notice'
 import { SelectableRow } from '../components/selectable-row'
-import { useShortcuts } from '../components/use-shortcuts'
 import { useSingleRun } from '../components/use-single-run'
 import { CategoryDialog } from './category-dialog'
 import { ModelDialog } from './model-dialog'
@@ -100,20 +99,12 @@ export function ListsScreen({
   // En uso no hay nada que confirmar: el main lo rechaza, lo anota en la bitácora y dice cuántos la usan.
   const askRemove = () => (products > 0 ? void run(remove) : open('delete'))
 
-  useShortcuts({
-    Escape: onBack,
-    'Ctrl+N': () => open('new-model'),
-    'Ctrl+Shift+N': () => open('new-category'),
-    'Alt+E': name === undefined ? undefined : () => open('edit'),
-    Delete: name === undefined ? undefined : askRemove
-  })
-
   const row = (chosen: Chosen, label: string, meta: string): ReactNode => (
     <SelectableRow
       key={chosen.id}
       id={rowId(chosen)}
       group={chosen.kind}
-      // Hay dos listas: el renglón enfocado es siempre el elegido, para que Editar y Supr no actúen sobre el de la otra.
+      // Hay dos listas: el renglón enfocado es siempre el elegido, para que Editar y Eliminar no actúen sobre el de la otra.
       onFocus={() => setSelected(chosen)}
       name={label}
       meta={meta}
@@ -125,10 +116,10 @@ export function ListsScreen({
       }}
     >
       <div className="row-actions">
-        <Button variant="row" shortcut="Alt+E" onClick={() => open('edit')}>
+        <Button variant="row" onClick={() => open('edit')}>
           Editar
         </Button>
-        <Button variant="row" danger shortcut="Supr" onClick={askRemove}>
+        <Button variant="row" danger onClick={askRemove}>
           Eliminar
         </Button>
       </div>
@@ -141,15 +132,12 @@ export function ListsScreen({
         <h1 id="listas-titulo" ref={titleRef} tabIndex={-1}>
           Motos y categorías
         </h1>
-        <p className="muted">
-          <kbd>↑</kbd> <kbd>↓</kbd> elegir
-        </p>
       </div>
       <StatusRegion tone="success">{status || undefined}</StatusRegion>
       <AlertRegion>{alert || undefined}</AlertRegion>
       <div className="two">
         <div className="lists__column">
-          <Button variant="secondary" shortcut="Ctrl+N" onClick={() => open('new-model')}>
+          <Button variant="secondary" onClick={() => open('new-model')}>
             Agregar moto
           </Button>
           <fieldset className="choices-group">
@@ -161,7 +149,7 @@ export function ListsScreen({
           </fieldset>
         </div>
         <div className="lists__column">
-          <Button variant="secondary" shortcut="Ctrl+Shift+N" onClick={() => open('new-category')}>
+          <Button variant="secondary" onClick={() => open('new-category')}>
             Agregar categoría
           </Button>
           <fieldset className="choices-group">
@@ -172,7 +160,7 @@ export function ListsScreen({
         </div>
       </div>
       <div className="end">
-        <Button variant="quiet" shortcut="Esc" onClick={onBack}>
+        <Button variant="quiet" onClick={onBack}>
           Volver
         </Button>
       </div>

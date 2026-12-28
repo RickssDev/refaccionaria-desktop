@@ -1,5 +1,4 @@
 import { useId, type Ref } from 'react'
-import { FieldLabel } from './field'
 
 /** Desplegable del sistema: el nativo (teclado y lector de pantalla incluidos) con la flecha del sistema. */
 export function SelectField({
@@ -9,7 +8,6 @@ export function SelectField({
   options,
   empty,
   error,
-  shortcut,
   selectRef
 }: {
   label: string
@@ -19,14 +17,13 @@ export function SelectField({
   /** Texto de la opción sin elegir; sin él, siempre hay una elegida. */
   empty?: string
   error?: string
-  shortcut?: string
   selectRef?: Ref<HTMLSelectElement>
 }) {
   const id = useId()
   const errorId = `${id}-error`
   return (
     <div className="field">
-      <FieldLabel htmlFor={id} label={label} shortcut={shortcut} />
+      <label htmlFor={id}>{label}</label>
       <span className="select">
         <select
           ref={selectRef}
@@ -34,7 +31,6 @@ export function SelectField({
           value={value}
           aria-invalid={error ? true : undefined}
           aria-describedby={errorId}
-          aria-keyshortcuts={shortcut}
           onChange={(event) => onChange(event.target.value)}
         >
           {empty !== undefined && <option value="">{empty}</option>}

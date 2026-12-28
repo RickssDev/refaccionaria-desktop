@@ -7,11 +7,9 @@ import { VehicleField } from './vehicle-field'
 
 export interface SearchStripFocus {
   search: () => void
-  vehicle: () => void
-  category: () => void
 }
 
-/** Franja de búsqueda (system.md): buscador, moto y categoría, cada uno con su tecla. */
+/** Franja de búsqueda (system.md): buscador, moto y categoría. */
 export function SearchStrip({
   text,
   error,
@@ -37,13 +35,11 @@ export function SearchStrip({
   focusRef: Ref<SearchStripFocus>
 }) {
   const searchRef = useRef<HTMLInputElement>(null)
-  const vehicleRef = useRef<HTMLInputElement>(null)
-  const categoryRef = useRef<HTMLSelectElement>(null)
   const focusSearch = () => {
     searchRef.current?.focus()
     searchRef.current?.select()
   }
-  useImperativeHandle(focusRef, () => ({ search: focusSearch, vehicle: () => vehicleRef.current?.focus(), category: () => categoryRef.current?.focus() }), [])
+  useImperativeHandle(focusRef, () => ({ search: focusSearch }), [])
 
   return (
     <form
@@ -56,21 +52,19 @@ export function SearchStrip({
         onEnterList()
       }}
     >
-      <Field label="Buscar por código, nº de parte, medida o nombre" type="search" shortcut="F2" value={text} onChange={onText} error={error} inputRef={searchRef} />
+      <Field label="Buscar por código, nº de parte, medida o nombre" type="search" value={text} onChange={onText} error={error} inputRef={searchRef} />
       <VehicleField
         label="Moto o cuatrimoto"
-        shortcut="F3"
         withYear
         models={options.models}
         value={vehicle?.label ?? ''}
-        inputRef={vehicleRef}
         onPick={(option) => {
           onVehicle(option)
           focusSearch()
         }}
         onClear={() => onVehicle(null)}
       />
-      <SelectField label="Categoría" shortcut="F4" empty="Todas" value={categoryId} onChange={onCategory} options={options.categories} selectRef={categoryRef} />
+      <SelectField label="Categoría" empty="Todas" value={categoryId} onChange={onCategory} options={options.categories} />
     </form>
   )
 }

@@ -10,7 +10,6 @@ import { Button } from '../components/button'
 import { Field } from '../components/field'
 import { AlertRegion, StatusRegion } from '../components/notice'
 import { SelectField } from '../components/select-field'
-import { useShortcuts } from '../components/use-shortcuts'
 import { useSingleRun } from '../components/use-single-run'
 import { FitmentsEditor, type FitmentsEditorHandle } from './fitments-editor'
 
@@ -183,11 +182,6 @@ export function ProductForm({
   }
 
   const cancel = () => guard.leave(onCancel)
-  useShortcuts({
-    Escape: cancel,
-    'Ctrl+G': () => void run(() => save(false)),
-    'Ctrl+Shift+G': editing ? undefined : () => void run(() => save(true))
-  })
 
   const title = editing ? 'Editar producto' : 'Producto nuevo'
   if (!draft)
@@ -198,7 +192,7 @@ export function ProductForm({
         </div>
         <AlertRegion>{alert || undefined}</AlertRegion>
         <div className="end">
-          <Button variant="quiet" shortcut="Esc" onClick={cancel}>
+          <Button variant="quiet" onClick={cancel}>
             Volver
           </Button>
         </div>
@@ -308,17 +302,17 @@ export function ProductForm({
         </div>
       </div>
       <div className="end">
-        <Button variant="quiet" shortcut="Esc" onClick={cancel}>
+        <Button variant="quiet" onClick={cancel}>
           Cancelar
         </Button>
         <p role="status" className="small">
           {warned ? 'Revisa los avisos. Guarda otra vez para aceptarlos.' : ''}
         </p>
-        <Button variant={editing ? 'primary' : 'secondary'} shortcut="Ctrl+G" disabled={busy} onClick={() => void run(() => save(false))}>
+        <Button variant={editing ? 'primary' : 'secondary'} disabled={busy} onClick={() => void run(() => save(false))}>
           Guardar
         </Button>
         {!editing && (
-          <Button shortcut="Ctrl+Shift+G" disabled={busy} onClick={() => void run(() => save(true))}>
+          <Button disabled={busy} onClick={() => void run(() => save(true))}>
             Guardar y capturar otro
           </Button>
         )}

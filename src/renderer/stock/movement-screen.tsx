@@ -19,7 +19,6 @@ import type { LeaveGuard } from '../catalog/product-form'
 import { Button } from '../components/button'
 import { Field } from '../components/field'
 import { AlertRegion } from '../components/notice'
-import { useShortcuts } from '../components/use-shortcuts'
 import { useSingleRun } from '../components/use-single-run'
 import { MovementHistory } from './movement-history'
 
@@ -138,7 +137,6 @@ export function MovementScreen({
   }
 
   const back = () => guard.leave(onBack)
-  useShortcuts({ Escape: back, 'Ctrl+G': () => void run(save) })
 
   if (!product)
     return (
@@ -148,7 +146,7 @@ export function MovementScreen({
         </div>
         <AlertRegion>{alert || undefined}</AlertRegion>
         <div className="end">
-          <Button variant="quiet" shortcut="Esc" onClick={back}>
+          <Button variant="quiet" onClick={back}>
             Volver
           </Button>
         </div>
@@ -242,13 +240,13 @@ export function MovementScreen({
         <MovementHistory key={id} api={api} productId={productId} />
       </div>
       <div className="end">
-        <Button variant="quiet" shortcut="Esc" onClick={back}>
+        <Button variant="quiet" onClick={back}>
           Volver
         </Button>
         <p role="status" className="small">
           {warned ? 'Revisa los avisos. Guarda otra vez para aceptarlos.' : ''}
         </p>
-        <Button shortcut="Ctrl+G" disabled={busy} onClick={() => void run(save)}>
+        <Button disabled={busy} onClick={() => void run(save)}>
           {draft.kind === 'entrada' ? 'Guardar entrada' : 'Guardar ajuste'}
         </Button>
       </div>

@@ -49,7 +49,7 @@ flowchart LR
 | Empaquetado | `electron-builder.yml`, `build/icon.svg` (origen del ícono), `build/icon.png` (generado), `scripts/build-icon.mjs` | Instalador NSIS x64 por usuario en carpeta fija, fuses de Electron, ícono | electron-builder |
 
 ## Flujo principal
-Venta en mostrador: el empleado busca la pieza por código, medida o nombre (atajo `F2`) →
+Venta en mostrador: el empleado busca la pieza por código, medida o nombre →
 agrega a la nota → cobra:
 - **Efectivo:** el main registra la venta, los movimientos de inventario y la auditoría en una
   transacción, e imprime la nota en la impresora térmica.
@@ -91,9 +91,9 @@ Ninguna en tiempo de ejecución (P12). Dispositivos locales:
 ## Frontend
 - Componentes y organización: React + TSX con Vite; componentes propios sobre tokens.
 - Estado: llamadas al preload con una librería de *queries* (por decidir en spec 001).
-- Routing: sin router (ADR 0008): una máquina de estados en `app/app-shell.tsx` (arranque → Crear administrador → Entrada → Contraseña nueva → Marco) y secciones del Marco filtradas con `can()`: Catálogo (`Alt+T`, inicial para los dos roles), Usuarios, Respaldos (`Alt+P`, solo admin), Bitácora y Mi contraseña. Una captura con cambios registra una guarda y el marco pregunta antes de salir de ella; atajos con `<kbd>` visible (`components/use-shortcuts.ts`).
+- Routing: sin router (ADR 0008): una máquina de estados en `app/app-shell.tsx` (arranque → Crear administrador → Entrada → Contraseña nueva → Marco) y secciones del Marco filtradas con `can()`: Catálogo (inicial para los dos roles), Usuarios, Respaldos (solo admin), Bitácora y Mi contraseña. Una captura con cambios registra una guarda y el marco pregunta antes de salir de ella. Sin atajos de teclado propios (spec 007; `test/repo/no-shortcuts.test.ts`).
 - Design tokens / sistema de diseño: [docs/design/system.md](design/system.md).
-- Accesibilidad: WCAG 2.2 AA y flujos completos con teclado (P21).
+- Accesibilidad: WCAG 2.2 AA y flujos completos con teclado y con ratón, sin atajos propios (P21).
 
 ## Backend
 - Contratos: esquemas zod en `src/shared/schemas` y API del preload (P20).

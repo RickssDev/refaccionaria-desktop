@@ -5,14 +5,14 @@ import { Monogram } from './monogram'
 export type Section = 'catalog' | 'users' | 'backups' | 'audit' | 'account'
 export const ROLE_LABEL: Record<Role, string> = { admin: 'Administrador', empleado: 'Empleado' }
 
-const SECTIONS: { id: Section; label: string; shortcut: string; allowed: (role: Role) => boolean }[] = [
-  { id: 'catalog', label: 'Catálogo', shortcut: 'Alt+T', allowed: (role) => can(role, 'catalog.read') },
-  { id: 'users', label: 'Usuarios', shortcut: 'Alt+U', allowed: (role) => can(role, 'users.manage') },
-  { id: 'backups', label: 'Respaldos', shortcut: 'Alt+P', allowed: (role) => can(role, 'backups.manage') },
-  { id: 'audit', label: 'Bitácora', shortcut: 'Alt+B', allowed: (role) => can(role, 'audit.read') }
+const SECTIONS: { id: Section; label: string; allowed: (role: Role) => boolean }[] = [
+  { id: 'catalog', label: 'Catálogo', allowed: (role) => can(role, 'catalog.read') },
+  { id: 'users', label: 'Usuarios', allowed: (role) => can(role, 'users.manage') },
+  { id: 'backups', label: 'Respaldos', allowed: (role) => can(role, 'backups.manage') },
+  { id: 'audit', label: 'Bitácora', allowed: (role) => can(role, 'audit.read') }
 ]
 
-/** Secciones que puede abrir un rol, con su atajo (el main sigue siendo la guarda real). */
+/** Secciones que puede abrir un rol (el main sigue siendo la guarda real). */
 export const sectionsFor = (role: Role) => SECTIONS.filter((s) => s.allowed(role))
 
 function Brand() {
@@ -40,7 +40,7 @@ export function EntryBar() {
 }
 
 /**
- * Barra de la app (system.md): marca, secciones del rol con su atajo, nombre y rol, «Mi
+ * Barra de la app (system.md): marca, secciones del rol, nombre y rol, «Mi
  * contraseña» y «Salir». Con la contraseña pendiente solo queda «Salir».
  */
 export function AppBar({
@@ -71,8 +71,8 @@ export function AppBar({
       {!pending && sectionsFor(role).length > 0 && (
         <nav className="nav" aria-label="Secciones">
           {sectionsFor(role).map((s) => (
-            <a key={s.id} href="#" aria-current={current === s.id ? 'page' : undefined} aria-keyshortcuts={s.shortcut} onClick={go(s.id)}>
-              {s.label} <kbd>{s.shortcut}</kbd>
+            <a key={s.id} href="#" aria-current={current === s.id ? 'page' : undefined} onClick={go(s.id)}>
+              {s.label}
             </a>
           ))}
         </nav>
@@ -83,11 +83,11 @@ export function AppBar({
           <span className="small muted">{ROLE_LABEL[role]}</span>
         </p>
         {!pending && (
-          <a className="button button--quiet" href="#" aria-current={current === 'account' ? 'page' : undefined} aria-keyshortcuts="Alt+C" onClick={go('account')}>
-            Mi contraseña <kbd>Alt+C</kbd>
+          <a className="button button--quiet" href="#" aria-current={current === 'account' ? 'page' : undefined} onClick={go('account')}>
+            Mi contraseña
           </a>
         )}
-        <Button variant="secondary" shortcut="Ctrl+Q" onClick={onLogout}>
+        <Button variant="secondary" onClick={onLogout}>
           Salir
         </Button>
       </div>

@@ -3,7 +3,6 @@ import type { Api } from '@shared/ipc/channels'
 import type { OpenBackupInput } from '@shared/schemas/backups'
 import { Button } from '../components/button'
 import { ArrivalAlert, ArrivalStatus } from '../components/notice'
-import { useShortcuts } from '../components/use-shortcuts'
 import { agoText, dailyFailedText, dayText, EXPIRED_TEXT, isAhead, KIND_NAME, sizeText, timeText, titleDay, weekdayText } from './backup-text'
 import { RestoreScreen } from './restore-screen'
 import type { BackupWork } from './use-backup-work'
@@ -48,15 +47,6 @@ export function BackupsScreen({
   }, [opened])
 
   const openFile = () => void open({ from: 'file' })
-
-  useShortcuts(
-    {
-      'Ctrl+U': () => void copy(),
-      'Alt+R': selected === undefined ? undefined : () => void open({ from: 'list', file: selected }),
-      'Alt+A': openFile
-    },
-    !opened
-  )
 
   if (opened) {
     const { backup, input } = opened
@@ -116,7 +106,7 @@ export function BackupsScreen({
               )}
             </div>
             <div className="usb__do">
-              <Button shortcut="Ctrl+U" busy={working === 'copy'} paused={working !== null && working !== 'copy'} onClick={() => void copy()}>
+              <Button busy={working === 'copy'} paused={working !== null && working !== 'copy'} onClick={() => void copy()}>
                 {working === 'copy' ? 'Copiando…' : 'Copiar a USB'}
               </Button>
               <p>
@@ -168,7 +158,7 @@ export function BackupsScreen({
                       </div>
                       {checked && (
                         <div className="b__body">
-                          <Button variant="row" shortcut="Alt+R" busy={working === 'list'} paused={working !== null && working !== 'list'} onClick={() => void open({ from: 'list', file: item.file })}>
+                          <Button variant="row" busy={working === 'list'} paused={working !== null && working !== 'list'} onClick={() => void open({ from: 'list', file: item.file })}>
                             {working === 'list' ? 'Comprobando el respaldo…' : 'Restaurar este respaldo'}
                           </Button>
                         </div>
@@ -180,14 +170,7 @@ export function BackupsScreen({
             </fieldset>
           )}
           <div className="more">
-            <span className="small muted">
-              {overview.items.length > 0 && (
-                <>
-                  <kbd>↑</kbd> <kbd>↓</kbd> elegir
-                </>
-              )}
-            </span>
-            <Button id={FILE_BUTTON} variant="quiet" shortcut="Alt+A" busy={working === 'file'} paused={working !== null && working !== 'file'} onClick={openFile}>
+            <Button id={FILE_BUTTON} variant="quiet" busy={working === 'file'} paused={working !== null && working !== 'file'} onClick={openFile}>
               {working === 'file' ? 'Comprobando el respaldo…' : 'Restaurar desde un archivo'}
             </Button>
           </div>

@@ -18,7 +18,7 @@ export function BackupNotice({ texts, onOpen }: { texts: string[]; onOpen: () =>
         {texts.length > 0 && (
           <span className="backup-notice__line">
             <span>{texts.join(' ')}</span>
-            <Button variant="row" shortcut="Alt+P" onClick={onOpen}>
+            <Button variant="row" onClick={onOpen}>
               Ir a Respaldos
             </Button>
           </span>

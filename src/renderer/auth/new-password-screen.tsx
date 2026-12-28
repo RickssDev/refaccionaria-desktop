@@ -5,7 +5,6 @@ import { AppBar } from '../components/app-bar'
 import { Button } from '../components/button'
 import { Field } from '../components/field'
 import { AlertRegion } from '../components/notice'
-import { useShortcuts } from '../components/use-shortcuts'
 import { call, failureText } from '../app/ipc'
 
 type Fields = Partial<Record<'password' | 'confirmation', string>>
@@ -29,7 +28,6 @@ export function NewPasswordScreen({
   const passwordRef = useRef<HTMLInputElement>(null)
   const confirmationRef = useRef<HTMLInputElement>(null)
   useEffect(() => passwordRef.current?.focus(), [])
-  useShortcuts({ 'Ctrl+Q': onLogout })
 
   const [busy, setBusy] = useState(false)
   const busyRef = useRef(false)
@@ -73,7 +71,7 @@ export function NewPasswordScreen({
             <Field label="Confirmación" value={confirmation} onChange={setConfirmation} error={fields.confirmation} inputRef={confirmationRef} />
             <AlertRegion>{failure || undefined}</AlertRegion>
             <div className="form-actions">
-              <Button type="submit" shortcut="Enter" disabled={busy}>
+              <Button type="submit" disabled={busy}>
                 Guardar y seguir
               </Button>
             </div>

@@ -56,10 +56,10 @@ export function CategoryDialog({
         <Field label="Nombre" type="text" value={name} onChange={setName} error={error} inputRef={nameRef} />
         <AlertRegion>{alert || undefined}</AlertRegion>
         <div className="form-actions">
-          <Button variant="quiet" shortcut="Esc" onClick={onClose}>
+          <Button variant="quiet" onClick={onClose}>
             Cancelar
           </Button>
-          <Button type="submit" shortcut="Enter" disabled={busy}>
+          <Button type="submit" disabled={busy}>
             Guardar
           </Button>
         </div>

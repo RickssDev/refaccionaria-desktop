@@ -70,7 +70,7 @@ export function MyPasswordScreen({ api }: { api: Api }) {
         <StatusRegion tone="success">{saved || undefined}</StatusRegion>
         <AlertRegion>{failure || undefined}</AlertRegion>
         <div className="form-actions">
-          <Button type="submit" shortcut="Enter" disabled={busy}>
+          <Button type="submit" disabled={busy}>
             Guardar contraseña
           </Button>
         </div>

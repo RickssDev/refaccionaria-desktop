@@ -35,7 +35,7 @@ export function useBackupWork(api: Api) {
     [api]
   )
 
-  /** Una sola a la vez; mientras tanto, los demás botones y atajos no hacen nada. */
+  /** Una sola a la vez; mientras tanto, los demás botones no hacen nada. */
   const run = useCallback(async (what: Working, work: () => Promise<void>) => {
     if (running.current) return
     running.current = what

@@ -1,9 +1,8 @@
 import type { ReactNode, Ref } from 'react'
 
-/** Botón del sistema con atajo visible opcional (`<kbd>`), P21. */
+/** Botón del sistema. */
 export function Button({
   children,
-  shortcut,
   onClick,
   ref,
   variant = 'primary',
@@ -15,7 +14,6 @@ export function Button({
   id
 }: {
   children: ReactNode
-  shortcut?: string
   onClick?: () => void
   ref?: Ref<HTMLButtonElement>
   variant?: 'primary' | 'secondary' | 'quiet' | 'row' | 'stock'
@@ -36,13 +34,11 @@ export function Button({
       type={type}
       className={`button button--${variant}${danger ? ' button--danger' : ''}`}
       onClick={busy || paused ? undefined : onClick}
-      aria-keyshortcuts={shortcut}
       aria-busy={busy || undefined}
       aria-disabled={busy || paused || undefined}
       disabled={disabled}
     >
       <span>{children}</span>
-      {shortcut && <kbd>{shortcut}</kbd>}
     </button>
   )
 }
