@@ -478,6 +478,11 @@ p {
   margin-top: var(--space-4);
 }
 
+/* Las acciones del pie van a la derecha, haya o no un texto a su lado */
+.nota__foot > .p__actions {
+  margin-left: auto;
+}
+
 .nota__body {
   display: grid;
   gap: var(--space-4);
@@ -1574,7 +1579,7 @@ p {
 .more {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: var(--space-4);
   padding-top: var(--space-4);
 }

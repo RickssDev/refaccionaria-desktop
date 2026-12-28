@@ -20,20 +20,20 @@ solo lleva color mientras el catálogo está vacío: con la primera pieza queda 
 - Como administrador, quiero que «Agregar producto» tenga siempre color para ubicarlo de inmediato.
 
 ## Criterios de aceptación
-- [ ] CA1 · Dada cualquier pantalla, ventana de confirmación o aviso, cuando se muestra, entonces no aparece
+- [x] CA1 · Dada cualquier pantalla, ventana de confirmación o aviso, cuando se muestra, entonces no aparece
   ninguna indicación de teclas: ni en botones, campos o secciones, ni en textos de ayuda («↑ ↓ elegir»), ni
   anunciada al lector de pantalla.
-- [ ] CA2 · Dada cualquier pantalla, cuando se pulsa una combinación que antes era atajo (con Ctrl o Alt, F2 a
+- [x] CA2 · Dada cualquier pantalla, cuando se pulsa una combinación que antes era atajo (con Ctrl o Alt, F2 a
   F8, Supr, o Esc para salir de una pantalla), entonces el programa no hace nada con ella.
-- [ ] CA3 · Dada cada acción que tenía atajo, cuando se busca con el ratón, entonces tiene su botón, campo o
+- [x] CA3 · Dada cada acción que tenía atajo, cuando se busca con el ratón, entonces tiene su botón, campo o
   sección a la vista, con los mismos permisos que antes. Agregar un modelo de moto desde el formulario de un
   producto, que solo se podía con teclas, tiene su botón.
-- [ ] CA4 · Dado el catálogo, con o sin piezas y con cualquier filtro, cuando se muestra, entonces «Agregar
+- [x] CA4 · Dado el catálogo, con o sin piezas y con cualquier filtro, cuando se muestra, entonces «Agregar
   producto» lleva el color de la acción principal y ningún otro botón de esa pantalla lo lleva.
-- [ ] CA5 · Dada una persona que usa solo el teclado, cuando recorre el programa, entonces lo básico sigue
+- [x] CA5 · Dada una persona que usa solo el teclado, cuando recorre el programa, entonces lo básico sigue
   igual: Tab avanza, Enter o Espacio activan, las flechas eligen en una lista, Enter envía un formulario o
   busca, y Esc cierra una ventana de confirmación o una lista desplegada.
-- [ ] CA6 · Dada cualquier pantalla a 1366 × 768 y a 1920 × 1080 px, cuando se quitan las indicaciones,
+- [x] CA6 · Dada cualquier pantalla a 1366 × 768 y a 1920 × 1080 px, cuando se quitan las indicaciones,
   entonces conserva sus datos, orden y colores, y nada que se veía sin desplazarse deja de verse. En Entrada y
   ajuste de mercancía, «Guardar» se ve completo sin desplazarse, también a 1366 × 768.
 

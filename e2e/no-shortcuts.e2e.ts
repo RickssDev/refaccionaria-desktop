@@ -265,3 +265,38 @@ test('en Entrada y ajuste, «Guardar» se ve completo a 1366 × 768 sin desplaza
     await chooseLlanta(window)
   }
 })
+
+test('las acciones del pie siguen a la derecha aunque ya no haya un texto a su lado (CA6)', async () => {
+  const window = await prepared()
+  /** Espacio entre el final de la acción y el de la hoja, sin contar el margen de esta. */
+  const toRight = (name: string) =>
+    control(window, name).evaluate((el) => {
+      const sheet = el.closest('.nota')!
+      return Math.round(sheet.getBoundingClientRect().right - parseFloat(getComputedStyle(sheet).paddingRight) - el.getBoundingClientRect().right)
+    })
+  expect(Math.abs(await toRight('Ver inactivos'))).toBeLessThanOrEqual(2)
+  await openSection(window, 'Respaldos')
+  expect(Math.abs(await toRight('Restaurar desde un archivo'))).toBeLessThanOrEqual(2)
+})
+
+test('si se pasa a otro campo mientras llega la lista, el programa no saca de ahí (CA3, CA5)', async () => {
+  const window = await prepared()
+  // La búsqueda espera a que la prueba la suelte.
+  await launched!.app.evaluate(({ ipcMain }) => {
+    const g = globalThis as unknown as { release?: () => void }
+    const gate = new Promise<void>((resolve) => (g.release = resolve))
+    const handlers = (ipcMain as unknown as { _invokeHandlers: Map<string, (...args: unknown[]) => unknown> })._invokeHandlers
+    const search = handlers.get('catalog:search')!
+    ipcMain.removeHandler('catalog:search')
+    ipcMain.handle('catalog:search', async (...args) => {
+      await gate
+      return search(...args)
+    })
+  })
+  await searchBox(window).fill('llanta')
+  await window.keyboard.press('Enter')
+  await vehicleBox(window).click()
+  await launched!.app.evaluate(() => (globalThis as unknown as { release: () => void }).release())
+  await expectPieces(window, ['Llanta trasera'])
+  await expect(vehicleBox(window)).toBeFocused()
+})

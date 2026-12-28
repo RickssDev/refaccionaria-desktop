@@ -20,6 +20,7 @@ export function SearchStrip({
   onVehicle,
   onCategory,
   onEnterList,
+  onFocus,
   focusRef
 }: {
   text: string
@@ -32,6 +33,8 @@ export function SearchStrip({
   onCategory: (categoryId: string) => void
   /** ↓ o `Enter` en el buscador: pasar a las piezas. */
   onEnterList: () => void
+  /** El foco entró a un campo de la franja. */
+  onFocus: () => void
   focusRef: Ref<SearchStripFocus>
 }) {
   const searchRef = useRef<HTMLInputElement>(null)
@@ -45,6 +48,7 @@ export function SearchStrip({
     <form
       className="strip"
       role="search"
+      onFocus={onFocus}
       onSubmit={(event) => event.preventDefault()}
       onKeyDown={(event) => {
         if (event.target !== searchRef.current || event.nativeEvent.isComposing || !['ArrowDown', 'Enter'].includes(event.key)) return

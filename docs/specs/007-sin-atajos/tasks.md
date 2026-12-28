@@ -74,6 +74,12 @@ Contra la constitución 2.0.0 (en `draft`).
 - [x] T091 Actualizar cómo se vuelve atrás desde la 0.7.0 — `docs/deployment.md` — hecho cuando: el apartado de rollback lo dice
 - [x] T092 Marcar spec como `implemented` — `docs/specs/007-sin-atajos/spec.md`, `docs/specs/README.md` — hecho cuando: todo lo anterior está hecho — depende: T031, T090, T091
 
+## Correcciones de la review
+- [x] T040 Dejar a la derecha las acciones del pie de Catálogo y Respaldos — `src/renderer/styles/base.css`, `e2e/no-shortcuts.e2e.ts` — hecho cuando: el e2e que falla hoy pasa — cubre: CA6
+  - nota: añadida por /review: R1
+- [x] T041 No sacar del campo elegido a quien pasa a otro mientras llega la lista — `src/renderer/catalog/search-strip.tsx`, `src/renderer/catalog/catalog-screen.tsx`, `e2e/no-shortcuts.e2e.ts` — hecho cuando: el e2e que falla hoy pasa — cubre: CA3, CA5
+  - nota: añadida por /review: R2
+
 ## Despliegue (lo ejecuta `/release`)
 - [ ] T095 Desplegar a staging y verificar criterios de aceptación — la PC de prueba con Windows
 - [ ] T096 Aprobación humana para producción
@@ -85,10 +91,10 @@ Contra la constitución 2.0.0 (en `draft`).
 |---|---|---|
 | CA1 | T010, T011, T030 | T001, T020, T021, T022, T023, T024 |
 | CA2 | T010, T011, T031 | T020, T021, T022, T023, T024 |
-| CA3 | T011, T012, T013, T014 | T023 |
+| CA3 | T011, T012, T013, T014, T041 | T023, T041 |
 | CA4 | T011, T030 | T022 |
-| CA5 | T011, T031 | T020, T022 |
-| CA6 | T011, T030 | T025 |
+| CA5 | T011, T031, T041 | T020, T022, T041 |
+| CA6 | T011, T030, T040 | T025, T040 |
 
 | Amenaza (TM#) | Tarea(s) de control | Tarea(s) de test |
 |---|---|---|

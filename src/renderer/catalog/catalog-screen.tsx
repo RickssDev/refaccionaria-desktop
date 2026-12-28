@@ -335,6 +335,10 @@ export function CatalogScreen({ api, role, guard, onBackups }: { api: Api; role:
         onVehicle={(vehicle) => change({ vehicle })}
         onCategory={(categoryId) => change({ categoryId })}
         onEnterList={enterList}
+        onFocus={() => {
+          // Lo pide quien atiende: ya no se mueve el foco a la pieza que se esperaba.
+          focus.current = null
+        }}
       />
       {can(role, 'backups.manage') && <BackupNotice texts={backupTexts ?? []} onOpen={onBackups} />}
       <section className={`nota nota--wide${backupTexts ? '' : ' nota--pending'}`} aria-labelledby="catalogo-titulo" aria-busy={found === null || undefined}>
