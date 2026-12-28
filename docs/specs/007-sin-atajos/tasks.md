@@ -82,6 +82,7 @@ Contra la constitución 2.0.0 (en `draft`).
 
 ## Despliegue (lo ejecuta `/release`)
 - [ ] T095 Desplegar a staging y verificar criterios de aceptación — la PC de prueba con Windows
+  - nota: 2026-12-28 — rama y PR #9 con CI 4/4 en verde (incluye SAST y dependencias). Instalador `Refaccionaria Setup 0.7.0.exe` creado con permiso del usuario (sha256 `a9ea3c90…28fbfda0`); 4/4 e2e del empaquetado. Falta instalarlo y probarlo en la PC de prueba
 - [ ] T096 Aprobación humana para producción
 - [ ] T097 Desplegar a producción y vigilar métricas del plan (Rollout)
 - [ ] T098 Marcar spec como `released`
