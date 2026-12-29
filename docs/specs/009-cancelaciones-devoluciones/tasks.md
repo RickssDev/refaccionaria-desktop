@@ -1,7 +1,8 @@
 ---
 spec: 009-cancelaciones-devoluciones
 plan: plan.md
-status: draft
+status: approved
+impl_base: 6807699
 ---
 
 # Tareas · 009 Cancelaciones y devoluciones

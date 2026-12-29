@@ -1,6 +1,6 @@
 ---
 spec: 009-cancelaciones-devoluciones
-status: draft
+status: approved   # aprobado por el usuario 2026-12-29
 constitution_version: 2.0.0
 created: 2026-12-29
 ---
