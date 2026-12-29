@@ -6,6 +6,9 @@ import { backupFileName, createCopy, listBackups } from '../db/backup'
 import { createBackupService, createTurn, type BackupServiceDeps } from './backup-service'
 import { ADMIN_ID, DAY, testPc, type TestPc } from './test-support'
 
+// Copian bases de verdad: en un disco lento (CI) tardan más de los 5 s de Vitest.
+vi.setConfig({ testTimeout: 30_000 })
+
 let pc: TestPc
 beforeEach(() => {
   pc = testPc()
