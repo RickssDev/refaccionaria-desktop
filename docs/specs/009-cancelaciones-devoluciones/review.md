@@ -5,7 +5,7 @@ round: 1
 date: 2026-12-29
 base: 6807699
 head: 1a45dec
-human_signoff: pending
+human_signoff: RickssDev 2026-12-29
 ---
 
 # Review · 009 Cancelaciones y devoluciones
@@ -93,4 +93,4 @@ Al implementar se rompieron a propósito 24 controles de la migración y 14 de l
 Ninguna.
 
 ## Aceptados sin tarea
-- **R1** → roadmap: volver a leer «Ventas» al salir de cancelar o devolver (propuesto; falta la firma del usuario)
+- **R1** → roadmap: volver a leer «Ventas» al salir de cancelar o devolver
