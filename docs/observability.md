@@ -52,6 +52,8 @@ cubierta. Desde la spec 001 el log local y la correlación están en uso; la aud
   `restore.failed`, `restore.audit-failed`, `restore.locked`.
 - Eventos de la spec 008 (con `actor_id`; nunca importes, qué piezas son ni números de operación): `sale.completed`
   (forma de pago y cuántas piezas distintas), `sale.rejected` (warn, con `reason`).
+- Eventos de la spec 009 (con `actor_id`; nunca importes, motivo ni qué piezas son): `sale.cancelled` y `sale.returned`
+  (cuántas piezas distintas), `sale.return-rejected` (warn, con `reason`).
 
 ## Correlación
 - No hay peticiones HTTP. Cada llamada IPC genera un `operation_id` que acompaña sus logs y su evento de auditoría.
@@ -66,7 +68,7 @@ del usuario, 2026-12-03).
 | Movimiento de inventario (entrada, ajuste, devolución) | sí | actor, producto, cantidad, motivo, existencia antes → después, fecha |
 | Alta, edición o baja de producto | sí | actor, producto, campos cambiados con antes → después (desde la 0.4.1; antes solo los nombres de los campos), fecha |
 | Venta | sí (en uso desde la spec 008) | actor, folio, total, método de pago, nº de operación, cuántas piezas distintas, precios cambiados con antes → después, fecha |
-| Cancelación o devolución | sí | actor, folio, motivo, importe, fecha |
+| Cancelación o devolución | sí (en uso desde la spec 009) | actor, folio, importe regresado en efectivo, cómo se pagó la venta, motivo, piezas con cantidad y si venían buenas o dañadas, fecha |
 | Pago de nómina semanal | sí | actor, empleado, periodo, importe, fecha |
 | Registro o edición de gasto | sí | actor, concepto, importe antes → después, fecha |
 | Primer administrador, entrada (correcta o rechazada), espera tras 5 fallos y salida | sí (spec 002, OB1.b) | actor o «sin sesión», perfil, resultado y motivo, fecha |
