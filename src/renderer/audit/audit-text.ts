@@ -2,6 +2,7 @@ import { formatCents } from '@shared/domain/money'
 import { formatChange, formatQuantity, pricePer, quantityToInput, unitName } from '@shared/domain/quantity'
 import type { AuditEvent } from '@shared/schemas/audit'
 import type { AuditedField, CatalogAction, CatalogAuditDetail, CatalogRejection } from '@shared/schemas/catalog'
+import type { SalesAction, SalesAuditDetail } from '@shared/schemas/sales'
 import type { StockAction, StockAuditDetail } from '@shared/schemas/stock'
 import { KIND_NAME, momentText } from '../backups/backup-text'
 
@@ -98,10 +99,10 @@ function accountExtra(event: AuditEvent): string | null {
   return null
 }
 
-type Action = CatalogAction | StockAction
-type Detail = CatalogAuditDetail & StockAuditDetail
+type Action = CatalogAction | StockAction | SalesAction
+type Detail = CatalogAuditDetail & StockAuditDetail & SalesAuditDetail
 
-/** Título de cada evento del catálogo y de existencias: hecho y, si puede rechazarse, rechazado. */
+/** Título de cada evento del catálogo, de existencias y de ventas: hecho y, si puede rechazarse, rechazado. */
 const CATALOG: Record<Action, [done: string, rejected?: string]> = {
   'product.created': ['Producto agregado', 'Alta de producto rechazada'],
   'product.price-changed': ['Precio cambiado'],
@@ -115,7 +116,8 @@ const CATALOG: Record<Action, [done: string, rejected?: string]> = {
   'category.updated': ['Categoría renombrada', 'Cambio de categoría rechazado'],
   'category.deleted': ['Categoría eliminada', 'Eliminación de categoría rechazada'],
   'stock.entry': ['Entrada de mercancía'],
-  'stock.adjusted': ['Ajuste de existencia']
+  'stock.adjusted': ['Ajuste de existencia'],
+  'sale.completed': ['Venta']
 }
 const REASON: Record<string, string> = { merma: 'merma o daño', uso: 'uso en el taller', otro: 'otro' }
 const FIELD: Record<AuditedField, string> = {
@@ -171,7 +173,15 @@ const DETAIL: DetailText = {
   'model.updated': (d) => `${d.from} → ${d.to}${d.models > 1 ? ` · la marca cambió en ${d.models} modelos` : ''}`,
   'category.updated': (d) => `${d.from} → ${d.to}`,
   'stock.entry': stockChange,
-  'stock.adjusted': stockChange
+  'stock.adjusted': stockChange,
+  'sale.completed': (d) =>
+    [
+      `${formatCents(d.totalCents)} ${d.method === 'tarjeta' ? `con tarjeta, operación ${d.operationNumber}` : 'en efectivo'}`,
+      d.lines === 1 ? '1 pieza' : `${d.lines} piezas distintas`,
+      d.discounts && `precio cambiado: ${d.discounts.map(({ code, name, from, to }) => `${code} ${name} ${formatCents(from)} → ${formatCents(to)}`).join('; ')}`
+    ]
+      .filter(Boolean)
+      .join(' · ')
 }
 const isCatalog = (action: string): action is Action => Object.hasOwn(CATALOG, action)
 

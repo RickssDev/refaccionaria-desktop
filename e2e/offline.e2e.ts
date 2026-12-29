@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
 import { pickNext } from './helpers/backup-data'
-import { act, pieces, seedCatalog } from './helpers/catalog-data'
+import { act, openSection, pieces, seedCatalog } from './helpers/catalog-data'
 import { createAdmin, launchApp, loginAs, type LaunchedApp } from './helpers/launch'
 
 let launched: LaunchedApp | undefined
@@ -25,7 +25,8 @@ test('crear admin, salir, entrar, consultar el catálogo, copiar un respaldo y a
   await createAdmin(window, 'Rosa Méndez', 'Clave-Rosa-2026')
   await act(window, 'Salir')
   await loginAs(window, 'Rosa Méndez', 'Clave-Rosa-2026')
-  await expect(window.getByRole('heading', { level: 1, name: 'Catálogo' })).toBeVisible()
+  await expect(window.getByRole('heading', { level: 1, name: 'Mostrador' })).toBeVisible()
+  await openSection(window, 'Catálogo')
   await seedCatalog(window)
   await window.keyboard.type('llanta')
   await expect(pieces(window)).toHaveCount(1)
@@ -38,6 +39,15 @@ test('crear admin, salir, entrar, consultar el catálogo, copiar un respaldo y a
   await window.keyboard.type('3')
   await act(window, 'Guardar ajuste')
   await expect(window.getByRole('status').filter({ hasText: 'Hay 3 piezas' })).toBeVisible()
+  // Una venta de principio a fin (008).
+  await openSection(window, 'Mostrador')
+  await act(window, 'Agregar Llanta trasera')
+  await act(window, 'Cobrar')
+  await act(window, 'Paga exacto')
+  await act(window, 'Confirmar cobro')
+  await expect(window.getByRole('heading', { level: 1, name: 'Venta F-000001 guardada' })).toBeVisible()
+  await act(window, 'Ver en Ventas')
+  await expect(window.getByRole('radio', { name: 'Venta F-000001' })).toBeVisible()
   await act(window, 'Usuarios')
   await expect(window.getByRole('heading', { level: 1, name: 'Usuarios' })).toBeVisible()
   const usb = mkdtempSync(join(tmpdir(), 'refaccionaria-usb-'))

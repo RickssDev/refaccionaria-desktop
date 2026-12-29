@@ -16,6 +16,7 @@ export function Field({
   mono,
   warning,
   numeric,
+  decimal,
   readOnly,
   describedBy,
   errorId: sharedErrorId
@@ -24,7 +25,7 @@ export function Field({
   value: string
   onChange: (value: string) => void
   error?: string
-  type?: 'text' | 'password' | 'search'
+  type?: 'text' | 'password' | 'search' | 'date'
   inputRef?: Ref<HTMLInputElement>
   autoComplete?: string
   hint?: string
@@ -33,6 +34,8 @@ export function Field({
   /** Aviso que no impide guardar (CA5, CA7). */
   warning?: string
   numeric?: boolean
+  /** Importe: teclado con punto. */
+  decimal?: boolean
   /** Se lee y se enfoca, pero no se cambia; el motivo va en `hint`. */
   readOnly?: boolean
   /** Un texto de la pantalla que hay que oír antes de escribir aquí. */
@@ -52,7 +55,7 @@ export function Field({
         id={id}
         className={mono ? 'mono' : undefined}
         type={type}
-        inputMode={numeric ? 'numeric' : undefined}
+        inputMode={numeric ? 'numeric' : decimal ? 'decimal' : undefined}
         value={value}
         readOnly={readOnly}
         autoComplete={autoComplete}

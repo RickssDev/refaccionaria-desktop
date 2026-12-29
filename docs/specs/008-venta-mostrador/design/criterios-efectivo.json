@@ -1,0 +1,104 @@
+{
+  "spec": "008-venta-mostrador · Cobro en efectivo",
+  "mode": "operar",
+  "widths": [
+    1366,
+    1920
+  ],
+  "threshold": 80,
+  "floor": 3,
+  "budget": 5,
+  "tokens": {
+    "colors": [
+      "#F5F3F1",
+      "#FFFFFF",
+      "#141211",
+      "#5A5450",
+      "#C9302C",
+      "#A82420",
+      "#8A837D",
+      "#E2DEDA",
+      "#9B1C1C",
+      "#FBE9E7",
+      "#1F6B3A",
+      "#E6F2EA",
+      "#7A4B00",
+      "#FDF1CF",
+      "#C9C4BE",
+      "#F5DA83",
+      "#F6AE4D",
+      "#E96A47",
+      "#D43F3B"
+    ]
+  },
+  "gates": {
+    "contrast": 4.5,
+    "touch": 44,
+    "external_hosts": [],
+    "no_js_content": false
+  },
+  "rubric": {
+    "weights": {
+      "jerarquia": 25,
+      "primera_pantalla": 25,
+      "sistema": 20,
+      "lectura": 15,
+      "plantilla": 15
+    }
+  },
+  "kpis": [
+    {
+      "id": "K4",
+      "name": "Total, importe y confirmar",
+      "type": "above_fold_all",
+      "texts": [
+        "Total",
+        "$1,333.00",
+        "¿Con cuánto paga?",
+        "Confirmar cobro"
+      ],
+      "ca": "CA4"
+    },
+    {
+      "id": "K5",
+      "name": "Cambio antes de confirmar",
+      "type": "above_fold_all",
+      "texts": [
+        "Cambio",
+        "$167.00"
+      ],
+      "ca": "CA4"
+    },
+    {
+      "id": "K7",
+      "name": "Titulares",
+      "type": "max_heading_lines",
+      "value": 2,
+      "ca": "criterios §4"
+    },
+    {
+      "id": "K8",
+      "name": "Estabilidad visual",
+      "type": "max_cls",
+      "value": 0.1,
+      "ca": "criterios §4"
+    },
+    {
+      "id": "K9",
+      "name": "Fuentes de marca",
+      "type": "fonts_loaded",
+      "families": [
+        "Atkinson Hyperlegible Next",
+        "Atkinson Hyperlegible Mono"
+      ],
+      "ca": "P22"
+    },
+    {
+      "id": "K10",
+      "name": "Imágenes de muestra",
+      "type": "max_samples",
+      "value": 0,
+      "ca": "criterios §7"
+    }
+  ]
+}

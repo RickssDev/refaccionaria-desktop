@@ -36,7 +36,7 @@ export type CopyResult = z.infer<typeof CopyResult>
 
 export const OpenBackupInput = z.discriminatedUnion('from', [z.object({ from: z.literal('list'), file: z.string().min(1).max(120) }).strict(), z.object({ from: z.literal('file') }).strict()])
 export type OpenBackupInput = z.infer<typeof OpenBackupInput>
-const Contents = z.object({ products: z.number().int(), users: z.number().int() })
+const Contents = z.object({ products: z.number().int(), users: z.number().int(), sales: z.number().int() })
 const ready = z.object({ status: z.literal('ready'), token: z.string(), at: z.number(), kind: AnyBackupKind, brings: Contents })
 const rejected = z.object({ status: z.literal('rejected'), reason: RejectReason })
 export const OpenBackupResult = z.discriminatedUnion('status', [ready.extend({ now: Contents }), cancelled, busy, rejected])

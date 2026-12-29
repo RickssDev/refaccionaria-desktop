@@ -37,3 +37,12 @@ export function centsToInput(cents: number): string {
 export function formatCents(cents: number): string {
   return `$${centsToInput(cents)}`
 }
+
+/**
+ * Importe de una cantidad en milésimas por su precio en centavos, al centavo más cercano (medio
+ * centavo sube). Con `BigInt`: el producto puede pasar de lo que un número guarda exacto.
+ */
+export function lineAmount(quantityMilli: number, priceCents: number): number {
+  if (!Number.isSafeInteger(quantityMilli) || !Number.isSafeInteger(priceCents) || quantityMilli < 0 || priceCents < 0) throw new Error('Se esperaban milésimas y centavos enteros')
+  return Number((BigInt(quantityMilli) * BigInt(priceCents) + 500n) / 1000n)
+}

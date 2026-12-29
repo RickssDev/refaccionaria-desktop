@@ -18,7 +18,7 @@ export interface PreparedBackup {
   kind: CopyKind | 'other'
   /** Quién hizo la copia en USB, si lo dice. */
   by: string | null
-  brings: { products: number; users: number }
+  brings: { products: number; users: number; sales: number }
 }
 export type PrepareResult = ({ status: 'ready' } & PreparedBackup) | { status: 'rejected'; reason: RejectReason; backupAt?: number }
 
@@ -144,10 +144,9 @@ function hasForgedEvent(prepared: DatabaseSync, current: DatabaseSync): boolean 
   return false
 }
 
-const count = (db: DatabaseSync, table: 'products' | 'users') =>
-  (db.prepare(table === 'products' ? 'SELECT COUNT(*) AS n FROM products' : 'SELECT COUNT(*) AS n FROM users').get() as { n: number }).n
-
-export const contents = (db: DatabaseSync) => ({ products: count(db, 'products'), users: count(db, 'users') })
+export const contents = (db: DatabaseSync) => ({
+  ...(db.prepare('SELECT (SELECT COUNT(*) FROM products) AS products, (SELECT COUNT(*) FROM users) AS users, (SELECT COUNT(*) FROM sales) AS sales').get() as { products: number; users: number; sales: number })
+})
 
 /**
  * Copia el archivo elegido a `data/restaurar.tmp`, lo valida, lo migra y dice qué trae (005 CA7,

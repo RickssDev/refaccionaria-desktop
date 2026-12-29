@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 import type { Api } from '../src/shared/ipc/channels'
 import { DAY, setMeta } from './helpers/backup-data'
-import { act, counted, main, pieces, seedCatalog, seedMovement } from './helpers/catalog-data'
+import { act, counted, main, openSection, pieces, seedCatalog, seedMovement, seedSale } from './helpers/catalog-data'
 import { createAdmin, launchApp, loginAs, readLog, type LaunchedApp } from './helpers/launch'
 
 const ADMIN = 'Rosa Méndez'
@@ -48,7 +48,7 @@ test('un empleado no ve ni alcanza Usuarios ni Bitácora; la consola recibe FORB
   await window.keyboard.press('Tab')
   await window.keyboard.type(EMPLOYEE_PW)
   await window.keyboard.press('Enter')
-  await expect(heading(window)).toHaveText('Catálogo')
+  await expect(heading(window)).toHaveText('Mostrador')
 
   // Ni enlaces ni su texto.
   await expect(window.getByRole('link', { name: /Usuarios/ })).toHaveCount(0)
@@ -56,7 +56,7 @@ test('un empleado no ve ni alcanza Usuarios ni Bitácora; la consola recibe FORB
   await expect(window.getByRole('banner').getByText(/Usuarios|Bitácora/)).toHaveCount(0)
   await window.keyboard.press('Alt+u')
   await window.keyboard.press('Alt+b')
-  await expect(heading(window)).toHaveText('Catálogo')
+  await expect(heading(window)).toHaveText('Mostrador')
   expect(await fromConsole(window)).toEqual(['FORBIDDEN', 'FORBIDDEN', 'FORBIDDEN'])
 
   await act(window, 'Salir')
@@ -92,13 +92,14 @@ test('un empleado consulta el catálogo pero no puede cambiarlo: ni acciones, ni
   await window.keyboard.press('Tab')
   await window.keyboard.type(EMPLOYEE_PW)
   await window.keyboard.press('Enter')
-  await expect(heading(window)).toHaveText('Catálogo')
+  await expect(heading(window)).toHaveText('Mostrador')
+  await openSection(window, 'Catálogo')
   await expect(pieces(window)).toHaveCount(4)
 
   // Ve precio, costo y ficha, pero ninguna acción de administrador existe en el DOM.
   await window.keyboard.press('ArrowDown')
   const noActions = async () => {
-    await expect(main(window).getByRole('button', { name: /Agregar|Editar|Duplicar|Desactivar|Reactivar|inactivos|Motos y categorías|Entrada|Ajuste/ })).toHaveCount(0)
+    await expect(main(window).getByRole('button', { name: /Agregar(?! a la nota)|Editar|Duplicar|Desactivar|Reactivar|inactivos|Motos y categorías|Entrada|Ajuste/ })).toHaveCount(0)
   }
   const noShortcuts = async (title: string) => {
     for (const key of ['Control+n', 'Alt+e', 'Control+d', 'Alt+d', 'Alt+r', 'Alt+i', 'Alt+m', 'F7', 'F8']) await window.keyboard.press(key)
@@ -164,6 +165,58 @@ test('un empleado consulta el catálogo pero no puede cambiarlo: ni acciones, ni
   for (const channel of ['catalog:create-product', 'catalog:update-product', 'catalog:search-inactive', 'catalog:get', 'stock:save-movement', 'stock:history']) await expect(denied.filter({ hasText: channel })).toHaveCount(1)
 })
 
+test('un empleado no cobra a otro precio ni ve ventas ajenas, tampoco por la consola; sin sesión no se vende (008 CA10, CA11, TM1)', async () => {
+  launched = await launchApp()
+  const { window } = launched
+  await createAdmin(window, ADMIN, ADMIN_PW)
+  const { products } = await seedCatalog(window)
+  await seedMovement(window, products.balatas, counted('12'))
+  await seedSale(window, products.balatas)
+  await window.evaluate((pw) => (globalThis as unknown as { api: Api }).api.createUser({ name: 'Luis Ortega', role: 'empleado', temporaryPassword: pw }), 'Temporal-2026')
+  await act(window, 'Salir')
+  await expect(heading(window)).toHaveText('¿Quién atiende?')
+  const attempts = () =>
+    window.evaluate(async (productId) => {
+      const { api } = globalThis as unknown as { api: Api }
+      const sale = { id: crypto.randomUUID(), lines: [{ productId, quantity: '1', seenPriceCents: 18_500 }], payment: { method: 'efectivo' as const, received: '185' } }
+      const cheap = { ...sale, lines: [{ ...sale.lines[0]!, priceCents: 100 }] }
+      const code = (r: { ok: true } | { ok: false; error: { code: string } }) => (r.ok ? 'ok' : r.error.code)
+      return {
+        discounted: code(await api.completeDiscountedSale(cheap)),
+        // Un precio propio por el canal de todos: el campo no existe ahí.
+        smuggled: code(await api.completeSale(cheap)),
+        list: code(await api.listSales({})),
+        search: code(await api.listSales({ search: 'F-000001' })),
+        mine: code(await api.getMySales({}))
+      }
+    }, products.balatas)
+  expect(await attempts()).toEqual({ discounted: 'FORBIDDEN', smuggled: 'FORBIDDEN', list: 'FORBIDDEN', search: 'FORBIDDEN', mine: 'FORBIDDEN' })
+
+  await loginAs(window, EMPLOYEE, 'Temporal-2026')
+  await expect(heading(window)).toHaveText('Contraseña nueva')
+  await window.keyboard.type(EMPLOYEE_PW)
+  await window.keyboard.press('Tab')
+  await window.keyboard.type(EMPLOYEE_PW)
+  await window.keyboard.press('Enter')
+  await expect(heading(window)).toHaveText('Mostrador')
+  expect(await attempts()).toEqual({ discounted: 'FORBIDDEN', smuggled: 'INVALID_INPUT', list: 'FORBIDDEN', search: 'FORBIDDEN', mine: 'ok' })
+  await act(window, 'Agregar Balatas delanteras')
+  await expect(main(window)).not.toContainText('Cambiar el precio')
+  await act(window, 'Vaciar')
+  await window.getByRole('dialog').getByRole('button', { name: 'Vaciar' }).click()
+  await openSection(window, 'Mis ventas de hoy', 'Ventas')
+  await expect(main(window)).toContainText('No hay ventas este día')
+
+  await act(window, 'Salir')
+  await loginAs(window, ADMIN, ADMIN_PW)
+  await openSection(window, 'Ventas de hoy', 'Ventas')
+  await expect(main(window).getByRole('radio')).toHaveCount(1)
+  await openSection(window, 'Bitácora')
+  const denied = main(window).getByRole('listitem').filter({ hasText: 'Acceso denegado' }).filter({ hasText: EMPLOYEE })
+  await expect(denied.filter({ hasText: 'sale:complete-discounted' })).toHaveCount(1)
+  await expect(denied.filter({ hasText: 'sale:list' })).toHaveCount(2)
+})
+
 test('un empleado no ve Respaldos ni sus avisos, y la consola recibe FORBIDDEN (005 CA6, CA11, TM1)', async () => {
   launched = await launchApp({ keepData: true })
   const { userDataDir } = launched
@@ -179,11 +232,11 @@ test('un empleado no ve Respaldos ni sus avisos, y la consola recibe FORBIDDEN (
   await window.keyboard.press('Tab')
   await window.keyboard.type(EMPLOYEE_PW)
   await window.keyboard.press('Enter')
-  await expect(heading(window)).toHaveText('Catálogo')
+  await expect(heading(window)).toHaveText('Mostrador')
   await expect(window.getByRole('link', { name: /Respaldos/ })).toHaveCount(0)
   await expect(window.locator('body')).not.toContainText(/respaldo|copia en USB/i)
   await window.keyboard.press('Alt+p')
-  await expect(heading(window)).toHaveText('Catálogo')
+  await expect(heading(window)).toHaveText('Mostrador')
   const codes = await window.evaluate(async () => {
     const { api } = globalThis as unknown as { api: Api }
     const token = crypto.randomUUID()

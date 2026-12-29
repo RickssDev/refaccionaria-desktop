@@ -71,10 +71,26 @@ export async function catalogBase() {
          SELECT $id, id, $kind, $after - COALESCE(stock_milli, 0), COALESCE(stock_milli, 0), $after, $actor, 'Rosa', $at FROM products WHERE id = $product`
       ).run({ $id: newId(), $kind: over.kind ?? 'conteo', $after: over.stockMilli, $actor: adminId, $at: over.at ?? NOW, $product: productId })
   }
+  /** Una pieza con existencia y otra persona que atiende, escritas con SQL. */
+  const piece = (code: string, over: { name?: string; unit?: string; priceCents?: number; costCents?: number | null; stockMilli?: number; active?: number } = {}) => {
+    const id = newId()
+    db.prepare(
+      `INSERT INTO products (id, code, code_key, name, name_key, category_id, price_cents, cost_cents, unit, active, search_key, created_at, updated_at)
+       VALUES ($id, $code, $code, $name, $name, $category, $price, $cost, $unit, $active, $code, 1, 1)`
+    ).run({ $id: id, $code: code, $name: over.name ?? `Pieza ${code}`, $category: categoryId('Balatas'), $price: over.priceCents ?? 10_000, $cost: over.costCents ?? null, $unit: over.unit ?? 'pieza', $active: over.active ?? 1 })
+    stock(id, { stockMilli: over.stockMilli })
+    return id
+  }
+  const employee = (name = 'Luis') => {
+    const id = newId()
+    db.prepare("INSERT INTO users (id, name, name_key, role, password_hash, created_at, updated_at) VALUES (?, ?, ?, 'empleado', 'x', 1, 1)").run(id, name, name.toLowerCase())
+    return id
+  }
+  const enter = (userId: string, role: 'admin' | 'empleado') => sessions.start({ userId, role, mustChangePassword: false })
   const count = (table: 'stock_movements' | 'products' | 'product_fitments' | 'vehicle_models' | 'categories') => {
     const sql = { stock_movements: 'SELECT COUNT(*) AS n FROM stock_movements', products: 'SELECT COUNT(*) AS n FROM products', product_fitments: 'SELECT COUNT(*) AS n FROM product_fitments', vehicle_models: 'SELECT COUNT(*) AS n FROM vehicle_models', categories: 'SELECT COUNT(*) AS n FROM categories' }
     return (db.prepare(sql[table]).get() as { n: number }).n
   }
-  return { db, logger, logs, sessions, adminId, deps: { db, sessions, logger, clock: () => NOW }, categoryId, addModel, events, product, stock, count }
+  return { db, logger, logs, sessions, adminId, deps: { db, sessions, logger, clock: () => NOW }, categoryId, addModel, events, product, stock, piece, employee, enter, count }
 }
 export type CatalogBase = Awaited<ReturnType<typeof catalogBase>>

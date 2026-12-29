@@ -9,6 +9,7 @@ export interface StockQueries {
 interface MovementRow {
   seq: number
   kind: StockMovement['kind']
+  sale_folio: number | null
   change_milli: number
   before_milli: number
   after_milli: number
@@ -26,6 +27,7 @@ export function createStockQueries(db: DatabaseSync): StockQueries {
       const rows = db
         .prepare(
           `SELECT seq, kind, change_milli, before_milli, after_milli, cost_cents, note, actor_name, occurred_at,
+             (SELECT s.seq FROM sales AS s WHERE s.id = sale_id) AS sale_folio,
              seq = (SELECT MIN(seq) FROM stock_movements WHERE product_id = $product) AS is_first
            FROM stock_movements WHERE product_id = $product AND ($before IS NULL OR seq < $before)
            ORDER BY seq DESC LIMIT $limit`
@@ -36,6 +38,7 @@ export function createStockQueries(db: DatabaseSync): StockQueries {
         movements: page.map((r) => ({
           seq: r.seq,
           kind: r.kind,
+          saleFolio: r.sale_folio,
           changeMilli: r.change_milli,
           beforeMilli: r.is_first === 1 ? null : r.before_milli,
           afterMilli: r.after_milli,

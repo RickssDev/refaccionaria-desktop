@@ -50,6 +50,8 @@ cubierta. Desde la spec 001 el log local y la correlación están en uso; la aud
   elegidas, nombres de archivo de la USB ni contraseñas): `backup.created`, `backup.failed`,
   `backup.usb.created`, `backup.usb.failed`, `backup.rotated`, `backup.audit-failed`, `backup.clean-failed`, `restore.done`, `restore.rejected`,
   `restore.failed`, `restore.audit-failed`, `restore.locked`.
+- Eventos de la spec 008 (con `actor_id`; nunca importes, qué piezas son ni números de operación): `sale.completed`
+  (forma de pago y cuántas piezas distintas), `sale.rejected` (warn, con `reason`).
 
 ## Correlación
 - No hay peticiones HTTP. Cada llamada IPC genera un `operation_id` que acompaña sus logs y su evento de auditoría.
@@ -63,7 +65,7 @@ del usuario, 2026-12-03).
 | Cambio de precio o costo | sí | actor, producto, antes → después, fecha |
 | Movimiento de inventario (entrada, ajuste, devolución) | sí | actor, producto, cantidad, motivo, existencia antes → después, fecha |
 | Alta, edición o baja de producto | sí | actor, producto, campos cambiados con antes → después (desde la 0.4.1; antes solo los nombres de los campos), fecha |
-| Venta | sí | actor, folio, total, método de pago, nº de operación, fecha |
+| Venta | sí (en uso desde la spec 008) | actor, folio, total, método de pago, nº de operación, cuántas piezas distintas, precios cambiados con antes → después, fecha |
 | Cancelación o devolución | sí | actor, folio, motivo, importe, fecha |
 | Pago de nómina semanal | sí | actor, empleado, periodo, importe, fecha |
 | Registro o edición de gasto | sí | actor, concepto, importe antes → después, fecha |
@@ -85,9 +87,9 @@ del usuario, 2026-12-03).
 No aplica como servicio. Avisos dentro de la app:
 | Aviso | Umbral | Canal |
 |---|---|---|
-| Existencia baja | mínimo por producto, o agotado | pantalla de inicio: texto «Por surtir», total y botón «Ver por surtir» (spec 004) |
-| Último respaldo externo | > 7 días, o nunca y el primer administrador tiene más de 7 días | Catálogo, solo para el administrador (spec 005) |
-| Respaldo diario fallido | el de hoy no se pudo hacer | Catálogo y «Respaldos» (spec 005) |
+| Existencia baja | mínimo por producto, o agotado | Catálogo: texto «Por surtir», total y botón «Ver por surtir» (spec 004) |
+| Último respaldo externo | > 7 días, o nunca y el primer administrador tiene más de 7 días | Mostrador y Catálogo, solo para el administrador (spec 005) |
+| Respaldo diario fallido | el de hoy no se pudo hacer | Mostrador, Catálogo y «Respaldos» (spec 005) |
 
 ## Sin servidor
 - Fallos y bloqueos: errores no controlados al log local; el cliente lo envía a mano al reportar un problema.

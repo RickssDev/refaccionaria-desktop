@@ -19,11 +19,14 @@ const originOf = (input: OpenBackupInput) => (input.from === 'list' ? rowId(inpu
 export function BackupsScreen({
   api,
   work,
+  openNote,
   onRestoring,
   onRestored
 }: {
   api: Api
   work: BackupWork
+  /** Hay una nota sin cobrar, que se pierde al restaurar (008 CA8). */
+  openNote: boolean
   /** El marco no responde mientras se restaura (CA8). */
   onRestoring: (restoring: boolean) => void
   onRestored: (at: number) => void
@@ -58,6 +61,7 @@ export function BackupsScreen({
     return (
       <RestoreScreen
         backup={backup}
+        openNote={openNote}
         onRestore={(password) => api.restoreBackup({ token: backup.token, password })}
         onRestoring={onRestoring}
         onRestored={() => onRestored(backup.at)}

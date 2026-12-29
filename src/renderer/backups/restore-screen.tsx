@@ -14,7 +14,8 @@ export type OpenedBackup = Omit<Ready, 'now' | 'status'> & { now?: Ready['now'] 
 
 const ROWS = [
   ['products', 'Productos'],
-  ['users', 'Perfiles']
+  ['users', 'Perfiles'],
+  ['sales', 'Ventas']
 ] as const
 const TITLE: Record<Ready['kind'], string> = {
   daily: 'Respaldo diario',
@@ -30,6 +31,7 @@ const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds
 /** Confirmar una restauración (005 CA7, CA10, candidato c2): qué trae, qué se pierde y la contraseña. */
 export function RestoreScreen({
   backup,
+  openNote,
   onRestore,
   onRestoring,
   onRestored,
@@ -39,6 +41,8 @@ export function RestoreScreen({
   onCancel
 }: {
   backup: OpenedBackup
+  /** Hay una nota sin cobrar en el mostrador (008 CA8). */
+  openNote?: boolean
   onRestore: (password: string, name: string) => Promise<IpcResult<SetupRestoreResult>>
   onRestoring: (restoring: boolean) => void
   onRestored: () => void
@@ -155,8 +159,9 @@ export function RestoreScreen({
                 <strong>
                   Se perderá todo lo hecho después del {day} a las <span className="mono">{timeText(at)}</span>:
                 </strong>{' '}
-                productos, existencias y perfiles. La bitácora se conserva completa.
+                ventas, productos, existencias y perfiles. La bitácora se conserva completa.
               </p>
+              {openNote && <p>También se pierde la nota sin cobrar que está en el mostrador.</p>}
             </div>
           )}
         </div>

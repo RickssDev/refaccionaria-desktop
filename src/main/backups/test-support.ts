@@ -3,10 +3,11 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { createSessionStore } from '../auth/session'
 import { openDatabase } from '../db/connection'
+import { bundledMigrations, checksum } from '../db/migrator'
 import type { LogFields, Logger } from '../logging/logger'
 import type { Disk } from './disk'
 
-/** Solo para tests de respaldos: una PC de mentira con la base de referencia de la 0.4.1. */
+/** Solo para tests de respaldos: una PC de mentira con los datos de referencia de la 0.4.1, ya actualizados. */
 export const ADMIN_ID = '00000000-0000-7000-8000-000000000001'
 export const EMPLOYEE_ID = '00000000-0000-7000-8000-000000000002'
 export const DAY = 24 * 60 * 60 * 1000
@@ -34,6 +35,14 @@ export function testPc(options: { schema?: number | null } = {}) {
   const dbFile = join(dataDir, 'refaccionaria.sqlite')
   if (options.schema !== null) copyFileSync(fixture(options.schema ?? 4), dbFile)
   const db = openDatabase(dbFile)
+  // El programa actualiza la base al abrir, antes de que nadie pueda respaldar ni restaurar.
+  if (options.schema !== null) {
+    const { v } = db.prepare('SELECT MAX(version) AS v FROM schema_migrations').get() as { v: number }
+    for (const m of bundledMigrations().filter(({ version }) => version > v)) {
+      db.exec(m.sql)
+      db.prepare("INSERT INTO schema_migrations (version, name, checksum, applied_at) VALUES (?, ?, ?, '')").run(m.version, m.name, checksum(m.sql))
+    }
+  }
   const { logger, logs } = recordingLogger()
   const sessions = createSessionStore()
   const time = { now: new Date(2026, 11, 23, 8, 52).getTime() }

@@ -16,7 +16,8 @@ async function start(options: { seed?: boolean } = {}) {
   launched = await launchApp()
   const { window } = launched
   await createAdmin(window, ADMIN, ADMIN_PW)
-  await expect(heading(window)).toHaveText('Catálogo')
+  await expect(heading(window)).toHaveText('Mostrador')
+  await openSection(window, 'Catálogo')
   if (options.seed) {
     await seedCatalog(window)
     await openSection(window, 'Usuarios')
@@ -27,7 +28,7 @@ async function start(options: { seed?: boolean } = {}) {
 }
 const focusedPiece = (window: Page, name: string) => expect(window.getByRole('radio', { name, exact: true })).toBeFocused()
 
-test('Catálogo es la pantalla inicial de los dos roles, vacía y con el foco en buscar; solo el admin puede agregar (CA1)', async () => {
+test('Catálogo lo abren los dos roles, vacío y con el foco en buscar; solo el admin puede agregar (CA1)', async () => {
   const window = await start()
   await expect(window.getByRole('link', { name: /Catálogo/ })).toHaveAttribute('aria-current', 'page')
   await expect(control(window, 'Catálogo')).toBeVisible()
@@ -46,7 +47,8 @@ test('Catálogo es la pantalla inicial de los dos roles, vacía y con el foco en
     await window.keyboard.type(EMPLOYEE_PW)
   }
   await window.keyboard.press('Enter')
-  await expect(heading(window)).toHaveText('Catálogo')
+  await expect(heading(window)).toHaveText('Mostrador')
+  await openSection(window, 'Catálogo')
   await expect(searchBox(window)).toBeFocused()
   await expect(main(window)).toContainText('Aún no hay productos')
   await expect(main(window).getByRole('button', { name: /Agregar/ })).toHaveCount(0)

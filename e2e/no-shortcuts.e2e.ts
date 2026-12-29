@@ -69,7 +69,9 @@ test('entrar: ninguna pantalla nombra teclas ni responde a los atajos de antes (
   await expect(heading(window)).toHaveText('Crear administrador')
   await inert(window, 'Crear administrador')
   await createAdmin(window, ADMIN, ADMIN_PW)
-  await expect(heading(window)).toHaveText('Catálogo')
+  await expect(heading(window)).toHaveText('Mostrador')
+  await inert(window, 'Mostrador')
+  await openSection(window, 'Catálogo')
   await expect(main(window)).toContainText('Aún no hay productos')
   await inert(window, 'Catálogo vacío')
   await window.evaluate((i) => (globalThis as unknown as { api: Api }).api.createUser(i), { name: EMPLOYEE, role: 'empleado' as const, temporaryPassword: EMPLOYEE_PW })
@@ -179,6 +181,7 @@ test('«Agregar modelo» hace con el ratón lo que solo se podía con una tecla,
 test('«Agregar producto» lleva siempre el color de la acción principal, y es el único (CA4)', async () => {
   let window = await open()
   await createAdmin(window, ADMIN, ADMIN_PW)
+  await openSection(window, 'Catálogo')
   const colored = async (when: string) => {
     const primary = main(window).locator('.button--primary')
     await expect(primary, when).toHaveCount(1)

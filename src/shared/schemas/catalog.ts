@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { PAGE_SIZE, type ProductField } from '../domain/catalog-rules'
 import { UNITS, type Unit } from '../domain/quantity'
-import { MOVEMENT_KINDS } from '../domain/stock-rules'
+import { HISTORY_KINDS } from '../domain/stock-rules'
 import { Id } from './users'
 
 // Topes contra abuso (TM6). Los límites de captura, con su mensaje por campo, están en
@@ -75,7 +75,7 @@ export const CatalogItem = z.object({
   stockMilli: z.number().int().nullable(),
   minMilli: z.number().int().nullable(),
   /** Parte del historial: `null` también para quien no puede verlo (004 CA11). */
-  lastMovement: z.object({ kind: z.enum(MOVEMENT_KINDS), at: z.number().int() }).nullable()
+  lastMovement: z.object({ kind: z.enum(HISTORY_KINDS), at: z.number().int() }).nullable()
 })
 export type CatalogItem = z.infer<typeof CatalogItem>
 export const SearchResult = z.object({ items: z.array(CatalogItem).max(PAGE_SIZE), total: z.number().int(), universalTotal: z.number().int(), lowTotal: z.number().int() })

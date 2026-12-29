@@ -1,5 +1,5 @@
 /*
- * Tokens de docs/design/system.md (v2.1.0). Único archivo con valores literales (P22, stylelint).
+ * Tokens de docs/design/system.md (v2.2.0). Único archivo con valores literales (P22, stylelint).
  * Un valor nuevo se añade primero a system.md.
  */
 :root {
@@ -40,6 +40,7 @@
   --text-h2: 22px;
   --text-body: 17px;
   --text-small: 15px;
+  --text-total: 56px; /* total y cambio, que se leen de lejos (spec 008) */
   --leading-h1: 1.15;
   --leading-h2: 1.2;
   --leading-body: 1.5;
@@ -84,6 +85,18 @@
   --col-price: 7rem;
   --filter-vehicle: 20rem;
   --filter-category: 13rem;
+
+  /* Mostrador (spec 008) */
+  --page-counter: 90rem;
+  --note-width: 32rem;
+  --col-quantity: 4.5rem;
+  --tooth: 8px; /* remate dentado de la nota */
+  --note-clear: 124px; /* barra y márgenes: lo que la nota deja libre a lo alto */
+  --note-height: calc(100vh - var(--note-clear));
+  --edge: inset var(--focus-width) 0 0 var(--color-text); /* filete de lo elegido o de lo que ya está */
+  --edge-danger: inset var(--focus-width) 0 0 var(--color-danger);
+  --shadow-note: drop-shadow(0 2px 3px rgb(20 18 17 / 12%));
+  --teeth: conic-gradient(from -45deg at bottom, transparent, var(--color-text) 1deg 89deg, transparent 90deg) 50% 100% / calc(2 * var(--tooth)) 100%;
 
   /* Movimiento */
   --duration-fast: 150ms;

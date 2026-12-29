@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { centsToInput, formatCents, MAX_CENTS, parseCents } from './money'
+import { centsToInput, formatCents, lineAmount, MAX_CENTS, parseCents } from './money'
 
 const cents = (text: string) => {
   const parsed = parseCents(text)
@@ -83,5 +83,19 @@ describe('dinero en centavos enteros (CA7, P13)', () => {
 
   it('no formatea lo que no son centavos enteros', () => {
     for (const bad of [1.5, -1, Number.NaN]) expect(() => formatCents(bad)).toThrow(/centavos/)
+  })
+})
+
+describe('importe de un renglón de venta (008 CA2, P13)', () => {
+  it.each([
+    ['2 piezas de $189.00', 2000, 18900, 37800],
+    ['1.5 litros de $95.00', 1500, 9500, 14250],
+    ['medio centavo sube', 500, 101, 51],
+    ['menos de medio centavo baja', 499, 101, 50],
+    ['tres decimales', 1005, 1000, 1005],
+    ['un milésimo de un centavo', 1, 1, 0],
+    ['lo más grande, exacto', 99_999_000, 99_999_999, 9_999_899_900_001]
+  ])('%s', (_name, milli, price, expected) => {
+    expect(lineAmount(milli, price)).toBe(expected)
   })
 })

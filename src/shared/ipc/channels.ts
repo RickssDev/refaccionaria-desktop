@@ -36,6 +36,7 @@ import type {
   UpdateProductInput,
   UpdateProductResult
 } from '../schemas/catalog'
+import type { CompleteDiscountedInput, CompleteSaleInput, CompleteSaleResult, MySalesInput, QuoteInput, QuoteResult, SalesListInput, SalesPage } from '../schemas/sales'
 import type { SaveMovementInput, SaveMovementResult, StockHistory, StockHistoryInput } from '../schemas/stock'
 import type {
   ChangeUserResult,
@@ -77,6 +78,11 @@ export const CHANNELS = [
   'catalog:delete-category',
   'stock:save-movement',
   'stock:history',
+  'sale:quote',
+  'sale:complete',
+  'sale:complete-discounted',
+  'sale:mine',
+  'sale:list',
   'backup:overview',
   'backup:copy',
   'backup:open',
@@ -120,6 +126,11 @@ export interface Api {
   deleteCategory(input: z.input<typeof DeleteCategoryInput>): Promise<IpcResult<DeleteListResult>>
   saveMovement(input: z.input<typeof SaveMovementInput>): Promise<IpcResult<SaveMovementResult>>
   getStockHistory(input: z.input<typeof StockHistoryInput>): Promise<IpcResult<StockHistory>>
+  quoteSale(input: z.input<typeof QuoteInput>): Promise<IpcResult<QuoteResult>>
+  completeSale(input: z.input<typeof CompleteSaleInput>): Promise<IpcResult<CompleteSaleResult>>
+  completeDiscountedSale(input: z.input<typeof CompleteDiscountedInput>): Promise<IpcResult<CompleteSaleResult>>
+  getMySales(input: z.input<typeof MySalesInput>): Promise<IpcResult<SalesPage>>
+  listSales(input: z.input<typeof SalesListInput>): Promise<IpcResult<SalesPage>>
   getBackups(): Promise<IpcResult<BackupOverview>>
   copyToUsb(): Promise<IpcResult<CopyResult>>
   openBackup(input: z.input<typeof OpenBackupInput>): Promise<IpcResult<OpenBackupResult>>

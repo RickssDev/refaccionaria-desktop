@@ -55,7 +55,7 @@ export function PieceRow({
   checked: boolean
   onSelect: () => void
   onOpen: () => void
-  /** Entrada y ajuste, separados de las acciones de gestión (`children`). */
+  /** Vender, entrada y ajuste, separados de las acciones de gestión (`children`). */
   stockActions?: ReactNode
   children?: ReactNode
 }) {

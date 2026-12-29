@@ -138,6 +138,44 @@ describe('privacidad del log, la base y la bitácora (CA10, CA13, TM5)', () => {
     expect(JSON.stringify(db.prepare('SELECT * FROM audit_events').all())).toContain('NombreMarcado')
   })
 
+  it('una venta no deja importes, piezas ni números en app.log; uno del largo de una tarjeta, en ningún lado (008 CA13, TM7)', async () => {
+    const logger = createLogger({ dir: join(dir, 'logs'), level: 'debug' })
+    const setup = buildChannels({ status: { version: '0.8.0', schemaVersion: 5, state: 'ready' }, db, logger, quit: () => undefined })
+    const handlers = new Map<string, (event: unknown, ...args: unknown[]) => unknown>()
+    registerChannels(setup.definitions, {
+      ipc: { handle: (name, listener) => void handlers.set(name, listener) },
+      logger,
+      getSession: setup.getSession,
+      isTrustedSender: () => true,
+      onDenied: setup.onDenied
+    })
+    db.prepare("INSERT INTO users (id, name, name_key, role, password_hash, created_at, updated_at) VALUES ('u1', 'Rosa', 'rosa', 'admin', 'x', 1, 1)").run()
+    setup.sessions!.start({ userId: 'u1', role: 'admin', mustChangePassword: false })
+    const call = async (name: string, input: unknown) => (await handlers.get(name)!({}, input)) as { ok: boolean; data: Record<string, unknown> & { status: string; id: string } }
+    const category = (await call('catalog:save-category', { name: 'Prueba' })).data.id
+    const product = { code: 'CodigoMarcado', name: 'NombreMarcado', categoryId: category, partNumber: '', brand: '', size: '', location: '', notes: '', price: '7654.32', cost: '', unit: 'pieza', minimum: '', universal: false, fitments: [] }
+    const { id: productId } = (await call('catalog:create-product', { product, accepted: true })).data
+    await call('stock:save-movement', { id: '019b4000-0000-7000-8000-0000000000f1', productId, accepted: true, movement: { kind: 'conteo', quantity: '50', note: '' } })
+    const CARD = '4152313398765432'
+    const sell = async (n: number, priceCents: number, payment: object) =>
+      (await call('sale:complete-discounted', { id: `019b4000-0000-7000-8000-0000000000a${n}`, lines: [{ productId, quantity: '1', seenPriceCents: 765_432, priceCents }], payment })).data
+    expect(await sell(1, 543_219, { method: 'tarjeta', operationNumber: CARD })).toMatchObject({ status: 'invalid' })
+    expect(await sell(1, 543_219, { method: 'tarjeta', operationNumber: '84512067331' })).toMatchObject({ status: 'ok' })
+    expect(await sell(2, 543_219, { method: 'tarjeta', operationNumber: '84512067331' })).toMatchObject({ status: 'operation-used' })
+    expect(await sell(3, 543_219, { method: 'efectivo', received: '9876.54' })).toMatchObject({ status: 'ok' })
+    await call('sale:list', { search: CARD })
+    await call('sale:list', { search: '84512067331' })
+
+    const log = withoutNoise(readFileSync(join(dir, 'logs', LOG_FILE), 'utf8'))
+    for (const message of ['sale.completed', 'sale.rejected']) expect(log).toContain(`"${message}"`)
+    for (const secret of ['Marcado', '7654', '765432', '5432', '9876', '987654', '84512067331', CARD, CARD.slice(0, 6), CARD.slice(-4)]) expect(log, secret).not.toContain(secret)
+    expect(JSON.stringify(db.prepare('SELECT * FROM audit_events').all())).toContain('84512067331')
+    db.exec('PRAGMA wal_checkpoint(TRUNCATE)')
+    const raw = Buffer.concat(readdirSync(dir).filter((f) => f.startsWith('base.sqlite')).map((f) => readFileSync(join(dir, f))))
+    expect(raw.includes(Buffer.from('84512067331'))).toBe(true)
+    expect(raw.includes(Buffer.from(CARD))).toBe(false)
+  })
+
   it('copiar, fallar, restaurar y rechazar no dejan rutas, archivos de la USB ni contraseñas (005 CA14, TM10)', async () => {
     const logger = createLogger({ dir: join(dir, 'logs'), level: 'debug' })
     const usb = join(dir, 'CarpetaMarcada')

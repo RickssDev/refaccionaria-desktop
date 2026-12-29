@@ -58,7 +58,7 @@ describe('canales backup:* (005 CA3, CA4, CA7)', () => {
     copyFileSync(fixture(4), join(pc.backupsDir, file))
     expect((await call('backup:overview')).data).toMatchObject({ usb: { by: 'Admin Prueba' }, due: false, items: [{ file, kind: 'daily' }] })
     const opened = await call('backup:open', { from: 'list', file })
-    expect(opened.data).toMatchObject({ status: 'ready', brings: { products: 3, users: 2 }, now: { products: 3, users: 2 } })
+    expect(opened.data).toMatchObject({ status: 'ready', brings: { products: 3, users: 2, sales: 0 }, now: { products: 3, users: 2, sales: 0 } })
     const token = opened.data!.token
     expect(await call('backup:discard', { token })).toEqual({ ok: true, data: null })
     expect((await call('backup:restore', { token, password: 'x' })).data).toEqual({ status: 'expired' })
@@ -129,7 +129,7 @@ describe('canales setup:* (005 CA10, TM2)', () => {
     copyFileSync(fixture(4), file)
     pickFile.mockResolvedValue(file)
     const opened = await call('setup:open-backup')
-    expect(opened.data).toMatchObject({ status: 'ready', brings: { products: 3, users: 2 } })
+    expect(opened.data).toMatchObject({ status: 'ready', brings: { products: 3, users: 2, sales: 0 } })
     expect(opened.data).not.toHaveProperty('now')
     // Los canales con sesión siguen cerrados.
     expect(await call('backup:overview')).toMatchObject({ ok: false, error: { code: 'FORBIDDEN' } })

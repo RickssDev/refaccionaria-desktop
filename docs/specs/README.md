@@ -12,3 +12,4 @@ Estado actualizado con `python .ai/bin/aidd.py status`.
 | 005 | [Respaldo y restauración](005-respaldo-restauracion/spec.md) | released | 2026-12-23 |
 | 006 | [Colores de la marca](006-colores-marca/spec.md) | released | 2026-12-24 |
 | 007 | [Programa sin atajos de teclado](007-sin-atajos/spec.md) | released | 2026-12-28 |
+| 008 | [Venta de mostrador](008-venta-mostrador/spec.md) | implemented | 2026-12-29 |

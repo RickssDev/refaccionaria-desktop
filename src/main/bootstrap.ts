@@ -17,10 +17,13 @@ import { createAuditChannels } from './ipc/channels/audit'
 import { createAuthChannels } from './ipc/channels/auth'
 import { createBackupChannels } from './ipc/channels/backups'
 import { createCatalogChannels } from './ipc/channels/catalog'
+import { createSalesChannels } from './ipc/channels/sales'
 import { createStockChannels } from './ipc/channels/stock'
 import { createUsersChannels } from './ipc/channels/users'
 import { createExclusiveGate, type ChannelDefinition, type DeniedCall, type ExclusiveGate } from './ipc/registry'
 import type { Logger } from './logging/logger'
+import { createSalesQueries } from './sales/sales-queries'
+import { createSalesService } from './sales/sales-service'
 import { createStockQueries } from './stock/stock-queries'
 import { createStockService } from './stock/stock-service'
 import { createUsersService } from './users/users-service'
@@ -95,8 +98,9 @@ export function buildChannels(options: {
     onDenied
   })
   const stock = createStockChannels({ stock: createStockService({ db, sessions, logger, clock }), history: createStockQueries(db) })
+  const sales = createSalesChannels({ sales: createSalesService({ db, sessions, logger, clock }), queries: createSalesQueries(db, clock) })
   const base: ChannelSetup = {
-    definitions: [...appChannels, ...createAuthChannels(auth), ...createUsersChannels(users), ...createAuditChannels({ db }), ...catalog, ...stock],
+    definitions: [...appChannels, ...createAuthChannels(auth), ...createUsersChannels(users), ...createAuditChannels({ db }), ...catalog, ...stock, ...sales],
     getSession: () => sessions.get(),
     onDenied,
     sessions
