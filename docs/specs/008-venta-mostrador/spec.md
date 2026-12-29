@@ -3,7 +3,7 @@ id: 008
 slug: venta-mostrador
 status: approved
 created: 2026-12-28
-extends: [003, 004]
+extends: [003, 004, 005]
 ---
 
 # 008 · Venta de mostrador
@@ -35,6 +35,7 @@ objetivo 3: vender y cobrar. Atiende RD3 parcialmente: no imprime. Cancelar y de
 - [ ] CA11 · Dado un empleado, cuando intenta cobrar a un precio distinto del catálogo, aunque sea sin pasar por la pantalla, entonces se rechaza sin guardar nada y queda registrado; no ve la acción de cambiar el precio. Sin sesión no se puede vender ni ver ventas. (abuso)
 - [ ] CA12 · Dada una venta guardada, cuando alguien intenta cambiarla o borrarla, entonces no es posible, tampoco sin pasar por la pantalla. Los datos de una venta no cambian aunque después cambien el nombre, el precio o el costo de la pieza, o el nombre de quien vendió. (abuso)
 - [ ] CA13 · Dada una cantidad, un importe o un número de operación inválido (vacío, negativo, con letras, demasiado grande o del largo de una tarjeta), cuando se envía, entonces se rechaza con un mensaje junto a su campo, se conserva lo escrito, y el valor rechazado no se guarda en ningún registro. (abuso)
+- [ ] CA15 · Dado un respaldo que se va a restaurar, cuando el administrador lo revisa antes de aceptar, entonces ve también cuántas ventas hay hoy y cuántas quedarán. Al restaurar en la misma PC, las ventas siguientes no repiten un folio ya usado, aunque su venta ya no esté; ese salto en los folios es normal. (amplía 005 CA7)
 
 ## Fuera de alcance
 - Cancelar una venta y recibir devoluciones: siguiente parte del objetivo 3 (solo el administrador; decisión del usuario, 2026-12-28).
@@ -138,7 +139,9 @@ Ninguna.
 | 2026-12-28 | supuesto | Forma del descuento | Precio nuevo por renglón, no porcentaje | /specify |
 | 2026-12-28 | supuesto | Mano de obra | Fuera: solo piezas del catálogo | /specify |
 | 2026-12-29 | diseño | Pantallas de la 008 | Candidato c1, ver [design.md](design.md); al entrar se abre «Mostrador» | usuario |
-| 2026-12-28 | brecha | La spec queda con 14 criterios | Se mantiene junta: «Ventas» es la única forma de consultar lo cobrado | usuario (al aprobar) |
+| 2026-12-29 | brecha | Restaurar un respaldo viejo borra las ventas posteriores | La pantalla «Restaurar» dice cuántas ventas hay y cuántas quedarán (CA15) | usuario |
+| 2026-12-29 | supuesto | Folios después de restaurar | No se repiten: la bitácora conserva las ventas que el respaldo no trae | /plan, por CA6 |
+| 2026-12-28 | brecha | La spec queda con 15 criterios | Se mantiene junta: «Ventas» es la única forma de consultar lo cobrado | usuario (al aprobar) |
 
 ## Notas para /plan
 - `stock_movements.kind` no tiene CHECK para admitir `venta`; relacionar el movimiento con la venta.
@@ -153,3 +156,4 @@ Ninguna.
 |---|---|---|
 | 2026-12-28 | Creación | /specify |
 | 2026-12-28 | Aprobada (status: approved) | usuario |
+| 2026-12-29 | CA15 añadido: ventas al restaurar | usuario, durante /plan |
