@@ -53,6 +53,7 @@ const EXPECTED: Record<string, Who[]> = {
   'sale:quote': BOTH,
   'sale:complete': BOTH,
   'sale:complete-discounted': ADMIN,
+  'sale:return': ADMIN,
   'sale:mine': BOTH,
   'sale:list': ADMIN,
   'backup:overview': ADMIN,

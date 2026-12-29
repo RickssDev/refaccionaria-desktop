@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 import type { Api } from '../src/shared/ipc/channels'
 import { DAY, setMeta } from './helpers/backup-data'
-import { act, counted, main, openSection, pieces, seedCatalog, seedMovement, seedSale } from './helpers/catalog-data'
+import { act, control, counted, main, openSection, pieces, seedCatalog, seedMovement, seedSale } from './helpers/catalog-data'
 import { createAdmin, launchApp, loginAs, readLog, type LaunchedApp } from './helpers/launch'
 
 const ADMIN = 'Rosa Méndez'
@@ -185,12 +185,14 @@ test('un empleado no cobra a otro precio ni ve ventas ajenas, tampoco por la con
         discounted: code(await api.completeDiscountedSale(cheap)),
         // Un precio propio por el canal de todos: el campo no existe ahí.
         smuggled: code(await api.completeSale(cheap)),
+        cancel: code(await api.returnSale({ kind: 'cancelacion', id: crypto.randomUUID(), folio: 1, lines: [{ position: 1, condition: 'buena' }], reason: 'Cobro equivocado' })),
+        back: code(await api.returnSale({ kind: 'devolucion', id: crypto.randomUUID(), folio: 1, lines: [{ position: 1, quantity: '1', condition: 'danada' }], reason: 'No le quedó' })),
         list: code(await api.listSales({})),
         search: code(await api.listSales({ search: 'F-000001' })),
         mine: code(await api.getMySales({}))
       }
     }, products.balatas)
-  expect(await attempts()).toEqual({ discounted: 'FORBIDDEN', smuggled: 'FORBIDDEN', list: 'FORBIDDEN', search: 'FORBIDDEN', mine: 'FORBIDDEN' })
+  expect(await attempts()).toEqual({ discounted: 'FORBIDDEN', smuggled: 'FORBIDDEN', cancel: 'FORBIDDEN', back: 'FORBIDDEN', list: 'FORBIDDEN', search: 'FORBIDDEN', mine: 'FORBIDDEN' })
 
   await loginAs(window, EMPLOYEE, 'Temporal-2026')
   await expect(heading(window)).toHaveText('Contraseña nueva')
@@ -199,22 +201,33 @@ test('un empleado no cobra a otro precio ni ve ventas ajenas, tampoco por la con
   await window.keyboard.type(EMPLOYEE_PW)
   await window.keyboard.press('Enter')
   await expect(heading(window)).toHaveText('Mostrador')
-  expect(await attempts()).toEqual({ discounted: 'FORBIDDEN', smuggled: 'INVALID_INPUT', list: 'FORBIDDEN', search: 'FORBIDDEN', mine: 'ok' })
+  expect(await attempts()).toEqual({ discounted: 'FORBIDDEN', smuggled: 'INVALID_INPUT', cancel: 'FORBIDDEN', back: 'FORBIDDEN', list: 'FORBIDDEN', search: 'FORBIDDEN', mine: 'ok' })
   await act(window, 'Agregar Balatas delanteras')
   await expect(main(window)).not.toContainText('Cambiar el precio')
   await act(window, 'Vaciar')
   await window.getByRole('dialog').getByRole('button', { name: 'Vaciar' }).click()
   await openSection(window, 'Mis ventas de hoy', 'Ventas')
   await expect(main(window)).toContainText('No hay ventas este día')
+  await act(window, 'Mostrador')
+  await act(window, 'Agregar Balatas delanteras')
+  await act(window, 'Cobrar')
+  await act(window, 'Paga exacto')
+  await act(window, 'Confirmar cobro')
+  await act(window, 'Ver en Ventas')
+  await main(window).locator('.p__line').click()
+  await expect(main(window).getByRole('table')).toBeVisible()
+  for (const name of ['Cancelar venta', 'Devolver piezas']) await expect(control(window, name)).toHaveCount(0)
 
   await act(window, 'Salir')
   await loginAs(window, ADMIN, ADMIN_PW)
   await openSection(window, 'Ventas de hoy', 'Ventas')
-  await expect(main(window).getByRole('radio')).toHaveCount(1)
+  // Ninguna devolución llegó a guardarse.
+  await expect(main(window).getByRole('radio')).toHaveCount(2)
   await openSection(window, 'Bitácora')
   const denied = main(window).getByRole('listitem').filter({ hasText: 'Acceso denegado' }).filter({ hasText: EMPLOYEE })
   await expect(denied.filter({ hasText: 'sale:complete-discounted' })).toHaveCount(1)
   await expect(denied.filter({ hasText: 'sale:list' })).toHaveCount(2)
+  await expect(denied.filter({ hasText: 'sale:return' })).toHaveCount(2)
 })
 
 test('un empleado no ve Respaldos ni sus avisos, y la consola recibe FORBIDDEN (005 CA6, CA11, TM1)', async () => {

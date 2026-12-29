@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { CompleteDiscountedInput, CompleteSaleInput } from '@shared/schemas/sales'
 import { catalogBase, NOW, type CatalogBase } from '../catalog/test-support'
 import { newId } from '../db/ids'
+import { createReturnsService } from './returns-service'
 import { createSalesService, FOLIO_FLOOR_KEY, type SalesService } from './sales-service'
 
 let base: CatalogBase
@@ -55,6 +56,12 @@ describe('cobrar (008 CA4, CA5, CA6)', () => {
     expect(service.complete(input({ payment: card('123456') }))).toEqual({ status: 'operation-used', folio: 1 })
     expect(snapshot()).toEqual(before)
     expect(service.complete(input({ payment: card('123457') }))).toMatchObject({ status: 'ok', folio: 2 })
+  })
+
+  it('el número de una venta cancelada sigue usado (009 CA10)', () => {
+    service.complete(input({ payment: card('123456') }))
+    expect(createReturnsService(base.deps).save({ kind: 'cancelacion', id: newId(), folio: 1, lines: [{ position: 1, condition: 'buena' }], reason: 'Cobro equivocado' })).toMatchObject({ status: 'ok' })
+    expect(service.complete(input({ payment: card('123456') }))).toEqual({ status: 'operation-used', folio: 1 })
   })
 
   it('vende un empleado, y queda a su nombre', () => {

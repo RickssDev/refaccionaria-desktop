@@ -38,6 +38,11 @@ export function formatCents(cents: number): string {
   return `$${centsToInput(cents)}`
 }
 
+/** Importe que puede ser negativo: «−$484.00». */
+export function formatSigned(cents: number): string {
+  return cents < 0 ? `−${formatCents(-cents)}` : formatCents(cents)
+}
+
 /**
  * Importe de una cantidad en milésimas por su precio en centavos, al centavo más cercano (medio
  * centavo sube). Con `BigInt`: el producto puede pasar de lo que un número guarda exacto.

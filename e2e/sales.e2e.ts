@@ -27,7 +27,7 @@ const api = (window: Page) => ({
     window.evaluate(async (input) => {
       const result = await (globalThis as unknown as { api: Api }).api.listSales(input)
       if (!result.ok) throw new Error('sin ventas')
-      return result.data
+      return { day: result.data.day, sales: result.data.entries.flatMap((e) => (e.kind === 'venta' ? [e.sale] : [])) }
     }, input),
   setPrice: (productId: string, price: string) =>
     window.evaluate(

@@ -19,6 +19,7 @@ updated: 2026-12-22
 | Clave privada de soporte (Ed25519) | restringida | fuera del repo y del equipo del cliente, en la PC del desarrollador | nunca en el repo, los logs ni el instalador; el equipo solo lleva la clave pública (spec 002) |
 | Datos de empleados y salarios | confidencial | SQLite | solo admin |
 | Ventas | confidencial | SQLite | admin: todas; empleado: solo las suyas de hoy (`sale:mine` no acepta persona ni día). No se cambian ni se borran (spec 008) |
+| Cancelaciones y devoluciones | confidencial | SQLite | las hace y ve completas solo el admin; el empleado ve en sus ventas de hoy qué se regresó, sin motivo ni quién lo hizo. No se cambian ni se borran; un motivo con 13 cifras o más se rechaza (spec 009) |
 | Gastos, ganancias, nómina | confidencial | SQLite | solo admin |
 | Nombre o teléfono de cliente en una venta (opcional) | confidencial | SQLite | fuera de logs |
 | Número de operación de la Point | interna | SQLite | de 6 a 12 cifras: un número del largo de una tarjeta se rechaza y no se escribe en ningún registro (spec 008) |
@@ -101,8 +102,8 @@ El empleado no debe ver nómina ni ganancias ni cambiar precios.
 **Estado: mitigado (v0.2.0)** — matriz y tests liberados en la spec 002; cada spec que añada canales (nómina, ganancias, precios) los registra en la matriz y en `access.test.ts`.
 
 Correcciones:
-- RS3.a Matriz de permisos por rol en `src/shared` usada por las guardas IPC — estado: mitigada (v0.2.0): `src/shared/access/policy.ts` en el registro IPC (spec 002); sigue mitigada con los 12 canales del catálogo (`catalog.read`, `catalog.manage`; spec 003) y los 2 de existencias (`stock.manage`; spec 004); en la spec 008, por liberar, los 5 de ventas (`sales.sell`, `sales.discount`, `sales.read-all`)
-- RS3.b Tests de rechazo por canal IPC sin sesión o sin permiso (P9) — estado: mitigada (v0.2.0): matriz de `src/main/ipc/access.test.ts` y `e2e/access.e2e.ts` (spec 002); sigue mitigada: los canales del catálogo (spec 003) y de existencias (spec 004) están en las dos, y los de ventas (spec 008, por liberar) también
+- RS3.a Matriz de permisos por rol en `src/shared` usada por las guardas IPC — estado: mitigada (v0.2.0): `src/shared/access/policy.ts` en el registro IPC (spec 002); sigue mitigada con los 12 canales del catálogo (`catalog.read`, `catalog.manage`; spec 003) y los 2 de existencias (`stock.manage`; spec 004); en la spec 008, por liberar, los 5 de ventas (`sales.sell`, `sales.discount`, `sales.read-all`); en la spec 009, por liberar, el de cancelar y devolver (`sales.return`)
+- RS3.b Tests de rechazo por canal IPC sin sesión o sin permiso (P9) — estado: mitigada (v0.2.0): matriz de `src/main/ipc/access.test.ts` y `e2e/access.e2e.ts` (spec 002); sigue mitigada: los canales del catálogo (spec 003) y de existencias (spec 004) están en las dos, y los de ventas (specs 008 y 009, por liberar) también
 
 ### RS4 · Alta — Renderer comprometido con acceso al sistema (A05/A08: configuración, integridad)
 Un XSS en el renderer con Electron mal configurado da acceso a archivos y procesos.

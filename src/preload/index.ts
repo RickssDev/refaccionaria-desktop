@@ -39,6 +39,7 @@ const api: Api = {
   quoteSale: (input) => invoke('sale:quote', input),
   completeSale: (input) => invoke('sale:complete', input),
   completeDiscountedSale: (input) => invoke('sale:complete-discounted', input),
+  returnSale: (input) => invoke('sale:return', input),
   getMySales: (input) => invoke('sale:mine', input),
   listSales: (input) => invoke('sale:list', input),
   getBackups: () => invoke('backup:overview'),

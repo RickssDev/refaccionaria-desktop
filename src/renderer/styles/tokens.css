@@ -1,5 +1,5 @@
 /*
- * Tokens de docs/design/system.md (v2.2.0). Único archivo con valores literales (P22, stylelint).
+ * Tokens de docs/design/system.md (v2.3.0). Único archivo con valores literales (P22, stylelint).
  * Un valor nuevo se añade primero a system.md.
  */
 :root {
@@ -90,6 +90,8 @@
   --page-counter: 90rem;
   --note-width: 32rem;
   --col-quantity: 4.5rem;
+  --col-back: 8.5rem; /* cuánto regresa (spec 009) */
+  --col-condition: 15rem; /* buena o dañada (spec 009) */
   --tooth: 8px; /* remate dentado de la nota */
   --note-clear: 124px; /* barra y márgenes: lo que la nota deja libre a lo alto */
   --note-height: calc(100vh - var(--note-clear));

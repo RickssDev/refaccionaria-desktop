@@ -57,7 +57,7 @@ describe('preparar un respaldo (005 CA7, CA9)', () => {
     expect(hash(source)).toBe(before)
     expect(readdirSync(dataDir)).toEqual([PREPARED_FILE])
     const db = new DatabaseSync(join(dataDir, PREPARED_FILE), { readOnly: true })
-    expect(db.prepare('SELECT MAX(version) AS v FROM schema_migrations').get()).toEqual({ v: 5 })
+    expect(db.prepare('SELECT MAX(version) AS v FROM schema_migrations').get()).toEqual({ v: 6 })
     db.close()
     cleanPrepared(dataDir)
     expect(readdirSync(dataDir)).toEqual([])

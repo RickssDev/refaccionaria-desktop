@@ -48,6 +48,12 @@ test('crear admin, salir, entrar, consultar el catálogo, copiar un respaldo y a
   await expect(window.getByRole('heading', { level: 1, name: 'Venta F-000001 guardada' })).toBeVisible()
   await act(window, 'Ver en Ventas')
   await expect(window.getByRole('radio', { name: 'Venta F-000001' })).toBeVisible()
+  // Y su cancelación (009).
+  await window.getByRole('radio', { name: 'Venta F-000001' }).focus()
+  await act(window, 'Cancelar venta')
+  await window.getByLabel('Motivo').fill('Cobro equivocado')
+  await act(window, 'Cancelar la venta')
+  await expect(window.getByRole('heading', { level: 1, name: 'Venta F-000001 cancelada' })).toBeVisible()
   await act(window, 'Usuarios')
   await expect(window.getByRole('heading', { level: 1, name: 'Usuarios' })).toBeVisible()
   const usb = mkdtempSync(join(tmpdir(), 'refaccionaria-usb-'))

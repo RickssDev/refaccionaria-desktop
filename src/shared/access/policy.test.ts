@@ -3,7 +3,7 @@ import { can, PERMISSIONS, rolesFor, type Action } from './policy'
 
 // RS3.a: una sola matriz acción → roles que usan el main (guardas) y el renderer (mostrar u ocultar).
 describe('matriz de permisos (CA9)', () => {
-  it('fija exactamente las acciones de las specs 002 a 008', () => {
+  it('fija exactamente las acciones de las specs 002 a 009', () => {
     expect(PERMISSIONS).toEqual({
       'session.logout': ['admin', 'empleado'],
       'account.change-password': ['admin', 'empleado'],
@@ -15,7 +15,8 @@ describe('matriz de permisos (CA9)', () => {
       'backups.manage': ['admin'],
       'sales.sell': ['admin', 'empleado'],
       'sales.discount': ['admin'],
-      'sales.read-all': ['admin']
+      'sales.read-all': ['admin'],
+      'sales.return': ['admin']
     })
   })
 
@@ -27,6 +28,7 @@ describe('matriz de permisos (CA9)', () => {
     expect(can('empleado', 'sales.sell')).toBe(true)
     expect(can('empleado', 'sales.discount')).toBe(false)
     expect(can('empleado', 'sales.read-all')).toBe(false)
+    expect(can('empleado', 'sales.return')).toBe(false)
     expect(can('empleado', 'session.logout')).toBe(true)
     expect(can('empleado', 'account.change-password')).toBe(true)
     expect(can('empleado', 'users.manage')).toBe(false)

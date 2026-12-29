@@ -1,12 +1,13 @@
 import { moneyProblem, tooLong } from './catalog-rules'
 import { parseCents } from './money'
 import { formatQuantity, MAX_MILLI, parseQuantity, problemText, type Unit } from './quantity'
+import { RETURN_NAMES } from './returns-rules'
 
 /** Reglas de un movimiento (CA3–CA6). Las usan el servicio del main, que manda, y la captura. */
 export const MOVEMENT_KINDS = ['entrada', 'conteo', 'merma', 'uso', 'otro'] as const
 export type MovementKind = (typeof MOVEMENT_KINDS)[number]
-/** Los que se leen en un historial: una venta la registra el mostrador, nunca la captura (008 CA6). */
-export const HISTORY_KINDS = [...MOVEMENT_KINDS, 'venta'] as const
+/** Los que se leen en un historial: una venta, una cancelación o una devolución nunca se capturan a mano (008 CA6, 009 CA4). */
+export const HISTORY_KINDS = [...MOVEMENT_KINDS, 'venta', 'cancelacion', 'devolucion'] as const
 export type HistoryKind = (typeof HISTORY_KINDS)[number]
 export const NOTE_LIMIT = 200
 
@@ -79,7 +80,7 @@ export function movementWarnings(draft: MovementDraft, product: StockState & { p
 }
 
 /** Cómo se lee cada tipo en la captura, el historial y el catálogo. */
-export const MOVEMENT_NAMES: Record<HistoryKind, string> = { entrada: 'Entrada', conteo: 'Conteo', merma: 'Merma o daño', uso: 'Uso en el taller', otro: 'Otro', venta: 'Venta' }
+export const MOVEMENT_NAMES: Record<HistoryKind, string> = { entrada: 'Entrada', conteo: 'Conteo', merma: 'Merma o daño', uso: 'Uso en el taller', otro: 'Otro', venta: 'Venta', ...RETURN_NAMES }
 
 /** «Por surtir» (CA9): agotado o en su mínimo o menos. «Sin contar» nunca cuenta. */
 export const isLowStock = ({ stockMilli, minMilli }: { stockMilli: number | null; minMilli: number | null }): boolean =>

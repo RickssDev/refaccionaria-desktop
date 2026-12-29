@@ -10,7 +10,7 @@ import type { AuthState } from '@shared/schemas/auth'
 import type { AuditEvent } from '@shared/schemas/audit'
 import type { BackupKind, BackupOverview, CopyResult } from '@shared/schemas/backups'
 import type { CatalogOptions, Product, SearchInput } from '@shared/schemas/catalog'
-import type { Sale, SalesPage } from '@shared/schemas/sales'
+import type { Sale, SaleReturn, SalesPage } from '@shared/schemas/sales'
 import type { StockMovement } from '@shared/schemas/stock'
 import type { UserListItem } from '@shared/schemas/users'
 import { AppShell } from '../app/app-shell'
@@ -28,11 +28,11 @@ import '../styles/base.css'
  * mi-contrasena | empleado | catalogo | catalogo-moto | catalogo-lista | ficha | alta | movimiento |
  * ajuste | motos-categorias | catalogo-aviso | restaurar | restaurar-espera | restaurar-pc-nueva | respaldos |
  * mostrador | mostrador-(vacia | problema | precio) | cobro-(efectivo | falta | tarjeta | tarjeta-error) |
- * venta-terminada | ventas | ventas-empleado |
+ * venta-terminada | ventas | ventas-(abierta | empleado | devuelta | regreso) | cancelar | devolver | devolver-(error | terminada) |
  * respaldos-(al-dia | nunca | copiando | terminada | mismo-disco | sin-disco | fallida | diario-fallido | vacio)`
  */
 type BackupState = 'al-dia' | 'nunca' | 'copiando' | 'terminada' | 'mismo-disco' | 'sin-disco' | 'fallida' | 'diario-fallido' | 'vacio'
-type SaleScreen = 'mostrador' | 'mostrador-vacia' | 'mostrador-problema' | 'mostrador-precio' | 'cobro-efectivo' | 'cobro-falta' | 'cobro-tarjeta' | 'cobro-tarjeta-error' | 'venta-terminada' | 'ventas' | 'ventas-empleado'
+type SaleScreen = 'mostrador' | 'mostrador-vacia' | 'mostrador-problema' | 'mostrador-precio' | 'cobro-efectivo' | 'cobro-falta' | 'cobro-tarjeta' | 'cobro-tarjeta-error' | 'venta-terminada' | 'ventas' | 'ventas-empleado' | 'ventas-abierta' | 'ventas-devuelta' | 'ventas-regreso' | 'cancelar' | 'devolver' | 'devolver-error' | 'devolver-terminada'
 type Screen = SaleScreen | 'respaldos' | `respaldos-${BackupState}` | 'catalogo-aviso' | 'restaurar' | 'restaurar-espera' | 'restaurar-pc-nueva' | 'catalogo' | 'catalogo-moto' | 'catalogo-lista' | 'ficha' | 'alta' | 'movimiento' | 'ajuste' | 'motos-categorias' | 'crear-admin' | 'entrada' | 'entrada-espera' | 'contrasena-nueva' | 'marco' | 'bitacora' | 'mi-contrasena' | 'empleado'
 const screen = (new URLSearchParams(location.search).get('pantalla') ?? 'marco') as Screen
 
@@ -45,7 +45,7 @@ let users: UserListItem[] = [
   { id: uuid(3), name: 'Pedro Sánchez', role: 'empleado', active: false, isSelf: false, isLastAdmin: false }
 ]
 const employee = screen === 'empleado' || screen === 'ventas-empleado'
-const atCounter = /^(mostrador|cobro|venta)/.test(screen)
+const atCounter = /^(mostrador|cobro|venta|cancelar|devolver)/.test(screen)
 let session: AuthState['session'] =
   screen === 'crear-admin' || screen === 'restaurar-pc-nueva' || screen.startsWith('entrada')
     ? null
@@ -191,14 +191,24 @@ const overview: BackupOverview = {
 const copied = (folder: string, counts: 'yes' | 'same-disk' | 'unknown-disk'): Promise<IpcResult<CopyResult>> => ok({ status: 'ok', name: 'Refaccionaria 2026-12-23 095200.sqlite', folder, counts })
 const restorable = { status: 'ready', token: uuid(500), at: month(20, 9, 3), brings: { products: 398, users: 3, sales: 337 } } as const
 
-// Ventas de ejemplo de docs/specs/008-…/design/candidatos/c1-ventas.html.
+// Ventas de ejemplo de docs/specs/009-…/design/candidatos/c1-ventas.html.
 const today = (hours: number, minutes: number) => new Date().setHours(hours, minutes, 0, 0)
-const soldLine = (code: string, quantityMilli: number, priceCents?: number): Sale['lines'][number] => {
+const soldLine = (code: string, quantityMilli: number, priceCents?: number): Omit<Sale['lines'][number], 'position'> => {
   const p = counterProducts().find((item) => item.code === code)!
   const price = priceCents ?? p.priceCents
   return { code, name: p.name, unit: p.unit, quantityMilli, listPriceCents: p.priceCents, priceCents: price, amountCents: lineAmount(quantityMilli, price) }
 }
-const sold = (folio: number, occurredAt: number, actorName: string, received: number | null, operationNumber: string | null, lines: Sale['lines']): Sale => ({
+let returnSeq = 9
+const returnOf = (kind: SaleReturn['kind'], occurredAt: number, reason: string, condition: SaleReturn['lines'][number]['condition'], position: number, line: ReturnType<typeof soldLine>): SaleReturn => ({
+  seq: returnSeq--,
+  kind,
+  occurredAt,
+  totalCents: line.amountCents,
+  reason,
+  actorName: 'Rosa Méndez',
+  lines: [{ position, code: line.code, name: line.name, unit: line.unit, quantityMilli: line.quantityMilli, amountCents: line.amountCents, condition }]
+})
+const sold = (folio: number, occurredAt: number, actorName: string, received: number | null, operationNumber: string | null, lines: ReturnType<typeof soldLine>[], returns: SaleReturn[] = []): Sale => ({
   folio,
   occurredAt,
   actorName,
@@ -206,30 +216,41 @@ const sold = (folio: number, occurredAt: number, actorName: string, received: nu
   operationNumber,
   totalCents: lines.reduce((total, l) => total + l.amountCents, 0),
   receivedCents: received,
-  lines
+  lines: lines.map((line, i) => ({ position: i + 1, ...line })),
+  returns
 })
+const spark = returnOf('devolucion', today(13, 20), 'Salió floja la rosca', 'danada', 1, soldLine('0021', 1000))
+const brakes = returnOf('devolucion', today(13, 55), 'No le quedaron a su moto', 'buena', 2, soldLine('0112', 1000))
+const old = returnOf('devolucion', today(10, 40), 'Compró la medida equivocada', 'buena', 1, soldLine('0103', 1000))
+// Al devolver, todavía no regresan las balatas de la 123.
 const sales: Sale[] = [
-  sold(124, today(13, 42), 'Rosa Méndez', 150_000, null, ['0103', '0055', '0021', '0067', '0080', '0081', '0082', '0044'].map((code) => soldLine(code, { '0055': 1500, '0021': 2000, '0044': 500 }[code] ?? 1000, code === '0067' ? 12_000 : undefined))),
-  sold(123, today(12, 58), 'Rosa Méndez', null, '84512067331', [soldLine('0080', 2000), soldLine('0098', 1000, 10_000)]),
-  sold(122, today(12, 10), 'Luis Ortega', 10_000, null, [soldLine('0021', 1000)]),
-  sold(121, today(11, 35), 'Luis Ortega', 20_000, null, [soldLine('0103', 1000)]),
-  sold(120, today(10, 20), 'Rosa Méndez', null, '70442918', [soldLine('0112', 2000), soldLine('0044', 2000)])
+  sold(124, today(13, 42), 'Rosa Méndez', 80_000, null, [soldLine('0103', 1000), soldLine('0055', 1000), soldLine('0021', 2000), soldLine('0067', 1000, 12_000), soldLine('0081', 1000)]),
+  sold(123, today(13, 10), 'Luis Ortega', null, '84512067331', [soldLine('0021', 2000), soldLine('0112', 1000), soldLine('0067', 1000, 12_000), soldLine('0055', 1500), soldLine('0080', 1000)], screen.startsWith('devolver') ? [spark] : [brakes, spark]),
+  sold(122, today(12, 26), 'Luis Ortega', 20_000, null, [soldLine('0103', 1000)]),
+  sold(121, today(11, 58), 'Luis Ortega', 10_000, null, [soldLine('0021', 1000)], [returnOf('cancelacion', today(12, 5), 'Se cobró dos veces', 'buena', 1, soldLine('0021', 1000))])
 ]
-const pageOf = (list: Sale[], date: string): SalesPage => {
+const pageOf = (list: Sale[], date: string, all = true): SalesPage => {
   const sum = (method: Sale['method']) => list.filter((s) => s.method === method).reduce((total, s) => total + s.totalCents, 0)
-  return { sales: list, next: null, day: { date, count: list.length, cashCents: sum('efectivo'), cardCents: sum('tarjeta') } }
+  const backs = !all || list.length === 0 ? [] : [...list.flatMap((s) => s.returns.map((back) => ({ kind: 'devolucion' as const, folio: s.folio, soldAt: s.occurredAt, back }))), { kind: 'devolucion' as const, folio: 98, soldAt: month(22, 16, 0), back: old }]
+  const cancellations = backs.filter((b) => b.back.kind === 'cancelacion').length
+  return {
+    entries: [...list.map((sale) => ({ kind: 'venta' as const, sale: all ? sale : { ...sale, returns: sale.returns.map((b) => ({ ...b, reason: null, actorName: null })) } })), ...backs].sort((a, b) => (b.kind === 'venta' ? b.sale.occurredAt : b.back.occurredAt) - (a.kind === 'venta' ? a.sale.occurredAt : a.back.occurredAt)),
+    next: null,
+    day: { date, count: list.length, cashCents: sum('efectivo'), cardCents: sum('tarjeta'), returned: all ? { cents: backs.reduce((total, b) => total + b.back.totalCents, 0), cancellations, returns: backs.length - cancellations } : null }
+  }
 }
 
 const api: Api = {
   quoteSale: ({ productIds }) => ok({ pieces: productIds.flatMap((id) => products.filter((p) => p.id === id)).map(({ id, ...p }) => ({ productId: id, code: p.code, name: p.name, unit: p.unit, priceCents: p.priceCents, costCents: p.costCents, stockMilli: p.stockMilli, active: p.active })) }),
   completeSale: () => ok({ status: 'ok', folio: 124, totalCents: 133_300, changeCents: 16_700 }),
   completeDiscountedSale: () => ok({ status: 'ok', folio: 124, totalCents: 133_300, changeCents: 16_700 }),
-  getMySales: () => ok(pageOf(sales.filter((s) => s.actorName === 'Luis Ortega'), dateOf(now))),
+  getMySales: () => ok(pageOf(sales.filter((s) => s.actorName === 'Luis Ortega'), dateOf(now), false)),
   listSales: (input) => {
     if (!('search' in input)) return ok(pageOf(!input.day || input.day === dateOf(now) ? sales : [], input.day ?? dateOf(now)))
     const wanted = parseSaleSearch(input.search)
-    return ok({ sales: sales.filter((s) => s.folio === wanted?.folio || (s.operationNumber !== null && s.operationNumber === wanted?.operation)), next: null, day: null })
+    return ok({ entries: sales.filter((s) => s.folio === wanted?.folio || (s.operationNumber !== null && s.operationNumber === wanted?.operation)).map((sale) => ({ kind: 'venta' as const, sale })), next: null, day: null })
   },
+  returnSale: () => ok({ status: 'ok', refundCents: 16_500, saleTotalCents: 94_250, returnedCents: 23_000 }),
   getBackups: () => ok(overview),
   copyToUsb: () =>
     state === 'copiando'
@@ -294,7 +315,7 @@ const api: Api = {
   getStockHistory: () => ok({ movements, next: null })
 }
 
-const sections: Partial<Record<Screen, Section>> = { ventas: 'sales', 'ventas-empleado': 'sales', ...Object.fromEntries(['catalogo', 'catalogo-moto', 'catalogo-lista', 'catalogo-aviso', 'ficha', 'alta', 'movimiento', 'ajuste', 'motos-categorias'].map((s) => [s, 'catalog'])), marco: 'users', bitacora: 'audit', 'mi-contrasena': 'account', empleado: 'account', ...(screen.startsWith('respaldos') || screen === 'restaurar' || screen === 'restaurar-espera' ? { [screen]: 'backups' as const } : {}) }
+const sections: Partial<Record<Screen, Section>> = { ...Object.fromEntries(['ventas', 'ventas-abierta', 'ventas-empleado', 'ventas-devuelta', 'ventas-regreso', 'cancelar', 'devolver', 'devolver-error', 'devolver-terminada'].map((s) => [s, 'sales'])), ...Object.fromEntries(['catalogo', 'catalogo-moto', 'catalogo-lista', 'catalogo-aviso', 'ficha', 'alta', 'movimiento', 'ajuste', 'motos-categorias'].map((s) => [s, 'catalog'])), marco: 'users', bitacora: 'audit', 'mi-contrasena': 'account', empleado: 'account', ...(screen.startsWith('respaldos') || screen === 'restaurar' || screen === 'restaurar-espera' ? { [screen]: 'backups' as const } : {}) }
 
 // En «entrada-espera» se ven a la vez los dos estados de c6: un intento fallido y un perfil en espera.
 if (screen === 'entrada-espera') {
@@ -419,7 +440,27 @@ if (/^(mostrador|cobro|venta-)/.test(screen))
     type(input, screen === 'cobro-falta' ? '1,300.00' : screen === 'cobro-tarjeta-error' ? '4152' : card ? '84512067331' : '1,500.00')
     if (screen === 'venta-terminada' || screen === 'cobro-tarjeta-error') document.querySelector<HTMLFormElement>('.pay')!.requestSubmit()
   })()
-if (screen === 'ventas') void (async () => (await wait<HTMLElement>('#venta-124')).click())()
+const saleShown: Partial<Record<Screen, string>> = { 'ventas-abierta': 'venta-124', cancelar: 'venta-124', 'ventas-regreso': 'regreso-7', 'ventas-empleado': 'venta-123', 'ventas-devuelta': 'venta-123', devolver: 'venta-123', 'devolver-error': 'venta-123', 'devolver-terminada': 'venta-123' }
+if (saleShown[screen])
+  void (async () => {
+    ;(await wait<HTMLElement>(`#${saleShown[screen]}`)).click()
+    if (screen === 'cancelar') {
+      await press('Cancelar venta')
+      type(await wait<HTMLInputElement>('.back input'), 'Se cobró a otro cliente')
+      return document.querySelectorAll<HTMLElement>('.cond')[2]!.querySelectorAll('input')[1]!.click()
+    }
+    if (!screen.startsWith('devolver')) return
+    await press('Devolver piezas')
+    const failing = screen === 'devolver-error'
+    const reason = await wait<HTMLInputElement>('.back input')
+    const [sparks, brakesQuantity] = document.querySelectorAll<HTMLInputElement>('.ret__q input')
+    type(brakesQuantity!, '1')
+    if (failing) type(sparks!, '2')
+    else type(reason, 'No le quedaron a su moto')
+    document.querySelectorAll('.cond')[failing ? 0 : 1]!.querySelectorAll<HTMLElement>('input')[failing ? 1 : 0]!.click()
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    if (screen !== 'devolver') document.querySelector<HTMLFormElement>('form.counter')!.requestSubmit()
+  })()
 
 const root = document.getElementById('root')
 if (!root) throw new Error('falta #root')

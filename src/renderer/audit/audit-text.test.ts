@@ -192,6 +192,19 @@ describe('textos de la bitácora · respaldos (005 CA14)', () => {
     expect(of('sale.completed', {})).toEqual(['Venta', null])
   })
 
+  it('una cancelación o devolución dice cuánto se regresó, qué piezas, cómo venían y por qué (009 CA12)', () => {
+    const lines = [{ code: '0021', name: 'Bujía', unit: 'pieza', quantityMilli: 2000, condition: 'danada' }, { code: '0055', name: 'Aceite', unit: 'litro', quantityMilli: 1500, condition: 'buena' }]
+    expect(of('sale.cancelled', { refundCents: 27_250, saleMethod: 'efectivo', reason: 'Se cobró a otro cliente', lines })).toEqual([
+      'Venta cancelada',
+      'se regresó $272.50 en efectivo · 0021 Bujía, 2 piezas, dañada; 0055 Aceite, 1.5 litros, buena · motivo: «Se cobró a otro cliente»'
+    ])
+    expect(of('sale.returned', { refundCents: 6_500, saleMethod: 'tarjeta', reason: 'Rosca floja', lines: [{ ...lines[0], quantityMilli: 1000 }] })).toEqual([
+      'Devolución',
+      'se regresó $65.00 en efectivo · la venta se pagó con tarjeta · 0021 Bujía, 1 pieza, dañada · motivo: «Rosca floja»'
+    ])
+    expect(of('sale.returned', { refundCents: 1 })).toEqual(['Devolución', null])
+  })
+
   it('un intento de restaurar con perfiles ya creados se entiende', () => {
     expect(of('access.denied', { channel: 'setup:restore', reason: 'profiles-exist' }, 'rechazado')).toEqual(['Acceso denegado', 'restaurar como PC nueva: ya hay perfiles'])
     expect(of('access.denied', { channel: 'users:list', reason: 'role' }, 'rechazado')).toEqual(['Acceso denegado', 'users:list'])

@@ -12,7 +12,7 @@ let call: (name: string, ...args: unknown[]) => Promise<{ ok: boolean; data?: Re
 
 beforeEach(async () => {
   base = await catalogBase()
-  const setup = buildChannels({ status: { version: '0.8.0', schemaVersion: 5, state: 'ready' }, db: base.db, logger: base.logger, quit: () => undefined })
+  const setup = buildChannels({ status: { version: '0.9.0', schemaVersion: 6, state: 'ready' }, db: base.db, logger: base.logger, quit: () => undefined })
   const handlers = new Map<string, (event: unknown, ...args: unknown[]) => unknown>()
   registerChannels(setup.definitions, {
     ipc: { handle: (name, listener) => void handlers.set(name, listener) },
@@ -45,11 +45,11 @@ const nothingSold = () => {
 describe('canales sale:* (008 CA10, CA11, CA13)', () => {
   it('un empleado vende y ve su venta; el administrador la encuentra', async () => {
     expect((await call('sale:complete', sale())).data).toEqual({ status: 'ok', folio: 1, totalCents: 18_900, changeCents: 1_100 })
-    expect((await call('sale:mine', {})).data).toMatchObject({ next: null, day: { count: 1, cashCents: 18_900 }, sales: [{ folio: 1, actorName: 'Luis' }] })
+    expect((await call('sale:mine', {})).data).toMatchObject({ next: null, day: { count: 1, cashCents: 18_900, returned: null }, entries: [{ sale: { folio: 1, actorName: 'Luis' } }] })
     as('admin')
-    expect((await call('sale:mine', {})).data).toMatchObject({ sales: [] })
-    expect((await call('sale:list', { search: 'F-000001' })).data).toMatchObject({ day: null, sales: [{ folio: 1 }] })
-    expect((await call('sale:list', { day: '2020-01-01' })).data).toMatchObject({ day: { count: 0 }, sales: [] })
+    expect((await call('sale:mine', {})).data).toMatchObject({ entries: [] })
+    expect((await call('sale:list', { search: 'F-000001' })).data).toMatchObject({ day: null, entries: [{ sale: { folio: 1 } }] })
+    expect((await call('sale:list', { day: '2020-01-01' })).data).toMatchObject({ day: { count: 0 }, entries: [] })
   })
 
   it('el precio distinto de un empleado se rechaza por los dos canales, sin guardar nada, y queda registrado (TM1)', async () => {
@@ -113,7 +113,9 @@ describe('canales sale:* (008 CA10, CA11, CA13)', () => {
       ['sale:quote', { productIds: Array.from({ length: 101 }, newId) }],
       ['sale:mine', { userId: base.adminId }],
       ['sale:mine', { day: '2026-12-01' }],
-      ['sale:mine', { before: 0 }],
+      ...[0, { at: 1, kind: 'venta' }, { at: 1, kind: 'otra', seq: 1 }, { at: 1.5, kind: 'venta', seq: 1 }, { at: 1, kind: 'venta', seq: 0 }, { at: 1, kind: 'venta', seq: 1, day: 'x' }].flatMap((before) =>
+        ['sale:mine', 'sale:list'].map((name): [string, unknown] => [name, { before }])
+      ),
       ['sale:list', { day: 'ayer' }],
       ['sale:list', { day: '2026-02-30' }],
       ['sale:list', { search: 5 }],
@@ -129,6 +131,46 @@ describe('canales sale:* (008 CA10, CA11, CA13)', () => {
   it('una búsqueda con instrucciones no encuentra nada (TM9)', async () => {
     await call('sale:complete', sale())
     as('admin')
-    for (const search of ["' OR 1=1 --", '1 OR 1=1', '*', '1; DROP TABLE sales']) expect((await call('sale:list', { search })).data, search).toMatchObject({ sales: [] })
+    for (const search of ["' OR 1=1 --", '1 OR 1=1', '*', '1; DROP TABLE sales']) expect((await call('sale:list', { search })).data, search).toMatchObject({ entries: [] })
+  })
+
+  const cancel = (over: object = {}) => ({ kind: 'cancelacion', id: newId(), folio: 1, lines: [{ position: 1, condition: 'buena' }], reason: 'Cobro equivocado', ...over })
+  const back = (over: object = {}, first: object = {}) => ({ kind: 'devolucion', id: newId(), folio: 1, lines: [{ position: 1, quantity: '1', condition: 'buena', ...first }], reason: 'No le quedó', ...over })
+  const nothingReturned = () => expect(base.db.prepare('SELECT COUNT(*) AS n FROM sale_returns').get()).toEqual({ n: 0 })
+
+  it('el administrador devuelve y cancela; el empleado o nadie, no, y queda registrado (009 CA9, TM1)', async () => {
+    await call('sale:complete', sale())
+    for (const who of ['empleado', null] as const) {
+      as(who)
+      for (const input of [cancel(), back()]) expect(await call('sale:return', input)).toMatchObject(FORBIDDEN)
+    }
+    nothingReturned()
+    expect(base.events().filter((e) => e.action === 'access.denied').map((e) => (e.detail as { channel: string }).channel)).toEqual(Array(4).fill('sale:return'))
+    as('admin')
+    expect((await call('sale:return', back())).data).toEqual({ status: 'ok', refundCents: 18_900, saleTotalCents: 18_900, returnedCents: 18_900 })
+    expect((await call('sale:return', cancel())).data).toEqual({ status: 'has-returns' })
+    expect((await call('sale:list', {})).data).toMatchObject({ day: { returned: { cents: 18_900, returns: 1 } }, entries: [{ kind: 'devolucion', folio: 1 }, { kind: 'venta' }] })
+    as('empleado')
+    expect((await call('sale:mine', {})).data).toMatchObject({ entries: [{ sale: { returns: [{ reason: null, actorName: null }] } }] })
+  })
+
+  it('rechaza una cancelación o devolución con otra forma, sin tocar la base (009 CA11, TM7)', async () => {
+    await call('sale:complete', sale())
+    as('admin')
+    const many = Array.from({ length: 101 }, (_, i) => ({ position: i + 1, quantity: '1', condition: 'buena' }))
+    const bad = [
+      ...[{ id: 'x' }, { folio: 0 }, { folio: 'F-000001' }, { reason: 5 }, { reason: undefined }, { reason: 'x'.repeat(1001) }, { lines: [] }, { kind: 'cambio' }, { refundCents: 1 }, { actorName: 'Otra' }, { occurredAt: 1 }].flatMap((over) => [cancel(over), back(over)]),
+      ...[{ position: 0 }, { position: 101 }, { position: 1.5 }, { quantity: 1 }, { quantity: '1'.repeat(101) }, { condition: 'usada' }, { condition: null }, { amountCents: 1 }].map((first) => back({}, first)),
+      back({ lines: many }),
+      back({ lines: [many[0], many[0]] }),
+      cancel({ lines: [{ position: 1, condition: 'buena', quantity: '1' }] }),
+      cancel({ lines: [{ position: 1, condition: 'buena' }, { position: 1, condition: 'danada' }] })
+    ]
+    for (const input of bad) expect(await call('sale:return', input), JSON.stringify(input).slice(0, 160)).toMatchObject(INVALID)
+    expect((await call('sale:return', back({}, { quantity: '-1' }))).data).toMatchObject({ status: 'invalid', lines: [{ position: 1 }] })
+    nothingReturned()
+    const reason = "'); DROP TABLE sale_returns; --"
+    expect((await call('sale:return', back({ reason }))).data).toMatchObject({ status: 'ok' })
+    expect(base.db.prepare('SELECT reason FROM sale_returns').all()).toEqual([{ reason }])
   })
 })

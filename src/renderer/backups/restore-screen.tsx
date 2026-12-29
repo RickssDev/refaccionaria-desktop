@@ -159,7 +159,7 @@ export function RestoreScreen({
                 <strong>
                   Se perderá todo lo hecho después del {day} a las <span className="mono">{timeText(at)}</span>:
                 </strong>{' '}
-                ventas, productos, existencias y perfiles. La bitácora se conserva completa.
+                ventas, cancelaciones, devoluciones, productos, existencias y perfiles. La bitácora se conserva completa.
               </p>
               {openNote && <p>También se pierde la nota sin cobrar que está en el mostrador.</p>}
             </div>

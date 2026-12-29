@@ -1,7 +1,7 @@
 ---
 status: draft            # draft | approved (solo el usuario aprueba)
 source: chosen
-version: 2.2.0
+version: 2.3.0
 html: docs/design/system.html
 canvas: null
 widths: [390, 1440]          # del ciclo del sistema; pantallas del escritorio: 1366, 1920
@@ -104,6 +104,7 @@ Cada token de tamaño declara su **modo**: `fijo`, `fluido` o `corte N px`. `--s
 - Mostrador (spec 008): ancho de la pantalla `--page-counter` 90rem · columna de la nota `--note-width` 32rem ·
   cantidad `--col-quantity` 4.5rem · remate dentado `--tooth` 8px · lo que la nota deja libre a lo alto `--note-clear`
   124px. `--text-total` es para el total y el cambio al cobrar, que se leen de lejos.
+- Devoluciones (spec 009): cuánto regresa `--col-back` 8.5rem · buena o dañada `--col-condition` 15rem.
 - Filtros de la franja de búsqueda (spec 003): moto `--filter-vehicle` 20rem · categoría `--filter-category` 13rem.
 
 ## Componentes
@@ -217,6 +218,23 @@ Al guardar, el título dice el folio y la cifra grande es el cambio que se entre
 ### Ventas (spec 008)
 Efectivo, tarjeta y total cobrado en una cuenta de tres columnas; debajo, el día y el buscador, y cada venta como
 Renglón elegible que se abre con sus piezas. El empleado no ve el día ni el buscador.
+
+Con devoluciones (spec 009), la cuenta dice en grande lo que **queda** y debajo lo cobrado y lo regresado; la lista
+mezcla ventas y dinero regresado por hora, con signo menos y la palabra «Devolución» o «Cancelación». Columnas: folio
+`--col-price` · hora `--col-price` · quién · forma · estado `--col-size` · importe `--col-stock`; en una búsqueda, la
+fecha va sobre la hora.
+
+### Etiqueta de estado (spec 009)
+Texto en negrita con contorno, nunca solo color: «Con devolución» en aviso; «Cancelada» y «Devuelta» en peligro.
+
+### Renglón de devolución (spec 009)
+Pieza con código y precio cobrado · cuánto regresa «de 1 pza» · Buena o Dañada · importe. El que lleva cantidad tiene
+filete negro; el que tiene un problema, fondo `--color-danger-bg`, filete `--color-danger` y el texto debajo; el que ya
+se devolvió completo, sin campos y con «Ya se devolvió». A la derecha, la nota con el dinero a `--text-total`, que se
+entrega en efectivo, el motivo y confirmar.
+
+### Buena o Dañada (spec 009)
+Dos opciones juntas de 44 px de alto; la elegida en `--sol-1` con contorno de tinta y negrita.
 
 ### Hoja de remisión y nota
 Superficie `--color-surface` con borde, sombra mínima y **remate dentado** abajo. Encabezado con
@@ -364,3 +382,4 @@ sistema; peso ≤ 300 kB.
 | 2026-12-28 | diseño | Cambios de la spec 006 (candidato c2) | Versión 2.0.0: colores del logo del cliente en lugar de papel crema y azul de sello; Barra negra con franjas, elegido amarillo, botón de peligro, íconos en avisos y errores, ícono del programa; el sello deja de ir girado | usuario · /design-spec 006 · docs/specs/006-colores-marca/design.md |
 | 2026-12-28 | diseño | Cambios de la spec 007 | Versión 2.1.0: sin `<kbd>` en botones, campos ni Barra; ninguna pantalla nombra teclas. Sin colores ni tokens nuevos | usuario · docs/specs/007-sin-atajos/design.md |
 | 2026-12-29 | diseño | Cambios de la spec 008 | Versión 2.2.0: mostrador, nota, cobro y ventas; seis secciones en la Barra; tokens de medida. Sin colores nuevos | usuario · docs/specs/008-venta-mostrador/design.md |
+| 2026-12-29 | diseño | Cambios de la spec 009 | Versión 2.3.0: etiqueta de estado, renglón de devolución, buena o dañada, y lo regresado en «Ventas»; tokens `--col-back` y `--col-condition`. Sin colores nuevos | usuario · docs/specs/009-cancelaciones-devoluciones/design.md |
