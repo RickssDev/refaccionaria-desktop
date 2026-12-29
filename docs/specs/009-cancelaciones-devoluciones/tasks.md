@@ -85,13 +85,14 @@ Formato:
 - [x] T053 Abrir la captura desde «Ventas», terminar y volver al mismo lugar; preguntar al salir con algo escrito — `src/renderer/sales/sales-screen.tsx`, `src/renderer/sales/return-screen.tsx`, `src/renderer/app/app-shell.tsx` — hecho cuando: T020 y T021 pasan completas — cubre: CA1, CA2, CA6, CA9 — depende: T021, T051, T052
 
 ## Integración y documentación
-- [ ] T060 Añadir las vistas de diseño y medirlas — `src/renderer/design-preview/main.tsx` — hecho cuando: `evaluate.mjs` pasa con los `criterios*.json` sobre las pantallas reales a 1366 y 1920 px · verificación manual: el usuario las ve — cubre: CA1, CA2, CA7 — depende: T053
+- [x] T060 Añadir las vistas de diseño y medirlas — `src/renderer/design-preview/main.tsx` — hecho cuando: `evaluate.mjs` pasa con los `criterios*.json` sobre las pantallas reales a 1366 y 1920 px · verificación manual: el usuario las ve — cubre: CA1, CA2, CA7 — depende: T053
   - nota: las 9 vistas pasan puertas y KPIs a 1366 y 1920 px
+  - nota: verificación manual OK 2026-12-29 (usuario)
 - [x] T061 Pasar la suite completa, lint, tipos, compilación, secretos y dependencias — `docs/specs/009-cancelaciones-devoluciones/tasks.md` — hecho cuando: todo en verde y los e2e nuevos dos veces — depende: T038, T039, T060
   - nota: 2026-12-29: 992 pruebas, lint y tipos en verde; 104 e2e en verde (sin `packaged.e2e.ts`, que necesita el instalador); `pnpm audit`: sin altas ni críticas
 - [x] T090 Actualizar arquitectura, seguridad, observabilidad y roadmap — `docs/architecture.md`, `docs/security.md`, `docs/observability.md`, `docs/roadmap.md` — hecho cuando: describen los datos, el permiso, el canal y los eventos nuevos — depende: T061
 - [x] T091 Actualizar la vuelta atrás — `docs/deployment.md` — hecho cuando: dice qué se pierde y qué respaldo se usa — depende: T061
-- [ ] T092 Marcar spec como `implemented` — `docs/specs/009-cancelaciones-devoluciones/spec.md`, `docs/specs/README.md` — hecho cuando: todo lo anterior está hecho — depende: T090, T091
+- [x] T092 Marcar spec como `implemented` — `docs/specs/009-cancelaciones-devoluciones/spec.md`, `docs/specs/README.md` — hecho cuando: todo lo anterior está hecho — depende: T090, T091
 
 ## Despliegue
 - [ ] T095 Desplegar a staging y verificar criterios de aceptación — la PC de prueba con Windows

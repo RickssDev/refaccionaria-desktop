@@ -1,7 +1,7 @@
 ---
 id: 009
 slug: cancelaciones-devoluciones
-status: approved
+status: implemented
 created: 2026-12-29
 extends: [004, 005, 008]
 ---
@@ -21,18 +21,18 @@ el dinero ni por qué. Es la segunda de tres partes del objetivo 3; la nota impr
 - Como empleado, quiero ver si una venta mía de hoy se canceló o tuvo devoluciones.
 
 ## Criterios de aceptación
-- [ ] CA1 · Dado un administrador con una venta abierta en «Ventas», cuando elige «Cancelar venta», entonces ve todas sus piezas y el total que se regresa, y al confirmar la venta queda «Cancelada». Solo se cancela completa una venta sin devoluciones; si ya tiene alguna, se devuelve lo que falta. No hay límite de días.
-- [ ] CA2 · Dado un administrador con una venta abierta, cuando elige «Devolver piezas», entonces indica cuánto regresa de cada pieza y ve al momento el dinero que se regresa, calculado con el precio que se cobró y no con el del catálogo. La venta queda «Con devolución» y dice qué se devolvió y cuánto falta; si se devolvió todo, «Devuelta».
-- [ ] CA3 · Dadas varias devoluciones de una venta, cuando se suman, entonces nunca pasan de la cantidad vendida ni del dinero cobrado de cada pieza; devolver todo en partes regresa exactamente lo cobrado, al centavo. Pedir más de lo que queda se rechaza y se dice cuánto queda.
-- [ ] CA4 · Dada una pieza que regresa, cuando se registra, entonces el administrador indica si está buena o dañada: la buena suma a la existencia y su historial muestra «Cancelación» o «Devolución» con el folio de la venta; la dañada no cambia la existencia y queda anotada en la venta. En una devolución no se confirma sin elegirlo; en una cancelación todas empiezan como buenas y se puede cambiar. Funciona también con una pieza que ya no está a la venta, sin reactivarla. (amplía 004 CA8)
-- [ ] CA5 · Dada cualquier venta, también una pagada con tarjeta, cuando se cancela o se devuelve, entonces el dinero se regresa en efectivo y así queda anotado. Si se pagó con tarjeta, la pantalla lo dice y avisa que no se haga el reembolso en la terminal.
-- [ ] CA6 · Dada una cancelación o devolución, cuando se confirma, entonces pide antes un motivo escrito de 3 a 200 caracteres; al terminar se ve el folio y cuánto dinero entregar en efectivo. Todo se guarda junto: si algo falla, no se guarda nada y lo escrito sigue en pantalla. Confirmar dos veces seguidas registra una sola.
-- [ ] CA7 · Dado un administrador en «Ventas», cuando elige un día, entonces ve lo cobrado, lo regresado y lo que queda, separado en efectivo y tarjeta. Lo regresado se resta del efectivo del día en que se regresó, no del día de la venta: las cuentas de un día pasado no cambian, y el efectivo que queda puede ser negativo. Las cancelaciones y devoluciones de ese día se ven aunque su venta sea de otro, y desde ellas se abre la venta. (amplía 008 CA9)
-- [ ] CA8 · Dado un empleado en «Ventas», cuando una venta suya de hoy se canceló o tuvo devoluciones, entonces lo ve en ella con lo que se regresó; no ve las acciones de cancelar o devolver ni las devoluciones de ventas ajenas o de otro día. (amplía 008 CA10)
-- [ ] CA9 · Dado un empleado o alguien sin sesión, cuando intenta cancelar o devolver, aunque sea sin pasar por la pantalla, entonces se rechaza, no se guarda nada y queda registrado. (abuso)
-- [ ] CA10 · Dada una cancelación o devolución guardada, cuando alguien intenta cambiarla, borrarla o deshacerla, entonces no es posible, tampoco sin pasar por la pantalla; la venta original conserva sus datos y su número de operación no se puede volver a usar. (abuso)
-- [ ] CA11 · Dada una cantidad o un motivo inválido (vacío, cero, negativo, con letras donde va un número o demasiado largo), cuando se envía, entonces se rechaza con un mensaje junto a su campo y se conserva lo escrito. (abuso)
-- [ ] CA13 · Dado un respaldo que se va a restaurar en la misma PC, cuando el administrador lo revisa, entonces el aviso de lo que se pierde nombra también las cancelaciones y devoluciones posteriores. Un respaldo de una versión anterior se puede restaurar. (amplía 008 CA15)
+- [x] CA1 · Dado un administrador con una venta abierta en «Ventas», cuando elige «Cancelar venta», entonces ve todas sus piezas y el total que se regresa, y al confirmar la venta queda «Cancelada». Solo se cancela completa una venta sin devoluciones; si ya tiene alguna, se devuelve lo que falta. No hay límite de días.
+- [x] CA2 · Dado un administrador con una venta abierta, cuando elige «Devolver piezas», entonces indica cuánto regresa de cada pieza y ve al momento el dinero que se regresa, calculado con el precio que se cobró y no con el del catálogo. La venta queda «Con devolución» y dice qué se devolvió y cuánto falta; si se devolvió todo, «Devuelta».
+- [x] CA3 · Dadas varias devoluciones de una venta, cuando se suman, entonces nunca pasan de la cantidad vendida ni del dinero cobrado de cada pieza; devolver todo en partes regresa exactamente lo cobrado, al centavo. Pedir más de lo que queda se rechaza y se dice cuánto queda.
+- [x] CA4 · Dada una pieza que regresa, cuando se registra, entonces el administrador indica si está buena o dañada: la buena suma a la existencia y su historial muestra «Cancelación» o «Devolución» con el folio de la venta; la dañada no cambia la existencia y queda anotada en la venta. En una devolución no se confirma sin elegirlo; en una cancelación todas empiezan como buenas y se puede cambiar. Funciona también con una pieza que ya no está a la venta, sin reactivarla. (amplía 004 CA8)
+- [x] CA5 · Dada cualquier venta, también una pagada con tarjeta, cuando se cancela o se devuelve, entonces el dinero se regresa en efectivo y así queda anotado. Si se pagó con tarjeta, la pantalla lo dice y avisa que no se haga el reembolso en la terminal.
+- [x] CA6 · Dada una cancelación o devolución, cuando se confirma, entonces pide antes un motivo escrito de 3 a 200 caracteres; al terminar se ve el folio y cuánto dinero entregar en efectivo. Todo se guarda junto: si algo falla, no se guarda nada y lo escrito sigue en pantalla. Confirmar dos veces seguidas registra una sola.
+- [x] CA7 · Dado un administrador en «Ventas», cuando elige un día, entonces ve lo cobrado, lo regresado y lo que queda, separado en efectivo y tarjeta. Lo regresado se resta del efectivo del día en que se regresó, no del día de la venta: las cuentas de un día pasado no cambian, y el efectivo que queda puede ser negativo. Las cancelaciones y devoluciones de ese día se ven aunque su venta sea de otro, y desde ellas se abre la venta. (amplía 008 CA9)
+- [x] CA8 · Dado un empleado en «Ventas», cuando una venta suya de hoy se canceló o tuvo devoluciones, entonces lo ve en ella con lo que se regresó; no ve las acciones de cancelar o devolver ni las devoluciones de ventas ajenas o de otro día. (amplía 008 CA10)
+- [x] CA9 · Dado un empleado o alguien sin sesión, cuando intenta cancelar o devolver, aunque sea sin pasar por la pantalla, entonces se rechaza, no se guarda nada y queda registrado. (abuso)
+- [x] CA10 · Dada una cancelación o devolución guardada, cuando alguien intenta cambiarla, borrarla o deshacerla, entonces no es posible, tampoco sin pasar por la pantalla; la venta original conserva sus datos y su número de operación no se puede volver a usar. (abuso)
+- [x] CA11 · Dada una cantidad o un motivo inválido (vacío, cero, negativo, con letras donde va un número o demasiado largo), cuando se envía, entonces se rechaza con un mensaje junto a su campo y se conserva lo escrito. (abuso)
+- [x] CA13 · Dado un respaldo que se va a restaurar en la misma PC, cuando el administrador lo revisa, entonces el aviso de lo que se pierde nombra también las cancelaciones y devoluciones posteriores. Un respaldo de una versión anterior se puede restaurar. (amplía 008 CA15)
 
 ## Fuera de alcance
 - Cambio de una pieza por otra en un solo paso: se registra una devolución y una venta nueva (decisión del usuario, 2026-12-29).
@@ -63,7 +63,7 @@ el dinero ni por qué. Es la segunda de tres partes del objetivo 3; la nota impr
 
 ## Auditoría
 `audit.required: true`. Eventos obligatorios según `docs/observability.md` y la constitución (P15).
-- [ ] CA12 · Dada una cancelación o devolución, cuando se guarda, entonces queda en la bitácora quién, folio de la venta, motivo, dinero regresado, piezas con su cantidad y si estaban buenas o dañadas, y fecha. Si el evento no puede registrarse, tampoco se guarda lo demás. El administrador lo lee en «Bitácora» con textos comprensibles.
+- [x] CA12 · Dada una cancelación o devolución, cuando se guarda, entonces queda en la bitácora quién, folio de la venta, motivo, dinero regresado, piezas con su cantidad y si estaban buenas o dañadas, y fecha. Si el evento no puede registrarse, tampoco se guarda lo demás. El administrador lo lee en «Bitácora» con textos comprensibles.
 
 ## Diseño
 Debe sentirse como corregir una nota con cuidado: claro qué vuelve, cuánto dinero sale y por qué, sin
@@ -140,3 +140,4 @@ Ninguna.
 | 2026-12-29 | Creación | /specify |
 | 2026-12-29 | Aprobada (status: approved) | usuario |
 | 2026-12-29 | CA5, CA6, CA7 y CA12: el dinero siempre se regresa en efectivo | usuario, al aprobar las pantallas |
+| 2026-12-29 | Implementada (status: implemented) | /implement |
