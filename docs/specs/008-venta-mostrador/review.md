@@ -5,7 +5,7 @@ round: 1
 date: 2026-12-29
 base: 1cf360b
 head: 4c683b4
-human_signoff: pending
+human_signoff: RickssDev 2026-12-29
 ---
 
 # Review · 008 Venta de mostrador
