@@ -12,7 +12,7 @@ extends: [003, 004]
 El programa sabe qué pieza le queda a cada moto y cuánto hay, pero no permite venderla: la venta se
 apunta en papel y la existencia deja de coincidir con el anaquel hasta que alguien la ajusta a mano.
 Tampoco se sabe cuánto entró en efectivo y cuánto con tarjeta. Esta es la primera de tres partes del
-objetivo 3: vender y cobrar. Cancelar y devolver, y la nota impresa, son las dos siguientes.
+objetivo 3: vender y cobrar. Atiende RD3 parcialmente: no imprime. Cancelar y devolver, y la nota impresa, son las dos siguientes.
 
 ## Historias de usuario
 - Como empleado o administrador, quiero juntar en una nota las piezas que pide el cliente para decirle cuánto es.
@@ -76,6 +76,8 @@ objetivo 3: vender y cobrar. Cancelar y devolver, y la nota impresa, son las dos
 Debe sentirse como llenar una nota de remisión con el cliente enfrente: se busca, se agrega y se dice
 el total, sin perder de vista la nota. Sistema: [docs/design/system.md](../../design/system.md).
 
+Diseño: [design.md](design.md).
+
 Pantallas y qué debe lograr cada una:
 - **Mostrador** (los dos roles): en cinco segundos, saber qué lleva la nota y cuánto es; buscar la siguiente pieza sin salir de ella.
 - **Cobro** (los dos roles): elegir efectivo o tarjeta, leer el total y el cambio desde lejos y confirmar.
@@ -135,6 +137,7 @@ Ninguna.
 | 2026-12-28 | supuesto | IVA | El precio del catálogo es el que paga el cliente; no se desglosa | /specify |
 | 2026-12-28 | supuesto | Forma del descuento | Precio nuevo por renglón, no porcentaje | /specify |
 | 2026-12-28 | supuesto | Mano de obra | Fuera: solo piezas del catálogo | /specify |
+| 2026-12-29 | diseño | Pantallas de la 008 | Candidato c1, ver [design.md](design.md); al entrar se abre «Mostrador» | usuario |
 | 2026-12-28 | brecha | La spec queda con 14 criterios | Se mantiene junta: «Ventas» es la única forma de consultar lo cobrado | usuario (al aprobar) |
 
 ## Notas para /plan
