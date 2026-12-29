@@ -107,6 +107,10 @@ Formato:
   - nota: `auth`, `users` y `brand` comprueban ahora las secciones nuevas; «Agregar» del empleado admite solo «Agregar a la nota»
 - [x] T060 Correr todo dos veces, con tipos, lint, gitleaks, SCA y build — `e2e/ (sin cambios)` — hecho cuando: todo pasa las dos veces — cubre: CA6 — depende: T057, T058, T059
   - nota: 2026-12-29: 102 e2e y 937 pruebas dos veces, por partes porque la PC se quedó sin memoria. La primera vez, el tiempo de búsqueda durante el respaldo dio 339 ms (límite 300) con la PC cargada; solo, pasó las tres veces, y también en la segunda vuelta. SCA: 0 altas o críticas
+- [x] T061 Decir el año en el título de «Ventas» cuando el día es de otro año — `e2e/sales.e2e.ts`, `src/renderer/sales/sales-screen.tsx` — hecho cuando: la prueba falla antes y pasa después — cubre: CA9 — depende: T055
+  - nota: añadida por /review: R1; la prueba falló antes de corregir
+- [x] T062 Probar en pantalla que un fallo al guardar conserva la nota y que «Ver más» trae el resto del día — `e2e/sales.e2e.ts` — hecho cuando: pasan dos veces — cubre: CA6, CA9 — depende: T055
+  - nota: añadida por /review: R2, R3; pasaron desde el principio: el código ya lo hacía, faltaba la prueba
 - [x] T090 Actualizar arquitectura, seguridad, observabilidad y roadmap — `docs/architecture.md`, `docs/security.md`, `docs/observability.md`, `docs/roadmap.md` — hecho cuando: describen los módulos, permisos, datos y eventos nuevos — depende: T060
 - [x] T091 Actualizar cómo se vuelve atrás desde la 0.8.0 — `docs/deployment.md` — hecho cuando: dice qué ventas se pierden y qué respaldo se usa — depende: T060
 - [x] T092 Marcar spec como `implemented` — `docs/specs/008-venta-mostrador/spec.md`, `docs/specs/README.md` — hecho cuando: todo lo anterior está hecho — depende: T090, T091

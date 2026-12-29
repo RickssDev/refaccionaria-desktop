@@ -419,4 +419,44 @@ test('ventas del día, de otro día y por búsqueda; el empleado solo ve las suy
   await expect(heading(window)).toHaveText(/^Ventas del \d+ de /)
   await expect.poll(folios).toEqual(['Venta F-000001'])
   await expect(main(window).locator('.takings')).toContainText('$370.00')
+  // Un día de otro año lo dice: el mismo día se repite cada año (R1).
+  await window.getByLabel('Día', { exact: true }).fill('2025-12-05')
+  await expect(heading(window)).toHaveText('Ventas del 5 de diciembre de 2025')
+})
+
+test('si falla al guardar, no se guarda nada, la nota sigue y se puede cobrar después (CA6, R2)', async () => {
+  const { window } = await start()
+  const { app } = launched!
+  await addAll(window, 'Balatas delanteras')
+  await app.evaluate(({ ipcMain }) => {
+    const handlers = (ipcMain as unknown as { _invokeHandlers: Map<string, unknown> })._invokeHandlers
+    const real = handlers.get('sale:complete')
+    handlers.set('sale:complete', () => Promise.reject(new Error('sin disco')))
+    Object.assign(globalThis, { repairSale: () => handlers.set('sale:complete', real) })
+  })
+  await pay(window, '200')
+  await expect(alert(window, 'La nota sigue aquí')).toBeVisible()
+  await expect(window.getByLabel('¿Con cuánto paga?')).toHaveValue('200')
+  await expect(total(window)).toHaveText('$185.00')
+  expect(await seriousA11yViolations(window)).toEqual([])
+  expect((await api(window).sales()).sales).toEqual([])
+  await app.evaluate(() => (globalThis as unknown as { repairSale: () => void }).repairSale())
+  await act(window, 'Confirmar cobro')
+  await expect(heading(window)).toHaveText('Venta F-000001 guardada')
+})
+
+test('con más de 50 ventas en el día, «Ver más» trae las que faltan y lleva el foco a la primera (CA9, R3)', async () => {
+  const { window, products } = await start()
+  await seedMovement(window, products.balatas, counted('60'))
+  for (let i = 0; i < 52; i++) await seedSale(window, products.balatas)
+  await openSection(window, 'Ventas de hoy', 'Ventas')
+  const sales = main(window).getByRole('radio')
+  await expect(sales).toHaveCount(50)
+  await expect(main(window)).toContainText('Se ven 50 de 52')
+  await expect(main(window).locator('.takings')).toContainText('$9,620.00')
+  await act(window, 'Ver más')
+  await expect(sales).toHaveCount(52)
+  await expect(window.getByRole('radio', { name: 'Venta F-000002' })).toBeFocused()
+  await expect(sales.last()).toHaveAccessibleName('Venta F-000001')
+  await expect(control(window, 'Ver más')).toHaveCount(0)
 })

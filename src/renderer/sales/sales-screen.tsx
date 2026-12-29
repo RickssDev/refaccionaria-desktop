@@ -15,6 +15,7 @@ const time = new Intl.DateTimeFormat('es-MX', { hour: 'numeric', minute: '2-digi
 const longDay = new Intl.DateTimeFormat('es-MX', { weekday: 'long', day: 'numeric', month: 'long' })
 const shortDay = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', year: 'numeric' })
 const dayMonth = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'long' })
+const fullDay = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'long', year: 'numeric' })
 const localDay = (date: string) => new Date(`${date}T00:00`)
 const salesCount = (n: number) => (n === 1 ? '1 venta' : `${n} ventas`)
 
@@ -147,7 +148,7 @@ export function SalesScreen({ api, role }: { api: Api; role: Role }) {
   const page = shown?.page
   const day = page?.day ?? null
   const today = shown?.today ?? ''
-  const heading = !all ? 'Mis ventas de hoy' : page && !day ? 'Venta buscada' : !day || day.date === today ? 'Ventas de hoy' : `Ventas del ${dayMonth.format(localDay(day.date))}`
+  const heading = !all ? 'Mis ventas de hoy' : page && !day ? 'Venta buscada' : !day || day.date === today ? 'Ventas de hoy' : `Ventas del ${(day.date.slice(0, 4) === today.slice(0, 4) ? dayMonth : fullDay).format(localDay(day.date))}`
   return (
     <section className="nota nota--wide" aria-labelledby="ventas-titulo" aria-busy={(!page && !alert) || undefined}>
       <div className="nota__head">
