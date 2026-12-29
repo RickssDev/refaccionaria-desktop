@@ -52,6 +52,8 @@ describe('canales stock:* (CA6, CA12)', () => {
       { movement: { ...entry, note: 'a'.repeat(1001) } },
       { movement: { ...entry, changeMilli: 5 } },
       { movement: { ...entry, kind: 'venta' } },
+      { movement: { kind: 'cancelacion', quantity: '1', note: '' } },
+      { movement: { kind: 'devolucion', quantity: '1', note: '' } },
       { movement: { kind: 'entrada', quantity: '6', note: '' } },
       { movement: { kind: 'conteo', quantity: '6', note: '', cost: '1' } },
       { movement: { kind: 'merma', quantity: '6', note: '', cost: '' } },

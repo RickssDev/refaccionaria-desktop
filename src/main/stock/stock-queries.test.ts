@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { catalogBase, type CatalogBase } from '../catalog/test-support'
 import { newId } from '../db/ids'
+import { createReturnsService } from '../sales/returns-service'
 import { createSalesService } from '../sales/sales-service'
 import { createStockQueries, type StockQueries } from './stock-queries'
 
@@ -48,6 +49,14 @@ describe('historial de movimientos (CA8, TM8)', () => {
     const id = base.piece('0103', { priceCents: 100, stockMilli: 5000 })
     createSalesService(base.deps).complete({ id: newId(), lines: [{ productId: id, quantity: '2', seenPriceCents: 100 }], payment: { method: 'efectivo', received: '2' } })
     expect(queries.history({ productId: id }).movements[0]).toMatchObject({ kind: 'venta', saleFolio: 1, changeMilli: -2000, beforeMilli: 5000, afterMilli: 3000 })
+  })
+
+  it('una devolución se lee con el folio de su venta; la dañada no aparece (009 CA4)', () => {
+    const id = base.piece('0103', { priceCents: 100, stockMilli: 5000 })
+    createSalesService(base.deps).complete({ id: newId(), lines: [{ productId: id, quantity: '3', seenPriceCents: 100 }], payment: { method: 'efectivo', received: '3' } })
+    const back = (condition: 'buena' | 'danada') => createReturnsService(base.deps).save({ kind: 'devolucion', id: newId(), folio: 1, lines: [{ position: 1, quantity: '1', condition }], reason: 'No le quedó' })
+    expect([back('danada'), back('buena')]).toMatchObject([{ status: 'ok' }, { status: 'ok' }])
+    expect(queries.history({ productId: id }).movements).toMatchObject([{ kind: 'devolucion', saleFolio: 1, changeMilli: 1000, beforeMilli: 2000, afterMilli: 3000 }, { kind: 'venta' }, { kind: 'conteo' }])
   })
 
   it('de 50 en 50, sin repetir ni saltar', () => {

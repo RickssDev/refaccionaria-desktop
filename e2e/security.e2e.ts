@@ -61,6 +61,7 @@ const API = [
   'resetUserPassword',
   'restoreBackup',
   'restoreOnSetup',
+  'returnSale',
   'saveCategory',
   'saveModel',
   'saveMovement',

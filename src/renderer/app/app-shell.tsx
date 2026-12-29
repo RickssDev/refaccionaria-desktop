@@ -135,7 +135,7 @@ function Frame({
       <AppBar name={session.name} role={session.role} current={section} paused={restoring} onNavigate={go} onLogout={logout} />
       <main className={section === 'counter' ? 'page page--counter' : 'page'}>
         {section === 'counter' && <CounterScreen key={visit} api={api} role={session.role} note={note} guard={guard} onSales={() => go('sales')} onBackups={() => go('backups')} />}
-        {section === 'sales' && <SalesScreen key={visit} api={api} role={session.role} />}
+        {section === 'sales' && <SalesScreen key={visit} api={api} role={session.role} guard={guard} />}
         {section === 'catalog' && <CatalogScreen key={visit} api={api} role={session.role} guard={guard} onAdd={note.add} onBackups={() => go('backups')} />}
         {section === 'users' && can(session.role, 'users.manage') && <UsersScreen api={api} />}
         {section === 'backups' && can(session.role, 'backups.manage') && <BackupsScreen key={visit} api={api} work={backupWork} openNote={hasNote} onRestoring={setRestoring} onRestored={onRestored} />}

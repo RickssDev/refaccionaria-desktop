@@ -3,10 +3,11 @@ import { catalogBase, NOW, type CatalogBase } from '../catalog/test-support'
 import { createCatalogQueries } from '../catalog/catalog-queries'
 import { newId } from '../db/ids'
 import { inTransaction } from '../db/transaction'
+import { createReturnsService } from './returns-service'
 import { createSalesQueries } from './sales-queries'
 import { createSalesService } from './sales-service'
 
-// 008, requisitos no funcionales: 5,000 productos, 100,000 movimientos y 50,000 ventas.
+// 008, requisitos no funcionales: 5,000 productos, 100,000 movimientos y 50,000 ventas; 009: 5,000 devoluciones.
 const FACTOR = process.env.CI ? 3 : 1
 const DAY = 24 * 60 * 60 * 1000
 let base: CatalogBase
@@ -22,6 +23,9 @@ beforeAll(async () => {
     )
     const line = db.prepare("INSERT INTO sale_lines (sale_id, position, product_id, code, name, unit, quantity_milli, list_price_cents, price_cents, amount_cents) VALUES (?, ?, ?, 'x', 'Pieza', 'pieza', 1000, 10000, 10000, 10000)")
     const move = db.prepare("INSERT INTO stock_movements (id, product_id, kind, change_milli, before_milli, after_milli, actor_user_id, actor_name, occurred_at, sale_id) VALUES (?, ?, 'venta', -1000, ?, ?, ?, 'Rosa', ?, ?)")
+    const back = db.prepare("INSERT INTO sale_returns (id, sale_id, kind, total_cents, reason, line_count, actor_user_id, actor_name, occurred_at) VALUES (?, ?, 'devolucion', 10000, 'No le quedó', 1, ?, 'Rosa', ?)")
+    const backLine = db.prepare("INSERT INTO sale_return_lines VALUES (?, ?, 1, 1000, 10000, 'buena')")
+    const enter = db.prepare("INSERT INTO stock_movements (id, product_id, kind, change_milli, before_milli, after_milli, actor_user_id, actor_name, occurred_at, return_id) VALUES (?, ?, 'devolucion', 1000, ?, ?, ?, 'Rosa', ?, ?)")
     const left = products.map(() => 9_000_000)
     for (let i = 1; i <= 50_000; i++) {
       const id = newId()
@@ -34,6 +38,12 @@ beforeAll(async () => {
         move.run(`${id}:${k}`, products[p]!, left[p]!, left[p]! - 1000, adminId, at, id)
         left[p]! -= 1000
       }
+      if (i % 10 > 0) continue
+      const p = (i * 7) % 5000
+      back.run(`d${i}`, id, adminId, at + 1)
+      backLine.run(`d${i}`, id)
+      enter.run(`d${i}`, products[p]!, left[p]!, left[p]! + 1000, adminId, at + 1, `d${i}`)
+      left[p]! += 1000
     }
   })
 }, 60_000)
@@ -55,7 +65,8 @@ describe('rendimiento con 50,000 ventas', { timeout: 30_000 }, () => {
     expect(base.count('stock_movements')).toBeGreaterThanOrEqual(100_000)
     const queries = createSalesQueries(base.db, () => NOW)
     const catalog = createCatalogQueries(base.db)
-    expect(queries.list({}).day!.count).toBeGreaterThan(100)
+    expect(queries.list({}).day).toMatchObject({ count: 150, returned: { returns: 15 } })
+    expect(base.db.prepare('SELECT COUNT(*) AS n FROM sale_returns').get()).toEqual({ n: 5000 })
     expect(p95('catálogo', 100, (i) => catalog.search({ text: String(i) }))).toBeLessThan(100 * FACTOR)
     expect(p95('día', 100, (i) => queries.list({ day: new Date(NOW - i * DAY).toISOString().slice(0, 10) }))).toBeLessThan(100 * FACTOR)
     expect(p95('mis ventas', 100, () => queries.mine(base.adminId, {}))).toBeLessThan(100 * FACTOR)
@@ -69,5 +80,8 @@ describe('rendimiento con 50,000 ventas', { timeout: 30_000 }, () => {
         service.complete({ id: newId(), lines: products.slice(i * 20, i * 20 + 20).map((productId) => ({ productId, quantity: '1', seenPriceCents: 10_000 })), payment: { method: 'efectivo', received: '2000' } })
       ).toMatchObject({ status: 'ok' })
     expect(p95('guardar', 60, save)).toBeLessThan(500 * FACTOR)
+    const returns = createReturnsService(base.deps)
+    const lines = Array.from({ length: 20 }, (_, i) => ({ position: i + 1, quantity: '1', condition: 'buena' as const }))
+    expect(p95('devolver', 60, (i) => expect(returns.save({ kind: 'devolucion', id: newId(), folio: 50_001 + i, lines, reason: 'No le quedaron' })).toMatchObject({ status: 'ok' }))).toBeLessThan(500 * FACTOR)
   })
 })

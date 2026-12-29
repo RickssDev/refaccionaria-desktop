@@ -198,6 +198,7 @@ test('restaurar desde la lista y desde un archivo: resumen, contraseña, bitáco
   await expect(window.getByRole('row', { name: 'Ventas 3 1' })).toBeVisible()
   await expect(main(window)).toContainText('También se pierde la nota sin cobrar que está en el mostrador.')
   await expect(main(window)).toContainText('Se perderá todo lo hecho después del')
+  await expect(main(window)).toContainText('ventas, cancelaciones, devoluciones, productos, existencias y perfiles.')
   await expect(main(window)).toContainText('La bitácora se conserva completa.')
   await expect(main(window)).toContainText('Entrarás con la contraseña que tenías ese día.')
   expect(await seriousA11yViolations(window)).toEqual([])

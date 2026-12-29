@@ -27,7 +27,7 @@ export function createStockQueries(db: DatabaseSync): StockQueries {
       const rows = db
         .prepare(
           `SELECT seq, kind, change_milli, before_milli, after_milli, cost_cents, note, actor_name, occurred_at,
-             (SELECT s.seq FROM sales AS s WHERE s.id = sale_id) AS sale_folio,
+             (SELECT s.seq FROM sales AS s WHERE s.id = COALESCE(sale_id, (SELECT r.sale_id FROM sale_returns AS r WHERE r.id = return_id))) AS sale_folio,
              seq = (SELECT MIN(seq) FROM stock_movements WHERE product_id = $product) AS is_first
            FROM stock_movements WHERE product_id = $product AND ($before IS NULL OR seq < $before)
            ORDER BY seq DESC LIMIT $limit`

@@ -1,5 +1,6 @@
 import { formatCents } from '@shared/domain/money'
 import { formatChange, formatQuantity, pricePer, quantityToInput, unitName } from '@shared/domain/quantity'
+import { CONDITION_NAMES } from '@shared/domain/returns-rules'
 import type { AuditEvent } from '@shared/schemas/audit'
 import type { AuditedField, CatalogAction, CatalogAuditDetail, CatalogRejection } from '@shared/schemas/catalog'
 import type { SalesAction, SalesAuditDetail } from '@shared/schemas/sales'
@@ -117,7 +118,9 @@ const CATALOG: Record<Action, [done: string, rejected?: string]> = {
   'category.deleted': ['Categoría eliminada', 'Eliminación de categoría rechazada'],
   'stock.entry': ['Entrada de mercancía'],
   'stock.adjusted': ['Ajuste de existencia'],
-  'sale.completed': ['Venta']
+  'sale.completed': ['Venta'],
+  'sale.cancelled': ['Venta cancelada'],
+  'sale.returned': ['Devolución']
 }
 const REASON: Record<string, string> = { merma: 'merma o daño', uso: 'uso en el taller', otro: 'otro' }
 const FIELD: Record<AuditedField, string> = {
@@ -153,6 +156,17 @@ const fieldChanges = ({ fields, changes }: Detail['product.updated']): string[] 
   return fields.map((f) => `${FIELD[f]} ${fieldValue(changes[f]?.from ?? null)} → ${fieldValue(changes[f]?.to ?? null)}`)
 }
 
+/** «se regresó $65.00 en efectivo · 0021 Bujía, 1 pieza, dañada · motivo: «…»». */
+const returned = (d: Detail['sale.returned']) =>
+  [
+    `se regresó ${formatCents(d.refundCents)} en efectivo`,
+    d.saleMethod === 'tarjeta' && 'la venta se pagó con tarjeta',
+    d.lines.map((l) => `${l.code} ${l.name}, ${formatQuantity(l.quantityMilli, l.unit)}, ${CONDITION_NAMES[l.condition].toLowerCase()}`).join('; '),
+    `motivo: «${d.reason}»`
+  ]
+    .filter(Boolean)
+    .join(' · ')
+
 type DetailText = { [A in Action]?: (detail: NonNullable<Detail[A]>) => string }
 const DETAIL: DetailText = {
   'product.created': (d) =>
@@ -174,6 +188,8 @@ const DETAIL: DetailText = {
   'category.updated': (d) => `${d.from} → ${d.to}`,
   'stock.entry': stockChange,
   'stock.adjusted': stockChange,
+  'sale.cancelled': returned,
+  'sale.returned': returned,
   'sale.completed': (d) =>
     [
       `${formatCents(d.totalCents)} ${d.method === 'tarjeta' ? `con tarjeta, operación ${d.operationNumber}` : 'en efectivo'}`,

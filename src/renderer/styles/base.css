@@ -1663,7 +1663,8 @@ p {
 
 /* Contraste alto de Windows: los fondos se quitan, y los íconos son un fondo recortado */
 /* ---------- Spec 008: mostrador, cobro y ventas ---------- */
-.page--counter {
+.page--counter,
+.page:has(> .counter) {
   max-width: var(--page-counter);
   padding-block: var(--space-5);
 }
@@ -2125,7 +2126,7 @@ p {
 .s-cols,
 .s__data {
   display: grid;
-  grid-template-columns: var(--col-size) var(--col-price) minmax(0, 1fr) minmax(0, 1fr) var(--col-stock);
+  grid-template-columns: var(--col-price) var(--col-price) minmax(0, 1fr) minmax(0, 1.4fr) var(--col-size) var(--col-stock);
   gap: var(--space-4);
   align-items: center;
   min-height: var(--touch-min);
@@ -2193,6 +2194,196 @@ p {
 input[type="date"]:is(:focus, :focus-within) {
   outline: var(--focus-width) solid var(--color-focus);
   outline-offset: var(--space-1);
+}
+
+/* ---------- Spec 009: cancelar, devolver y estados en «Ventas» ---------- */
+.ret {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ret__cols, .ret__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--col-back) var(--col-condition) var(--col-price);
+  gap: var(--space-1) var(--space-4);
+  align-items: center;
+}
+
+.ret__cols {
+  padding-bottom: var(--space-2);
+  border-bottom: var(--border-width) solid var(--color-rule);
+  color: var(--color-text-muted);
+  font-size: var(--text-small);
+  font-weight: var(--weight-bold);
+}
+
+.ret__cols > :last-child {
+  text-align: right;
+}
+
+.ret__row {
+  padding-block: var(--space-2);
+  border-bottom: var(--border-width) solid var(--color-rule);
+}
+
+.ret__row--in {
+  box-shadow: var(--edge);
+  padding-inline-start: var(--space-3);
+  margin-inline-start: calc(-1 * var(--space-3));
+}
+
+.ret__row--bad {
+  background-color: var(--color-danger-bg);
+  box-shadow: var(--edge-danger);
+  padding-inline-start: var(--space-3);
+  margin-inline-start: calc(-1 * var(--space-3));
+}
+
+.ret__q {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  white-space: nowrap;
+}
+
+.ret__q input {
+  width: var(--col-quantity);
+  min-height: var(--touch-min);
+  padding-inline: var(--space-2);
+  text-align: center;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: var(--text-body);
+}
+
+.ret__q input[aria-invalid="true"] {
+  border: var(--border-width-rule) solid var(--color-danger);
+}
+
+.ret__row .field__error {
+  grid-column: 1 / -1;
+}
+
+.ret__amount {
+  font-family: var(--font-mono);
+  font-weight: var(--weight-mono-strong);
+  text-align: right;
+}
+
+.cond {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.cond label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-min);
+  padding-inline: var(--space-2);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: var(--text-small);
+  cursor: pointer;
+  background-color: var(--color-surface);
+}
+
+.cond label:has(input:checked) {
+  background-color: var(--sol-1);
+  border-color: var(--color-text);
+  font-weight: var(--weight-bold);
+}
+
+.cond input {
+  width: var(--space-4);
+  height: var(--space-4);
+  margin: 0;
+  accent-color: var(--color-text);
+}
+
+.back {
+  display: grid;
+  gap: var(--space-4);
+  padding-top: var(--space-4);
+}
+
+.back p {
+  margin: 0;
+}
+
+.back .pay__how label {
+  padding-inline: var(--space-3);
+}
+
+.back .ticket__do {
+  padding-top: 0;
+  padding-bottom: var(--space-4);
+}
+
+.tag {
+  display: inline-block;
+  padding-inline: var(--space-2);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-small);
+  font-weight: var(--weight-bold);
+  white-space: nowrap;
+}
+
+.tag--off {
+  color: var(--color-danger);
+  background-color: var(--color-danger-bg);
+}
+
+.tag--part {
+  color: var(--color-warning);
+  background-color: var(--color-warning-bg);
+}
+
+.takings__sub {
+  display: block;
+  font-family: var(--font-sans);
+  font-size: var(--text-small);
+  font-weight: var(--weight-regular);
+  line-height: var(--leading-small);
+  color: var(--color-text-muted);
+}
+
+.takings__sub .mono {
+  white-space: nowrap;
+}
+
+.sale__back {
+  margin: 0;
+  margin-top: var(--space-3);
+  padding: var(--space-3);
+  list-style: none;
+  background-color: var(--color-surface);
+  border-left: var(--focus-width) solid var(--color-text);
+  display: grid;
+  gap: var(--space-2);
+}
+
+.sale__do {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+}
+
+/* Pieza que ya se devolvió completa: no queda nada que escribir */
+.ret__none {
+  grid-column: 2 / -1;
+  color: var(--color-text-muted);
 }
 
 @media (forced-colors: active) {

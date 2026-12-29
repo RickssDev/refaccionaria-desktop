@@ -135,7 +135,7 @@ export function useNote(api: Api) {
 }
 export type Note = ReturnType<typeof useNote>
 
-const SHORT_UNIT = { pieza: 'pza', litro: 'l', metro: 'm' } as const
+export const SHORT_UNIT = { pieza: 'pza', litro: 'l', metro: 'm' } as const
 /** «1.5 l», «2 pza»: cantidad de un renglón ya escrito. */
 export const shortQuantity = (milli: number, unit: keyof typeof SHORT_UNIT) => `${quantityToInput(milli)} ${SHORT_UNIT[unit]}`
 export const differentPieces = (n: number) => (n === 1 ? '1 pieza' : `${n} piezas distintas`)

@@ -140,7 +140,7 @@ describe('privacidad del log, la base y la bitácora (CA10, CA13, TM5)', () => {
 
   it('una venta no deja importes, piezas ni números en app.log; uno del largo de una tarjeta, en ningún lado (008 CA13, TM7)', async () => {
     const logger = createLogger({ dir: join(dir, 'logs'), level: 'debug' })
-    const setup = buildChannels({ status: { version: '0.8.0', schemaVersion: 5, state: 'ready' }, db, logger, quit: () => undefined })
+    const setup = buildChannels({ status: { version: '0.9.0', schemaVersion: 6, state: 'ready' }, db, logger, quit: () => undefined })
     const handlers = new Map<string, (event: unknown, ...args: unknown[]) => unknown>()
     registerChannels(setup.definitions, {
       ipc: { handle: (name, listener) => void handlers.set(name, listener) },
@@ -165,15 +165,20 @@ describe('privacidad del log, la base y la bitácora (CA10, CA13, TM5)', () => {
     expect(await sell(3, 543_219, { method: 'efectivo', received: '9876.54' })).toMatchObject({ status: 'ok' })
     await call('sale:list', { search: CARD })
     await call('sale:list', { search: '84512067331' })
+    const back = async (n: number, reason: string) =>
+      (await call('sale:return', { kind: 'devolucion', id: `019b4000-0000-7000-8000-0000000000b${n}`, folio: n, lines: [{ position: 1, quantity: '1', condition: 'buena' }], reason })).data
+    for (const reason of [`Tarjeta ${CARD}`, `Tarjeta ${CARD.replace(/(.{4})(?=.)/g, '$1 ')}`]) expect(await back(1, reason)).toMatchObject({ status: 'invalid' })
+    expect(await back(1, 'MotivoMarcado')).toMatchObject({ status: 'ok', refundCents: 543_219 })
 
     const log = withoutNoise(readFileSync(join(dir, 'logs', LOG_FILE), 'utf8'))
-    for (const message of ['sale.completed', 'sale.rejected']) expect(log).toContain(`"${message}"`)
-    for (const secret of ['Marcado', '7654', '765432', '5432', '9876', '987654', '84512067331', CARD, CARD.slice(0, 6), CARD.slice(-4)]) expect(log, secret).not.toContain(secret)
+    for (const message of ['sale.completed', 'sale.rejected', 'sale.returned', 'sale.return-rejected']) expect(log).toContain(`"${message}"`)
+    for (const secret of ['Marcado', '7654', '765432', '5432', '543219', '5,432', '9876', '987654', '84512067331', CARD, CARD.slice(0, 6), CARD.slice(-4)]) expect(log, secret).not.toContain(secret)
     expect(JSON.stringify(db.prepare('SELECT * FROM audit_events').all())).toContain('84512067331')
     db.exec('PRAGMA wal_checkpoint(TRUNCATE)')
     const raw = Buffer.concat(readdirSync(dir).filter((f) => f.startsWith('base.sqlite')).map((f) => readFileSync(join(dir, f))))
     expect(raw.includes(Buffer.from('84512067331'))).toBe(true)
-    expect(raw.includes(Buffer.from(CARD))).toBe(false)
+    expect(raw.includes(Buffer.from('MotivoMarcado'))).toBe(true)
+    for (const card of [CARD, '4152 3133']) expect(raw.includes(Buffer.from(card)), card).toBe(false)
   })
 
   it('copiar, fallar, restaurar y rechazar no dejan rutas, archivos de la USB ni contraseñas (005 CA14, TM10)', async () => {

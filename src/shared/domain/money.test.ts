@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { centsToInput, formatCents, lineAmount, MAX_CENTS, parseCents } from './money'
+import { centsToInput, formatCents, lineAmount, MAX_CENTS, parseCents, formatSigned } from './money'
 
 const cents = (text: string) => {
   const parsed = parseCents(text)
@@ -79,6 +79,11 @@ describe('dinero en centavos enteros (CA7, P13)', () => {
       expect(cents(centsToInput(c))).toBe(c)
     }
     expect(centsToInput(123450)).toBe('1,234.50')
+  })
+
+  it('con signo: lo regresado y una caja en negativo (009 CA7)', () => {
+    expect([48_400, -48_400, 0, -0, -1].map(formatSigned)).toEqual(['$484.00', '−$484.00', '$0.00', '$0.00', '−$0.01'])
+    expect(() => formatSigned(-1.5)).toThrow(/centavos/)
   })
 
   it('no formatea lo que no son centavos enteros', () => {

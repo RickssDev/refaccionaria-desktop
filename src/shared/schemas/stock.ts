@@ -33,7 +33,7 @@ export type SaveMovementResult = z.infer<typeof SaveMovementResult>
 export const StockMovement = z.object({
   seq: z.number().int(),
   kind: z.enum(HISTORY_KINDS),
-  /** Folio de la venta; `null` en los demás movimientos (008 CA6). */
+  /** Folio de la venta, también al cancelarla o devolver; `null` en los demás movimientos (008 CA6, 009 CA4). */
   saleFolio: z.number().int().nullable(),
   changeMilli: milli,
   /** `null` en el primer movimiento: estaba «Sin contar». */
