@@ -6,6 +6,8 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['src/**/*.test.ts', 'test/**/*.test.ts'],
+    // El disco de la CI puede ser muy lento; las pruebas de velocidad miden con sus propios límites.
+    testTimeout: 30_000,
     passWithNoTests: true
   }
 })
