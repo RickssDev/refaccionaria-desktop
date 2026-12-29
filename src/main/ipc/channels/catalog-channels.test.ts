@@ -57,6 +57,16 @@ describe('canales catalog:* (CA12, CA13)', () => {
     expect((await call('catalog:search-inactive', {})).data).toMatchObject({ total: 1 })
   })
 
+  it('tras una venta, el catálogo y la ficha siguen respondiendo y dicen cuál fue el último movimiento (008 CA6)', async () => {
+    const product = base.piece('0103', { priceCents: 100, stockMilli: 5000 })
+    await call('sale:complete', { id: newId(), lines: [{ productId: product, quantity: '1', seenPriceCents: 100 }], payment: { method: 'efectivo', received: '1' } })
+    expect(await call('catalog:search', {})).toMatchObject({ ok: true, data: { items: [{ stockMilli: 4000, lastMovement: { kind: 'venta' } }] } })
+    expect(await call('catalog:get', { productId: product })).toMatchObject({ ok: true, data: { product: { lastMovement: { kind: 'venta' } } } })
+    expect(await call('stock:history', { productId: product })).toMatchObject({ ok: true, data: { movements: [{ kind: 'venta', saleFolio: 1 }, { kind: 'conteo', saleFolio: null }] } })
+    as('empleado')
+    expect(await call('catalog:search', {})).toMatchObject({ ok: true, data: { items: [{ lastMovement: null }] } })
+  })
+
   it('rechaza tipos, argumentos de más y lo que pasa del tope, sin tocar la base (TM2, TM5, TM6)', async () => {
     const product = base.product()
     const bad: [string, unknown][] = [

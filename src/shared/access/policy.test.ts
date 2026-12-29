@@ -3,7 +3,7 @@ import { can, PERMISSIONS, rolesFor, type Action } from './policy'
 
 // RS3.a: una sola matriz acción → roles que usan el main (guardas) y el renderer (mostrar u ocultar).
 describe('matriz de permisos (CA9)', () => {
-  it('fija exactamente las acciones de las specs 002 a 005', () => {
+  it('fija exactamente las acciones de las specs 002 a 008', () => {
     expect(PERMISSIONS).toEqual({
       'session.logout': ['admin', 'empleado'],
       'account.change-password': ['admin', 'empleado'],
@@ -12,7 +12,10 @@ describe('matriz de permisos (CA9)', () => {
       'catalog.read': ['admin', 'empleado'],
       'catalog.manage': ['admin'],
       'stock.manage': ['admin'],
-      'backups.manage': ['admin']
+      'backups.manage': ['admin'],
+      'sales.sell': ['admin', 'empleado'],
+      'sales.discount': ['admin'],
+      'sales.read-all': ['admin']
     })
   })
 
@@ -20,7 +23,10 @@ describe('matriz de permisos (CA9)', () => {
     for (const action of Object.keys(PERMISSIONS) as Action[]) expect(can('admin', action)).toBe(true)
   })
 
-  it('el empleado solo sale, cambia su contraseña y consulta el catálogo (003 CA12)', () => {
+  it('el empleado solo sale, cambia su contraseña, consulta el catálogo y vende al precio del catálogo (003 CA12, 008 CA10, CA11)', () => {
+    expect(can('empleado', 'sales.sell')).toBe(true)
+    expect(can('empleado', 'sales.discount')).toBe(false)
+    expect(can('empleado', 'sales.read-all')).toBe(false)
     expect(can('empleado', 'session.logout')).toBe(true)
     expect(can('empleado', 'account.change-password')).toBe(true)
     expect(can('empleado', 'users.manage')).toBe(false)

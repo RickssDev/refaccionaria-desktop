@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { formatCents } from '@shared/domain/money'
 import { formatChange, quantityToInput } from '@shared/domain/quantity'
+import { formatFolio } from '@shared/domain/sales-rules'
 import { MOVEMENT_NAMES } from '@shared/domain/stock-rules'
 import type { Api } from '@shared/ipc/channels'
 import type { StockMovement } from '@shared/schemas/stock'
@@ -32,6 +33,7 @@ function Movement({ movement: m }: { movement: StockMovement }) {
               costo <span className="mono">{formatCents(m.costCents)}</span>
             </span>
           )}
+          {m.saleFolio !== null && <span className="mono">{formatFolio(m.saleFolio)}</span>}
           {m.note && <span>«{m.note}»</span>}
         </span>
       </span>

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { catalogBase, type CatalogBase } from '../catalog/test-support'
 import { newId } from '../db/ids'
+import { createSalesService } from '../sales/sales-service'
 import { createStockQueries, type StockQueries } from './stock-queries'
 
 let base: CatalogBase
@@ -37,10 +38,16 @@ describe('historial de movimientos (CA8, TM8)', () => {
     const { movements, next } = queries.history({ productId: id })
     expect(next).toBeNull()
     expect(movements).toEqual([
-      { seq: 4, kind: 'entrada', changeMilli: 4000, beforeMilli: 3000, afterMilli: 7000, costCents: 64000, note: 'nota 1204', actorName: 'Rosa', occurredAt: 20 },
-      { seq: 3, kind: 'uso', changeMilli: -2000, beforeMilli: 5000, afterMilli: 3000, costCents: null, note: null, actorName: 'Rosa', occurredAt: 10 },
-      { seq: 1, kind: 'conteo', changeMilli: 5000, beforeMilli: null, afterMilli: 5000, costCents: null, note: null, actorName: 'Rosa', occurredAt: 9000 }
+      { seq: 4, kind: 'entrada', changeMilli: 4000, beforeMilli: 3000, afterMilli: 7000, costCents: 64000, note: 'nota 1204', saleFolio: null, actorName: 'Rosa', occurredAt: 20 },
+      { seq: 3, kind: 'uso', changeMilli: -2000, beforeMilli: 5000, afterMilli: 3000, costCents: null, note: null, saleFolio: null, actorName: 'Rosa', occurredAt: 10 },
+      { seq: 1, kind: 'conteo', changeMilli: 5000, beforeMilli: null, afterMilli: 5000, costCents: null, note: null, saleFolio: null, actorName: 'Rosa', occurredAt: 9000 }
     ])
+  })
+
+  it('una venta se lee como «venta» con su folio (008 CA6)', () => {
+    const id = base.piece('0103', { priceCents: 100, stockMilli: 5000 })
+    createSalesService(base.deps).complete({ id: newId(), lines: [{ productId: id, quantity: '2', seenPriceCents: 100 }], payment: { method: 'efectivo', received: '2' } })
+    expect(queries.history({ productId: id }).movements[0]).toMatchObject({ kind: 'venta', saleFolio: 1, changeMilli: -2000, beforeMilli: 5000, afterMilli: 3000 })
   })
 
   it('de 50 en 50, sin repetir ni saltar', () => {

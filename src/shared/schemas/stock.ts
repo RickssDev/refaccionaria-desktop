@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { PAGE_SIZE } from '../domain/catalog-rules'
-import { MOVEMENT_KINDS, type MovementField, type MovementKind } from '../domain/stock-rules'
+import { HISTORY_KINDS, type MovementField, type MovementKind } from '../domain/stock-rules'
 import type { Unit } from '../domain/quantity'
 import { Id } from './users'
 
@@ -32,7 +32,9 @@ export type SaveMovementResult = z.infer<typeof SaveMovementResult>
 
 export const StockMovement = z.object({
   seq: z.number().int(),
-  kind: z.enum(MOVEMENT_KINDS),
+  kind: z.enum(HISTORY_KINDS),
+  /** Folio de la venta; `null` en los demás movimientos (008 CA6). */
+  saleFolio: z.number().int().nullable(),
   changeMilli: milli,
   /** `null` en el primer movimiento: estaba «Sin contar». */
   beforeMilli: milli.nullable(),

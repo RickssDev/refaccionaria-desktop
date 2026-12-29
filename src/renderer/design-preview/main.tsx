@@ -2,12 +2,15 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { coversYear } from '@shared/domain/fitment'
 import { lookupKey, lookupWords } from '@shared/domain/lookup-key'
+import { lineAmount } from '@shared/domain/money'
+import { dateOf, parseSaleSearch } from '@shared/domain/sales-rules'
 import { isLowStock } from '@shared/domain/stock-rules'
 import type { Api, IpcResult } from '@shared/ipc/channels'
 import type { AuthState } from '@shared/schemas/auth'
 import type { AuditEvent } from '@shared/schemas/audit'
 import type { BackupKind, BackupOverview, CopyResult } from '@shared/schemas/backups'
 import type { CatalogOptions, Product, SearchInput } from '@shared/schemas/catalog'
+import type { Sale, SalesPage } from '@shared/schemas/sales'
 import type { StockMovement } from '@shared/schemas/stock'
 import type { UserListItem } from '@shared/schemas/users'
 import { AppShell } from '../app/app-shell'
@@ -118,19 +121,19 @@ const products: Product[] = [
     costCents: 64000,
     stockMilli: 2000,
     minMilli: 4000,
-    lastMovement: { kind: 'uso', at: month(18, 17, 40) }
+    lastMovement: { kind: 'venta', at: month(18, 17, 40) }
   }),
   piece('0030', 'Manguera de gasolina', 'Piezas de motor', null, '1/4"', 'D-1', 3800, 'universal', { unit: 'metro', stockMilli: 7250 }),
   piece('0011', 'Tornillo allen', 'Tornillería', null, 'M8×30', 'F-2', 650, 'universal', { stockMilli: 140_000 })
 ]
 const movements: StockMovement[] = (
   [
-    ['uso', -1000, 3000, null, 'moto del cliente en rampa', month(18, 17, 40)],
+    ['venta', -1000, 3000, null, null, month(18, 17, 40)],
     ['merma', -1000, 4000, null, 'llegó rajada', month(12, 10, 5)],
     ['entrada', 4000, 0, 64000, 'nota 1182', month(4, 12, 20)],
     ['conteo', 0, null, null, null, month(1, 9, 15)]
   ] as const
-).map(([kind, changeMilli, beforeMilli, costCents, note, occurredAt], i) => ({ seq: 9 - i, kind, changeMilli, beforeMilli, afterMilli: (beforeMilli ?? 0) + changeMilli, costCents, note, actorName: 'Rosa Méndez', occurredAt }))
+).map(([kind, changeMilli, beforeMilli, costCents, note, occurredAt], i) => ({ seq: 9 - i, kind, saleFolio: kind === 'venta' ? 118 : null, changeMilli, beforeMilli, afterMilli: (beforeMilli ?? 0) + changeMilli, costCents, note, actorName: 'Rosa Méndez', occurredAt }))
 const options: CatalogOptions = {
   categories: categories.map((c) => ({ ...c, products: products.filter((p) => p.categoryId === c.id).length })),
   models: models.map((m) => ({ ...m, products: products.filter((p) => p.fitments.some((f) => f.modelId === m.id)).length }))
@@ -166,9 +169,47 @@ const overview: BackupOverview = {
   items: state === 'vacio' ? [] : saved.slice(state === 'diario-fallido' ? 1 : 0).map(([kind, at, size]) => ({ file: `ejemplo-${at}.sqlite`, at, kind, bytes: size * MB }))
 }
 const copied = (folder: string, counts: 'yes' | 'same-disk' | 'unknown-disk'): Promise<IpcResult<CopyResult>> => ok({ status: 'ok', name: 'Refaccionaria 2026-12-23 095200.sqlite', folder, counts })
-const restorable = { status: 'ready', token: uuid(500), at: month(20, 9, 3), brings: { products: 398, users: 3 } } as const
+const restorable = { status: 'ready', token: uuid(500), at: month(20, 9, 3), brings: { products: 398, users: 3, sales: 337 } } as const
+
+// Ventas de ejemplo de docs/specs/008-…/design/candidatos/c1-ventas.html.
+const today = (hours: number, minutes: number) => new Date().setHours(hours, minutes, 0, 0)
+const soldLine = (code: string, quantityMilli: number, priceCents?: number): Sale['lines'][number] => {
+  const p = products.find((item) => item.code === code)!
+  const price = priceCents ?? p.priceCents
+  return { code, name: p.name, unit: p.unit, quantityMilli, listPriceCents: p.priceCents, priceCents: price, amountCents: lineAmount(quantityMilli, price) }
+}
+const sold = (folio: number, occurredAt: number, actorName: string, received: number | null, operationNumber: string | null, lines: Sale['lines']): Sale => ({
+  folio,
+  occurredAt,
+  actorName,
+  method: operationNumber ? 'tarjeta' : 'efectivo',
+  operationNumber,
+  totalCents: lines.reduce((total, l) => total + l.amountCents, 0),
+  receivedCents: received,
+  lines
+})
+const sales: Sale[] = [
+  sold(124, today(13, 42), 'Luis Ortega', 60_000, null, [soldLine('0003', 2000), soldLine('0022', 1500)]),
+  sold(123, today(12, 58), 'Rosa Méndez', null, '84512067331', [soldLine('0007', 1000, 80_000)]),
+  sold(122, today(12, 10), 'Luis Ortega', 10_000, null, [soldLine('0009', 1000)]),
+  sold(121, today(11, 35), 'Luis Ortega', 20_000, null, [soldLine('0004', 1000)]),
+  sold(120, today(10, 20), 'Rosa Méndez', null, '70442918', [soldLine('0015', 1000), soldLine('0030', 2500)])
+]
+const pageOf = (list: Sale[], date: string): SalesPage => {
+  const sum = (method: Sale['method']) => list.filter((s) => s.method === method).reduce((total, s) => total + s.totalCents, 0)
+  return { sales: list, next: null, day: { date, count: list.length, cashCents: sum('efectivo'), cardCents: sum('tarjeta') } }
+}
 
 const api: Api = {
+  quoteSale: ({ productIds }) => ok({ pieces: productIds.flatMap((id) => products.filter((p) => p.id === id)).map(({ id, ...p }) => ({ productId: id, code: p.code, name: p.name, unit: p.unit, priceCents: p.priceCents, costCents: p.costCents, stockMilli: p.stockMilli, active: p.active })) }),
+  completeSale: () => ok({ status: 'ok', folio: 124, totalCents: 51_250, changeCents: 8_750 }),
+  completeDiscountedSale: () => ok({ status: 'ok', folio: 124, totalCents: 51_250, changeCents: 8_750 }),
+  getMySales: () => ok(pageOf(sales.filter((s) => s.actorName === 'Luis Ortega'), dateOf(now))),
+  listSales: (input) => {
+    if (!('search' in input)) return ok(pageOf(!input.day || input.day === dateOf(now) ? sales : [], input.day ?? dateOf(now)))
+    const wanted = parseSaleSearch(input.search)
+    return ok({ sales: sales.filter((s) => s.folio === wanted?.folio || (s.operationNumber !== null && s.operationNumber === wanted?.operation)), next: null, day: null })
+  },
   getBackups: () => ok(overview),
   copyToUsb: () =>
     state === 'copiando'
@@ -178,7 +219,7 @@ const api: Api = {
         : state === 'mismo-disco'
           ? copied('C:\\Copias', 'same-disk')
           : copied('E:\\', state === 'sin-disco' ? 'unknown-disk' : 'yes'),
-  openBackup: () => ok({ ...restorable, kind: 'daily', now: { products: 412, users: 3 } }),
+  openBackup: () => ok({ ...restorable, kind: 'daily', now: { products: 412, users: 3, sales: 341 } }),
   restoreBackup: () => ok(screen === 'restaurar-espera' ? { status: 'locked', waitSeconds: 252 } : { status: 'wrong-password' }),
   discardBackup: () => ok(null),
   openBackupOnSetup: () => ok({ ...restorable, kind: 'usb' }),

@@ -184,6 +184,14 @@ describe('textos de la bitácora · respaldos (005 CA14)', () => {
     expect(of(action, detail)).toEqual([label, null])
   })
 
+  it('una venta dice total, cómo se pagó, cuántas piezas y los precios que cambió el administrador (008 CA14)', () => {
+    expect(of('sale.completed', { totalCents: 133_300, method: 'efectivo', lines: 8 })).toEqual(['Venta', '$1,333.00 en efectivo · 8 piezas distintas'])
+    expect(
+      of('sale.completed', { totalCents: 20_000, method: 'tarjeta', operationNumber: '84512067331', lines: 1, discounts: [{ code: '0067', name: 'Filtro de aire', from: 14_500, to: 12_000 }, { code: '0081', name: 'Bujía', from: 9_000, to: 8_000 }] })
+    ).toEqual(['Venta', '$200.00 con tarjeta, operación 84512067331 · 1 pieza · precio cambiado: 0067 Filtro de aire $145.00 → $120.00; 0081 Bujía $90.00 → $80.00'])
+    expect(of('sale.completed', {})).toEqual(['Venta', null])
+  })
+
   it('un intento de restaurar con perfiles ya creados se entiende', () => {
     expect(of('access.denied', { channel: 'setup:restore', reason: 'profiles-exist' }, 'rechazado')).toEqual(['Acceso denegado', 'restaurar como PC nueva: ya hay perfiles'])
     expect(of('access.denied', { channel: 'users:list', reason: 'role' }, 'rechazado')).toEqual(['Acceso denegado', 'users:list'])

@@ -72,7 +72,7 @@ describe('abrir un respaldo (005 CA7)', () => {
     pc.db.exec("DELETE FROM users WHERE name = 'Nueva'")
     pc.db.exec("UPDATE products SET price_cents = 18500 WHERE code = '0001'")
     const result = await openList(service(), listed())
-    expect(result).toEqual({ status: 'ready', token: expect.any(String), at: backupAt, kind: 'daily', brings: { products: 3, users: 2 }, now: { products: 3, users: 2 } })
+    expect(result).toEqual({ status: 'ready', token: expect.any(String), at: backupAt, kind: 'daily', brings: { products: 3, users: 2, sales: 0 }, now: { products: 3, users: 2, sales: 0 } })
     expect(snapshot(pc.db)).toBe(before)
     expect(restored()).toEqual([])
   })
@@ -84,7 +84,7 @@ describe('abrir un respaldo (005 CA7)', () => {
     const newer = join(pc.usb, 'Refaccionaria 2026-12-20 090300.sqlite')
     copyFileSync(fixture(4), newer)
     const db = new DatabaseSync(newer)
-    db.exec("INSERT INTO schema_migrations VALUES (5, 'futura', 'x', 'x')")
+    db.exec("INSERT INTO schema_migrations VALUES (99, 'futura', 'x', 'x')")
     db.close()
     expect(await s.open({ from: 'file' }, async () => newer, {})).toEqual({ status: 'rejected', reason: 'newer' })
     expect(await s.open({ from: 'file' }, async () => join(pc.usb, 'nada.sqlite'), {})).toEqual({ status: 'rejected', reason: 'unreadable' })
@@ -194,7 +194,7 @@ describe('restaurar (005 CA8, CA9, CA14)', () => {
     expect(previous.at).toBe(pc.time.now)
     pc.login()
     const back = await openList(s, previous.file)
-    expect(back).toMatchObject({ kind: 'before-restore', brings: { products: 3, users: 3 } })
+    expect(back).toMatchObject({ kind: 'before-restore', brings: { products: 3, users: 3, sales: 0 } })
     expect(await s.restore({ token: back.token, password: PW }, {})).toEqual({ status: 'ok' })
     expect(snapshot(pc.db)).toBe(before)
   })
@@ -221,6 +221,40 @@ describe('restaurar (005 CA8, CA9, CA14)', () => {
     expect(await s.restore({ token: (await openList(s, file)).token, password: PW }, {})).toEqual({ status: 'ok' })
     const meta = Object.fromEntries(pc.db.prepare('SELECT key, value FROM app_meta').all().map((r) => [r.key, r.value]))
     expect(meta).toEqual({ install_id: 'este-equipo', usb_copy_last: JSON.stringify({ at: 7, by: 'Rosa' }), support_nonces_used: JSON.stringify(['a', 'b', 'c']) })
+  })
+})
+
+describe('ventas (008 CA15)', () => {
+  const sell = (db: DatabaseSync, seq: number) =>
+    db.prepare("INSERT INTO sales (seq, id, method, total_cents, received_cents, line_count, actor_user_id, actor_name, occurred_at) VALUES (?, ?, 'efectivo', 100, 100, 1, ?, 'Admin Prueba', 1)").run(seq, `venta-${seq}`, ADMIN_ID)
+  /** Un respaldo con `sales` ventas y, si se dice, un tope de folio propio. */
+  const withSales = async (sales: number, floor?: string) => {
+    const path = join(pc.dir, 'con-ventas.sqlite')
+    copyFileSync(fixture(4), path)
+    const source = new DatabaseSync(path)
+    await migrate(source, bundledMigrations())
+    for (let i = 1; i <= sales; i++) sell(source, i)
+    if (floor) source.prepare("INSERT INTO app_meta VALUES ('folio_floor', ?)").run(floor)
+    const file = backupFileName(5, new Date(backupAt), 'daily')
+    await createCopy(source, join(pc.backupsDir, file), { at: backupAt, kind: 'daily' })
+    source.close()
+    return file
+  }
+
+  it('dice cuántas hay hoy y cuántas trae', async () => {
+    for (const seq of [1, 2, 3]) sell(pc.db, seq)
+    expect(await openList(service(), await withSales(2))).toMatchObject({ brings: { sales: 2 }, now: { sales: 3 } })
+  })
+
+  it.each([
+    ['sin esas ventas', 340, 2, undefined, '340'],
+    ['cuando el respaldo tiene un folio mayor', 3, 5, '900', '900'],
+    ['con un tope ilegible en el respaldo', 3, 1, 'x', '3']
+  ])('en la misma PC no se repite un folio ya usado, %s', async (_name, mine, theirs, floor, expected) => {
+    sell(pc.db, mine)
+    const s = service()
+    expect(await s.restore({ token: (await openList(s, await withSales(theirs, floor))).token, password: PW }, {})).toEqual({ status: 'ok' })
+    expect(pc.meta('folio_floor')).toBe(expected)
   })
 })
 
@@ -449,7 +483,7 @@ describe('PC nueva (005 CA10, TM2)', () => {
   it('entra con el nombre y la contraseña de un administrador activo del respaldo', async () => {
     const s = service({}, fresh)
     const opened = await open(s)
-    expect(opened).toEqual({ status: 'ready', token: expect.any(String), at: backupAt, kind: 'usb', brings: { products: 3, users: 3 } })
+    expect(opened).toEqual({ status: 'ready', token: expect.any(String), at: backupAt, kind: 'usb', brings: { products: 3, users: 3, sales: 0 } })
     const { token } = opened
     // Ni inactivo, ni empleado, ni desconocido, ni contraseña equivocada: siempre la misma respuesta.
     for (const [name, password] of [['Baja', 'clave-3'], ['Empleado Prueba', 'clave-2'], ['Nadie', PW], ['Admin Prueba', 'mala']] as const) expect(await s.restoreOnSetup({ token, name, password }, {})).toEqual({ status: 'wrong-password' })

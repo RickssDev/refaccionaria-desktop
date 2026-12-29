@@ -9,6 +9,7 @@ import { verifyPassword } from '../auth/passwords'
 import type { SessionStore } from '../auth/session'
 import { backupDatabase, createCopy, listBackups } from '../db/backup'
 import { bundledMigrations, type Migration } from '../db/migrator'
+import { FOLIO_FLOOR_KEY, lastFolio } from '../sales/sales-service'
 import { inTransaction } from '../db/transaction'
 import type { ExclusiveGate } from '../ipc/registry'
 import type { Logger } from '../logging/logger'
@@ -195,6 +196,8 @@ export function createRestoreService(deps: RestoreServiceDeps): RestoreService {
         const used = [...new Set([...nonces(prepared), ...nonces(db)])]
         putMeta(prepared, NONCES_KEY, used.length > 0 ? JSON.stringify(used) : undefined)
         putMeta(prepared, 'install_id', getMeta(db, 'install_id'))
+        // Las ventas que el respaldo no trae conservan su folio en la bitácora: no se repite (008 CA15).
+        if (!newEquipment) putMeta(prepared, FOLIO_FLOOR_KEY, String(Math.max(lastFolio(db), lastFolio(prepared)) || '') || undefined)
         if (!newEquipment) putMeta(prepared, USB_COPY_KEY, getMeta(db, USB_COPY_KEY))
         else {
           const last = backup.kind === 'usb' ? { at: backup.at, by: backup.by ?? actor.name } : readUsbCopy(prepared)

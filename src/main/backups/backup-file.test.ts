@@ -53,11 +53,11 @@ describe('preparar un respaldo (005 CA7, CA9)', () => {
     const source = copyOf(schema)
     const before = hash(source)
     const result = await prepare(source)
-    expect(result).toMatchObject({ status: 'ready', brings: { products, users } })
+    expect(result).toMatchObject({ status: 'ready', brings: { products, users, sales: 0 } })
     expect(hash(source)).toBe(before)
     expect(readdirSync(dataDir)).toEqual([PREPARED_FILE])
     const db = new DatabaseSync(join(dataDir, PREPARED_FILE), { readOnly: true })
-    expect(db.prepare('SELECT MAX(version) AS v FROM schema_migrations').get()).toEqual({ v: 4 })
+    expect(db.prepare('SELECT MAX(version) AS v FROM schema_migrations').get()).toEqual({ v: 5 })
     db.close()
     cleanPrepared(dataDir)
     expect(readdirSync(dataDir)).toEqual([])
@@ -195,7 +195,7 @@ describe('archivos que se rechazan (CA5, CA12, TM4, TM6)', () => {
   })
 
   it('una versión más nueva y uno sin administrador activo, también el de la 0.1.0', async () => {
-    await rejects(copyOf(4, 'nuevo.sqlite', (db) => db.exec("INSERT INTO schema_migrations VALUES (5, 'futura', 'x', 'x')")), 'newer')
+    await rejects(copyOf(4, 'nuevo.sqlite', (db) => db.exec("INSERT INTO schema_migrations VALUES (99, 'futura', 'x', 'x')")), 'newer')
     await rejects(copyOf(4, 'sin-admin.sqlite', (db) => db.exec("UPDATE users SET active = 0 WHERE role = 'admin'")), 'no-admin')
     await rejects(copyOf(1), 'no-admin')
   })

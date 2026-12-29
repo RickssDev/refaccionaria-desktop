@@ -55,14 +55,15 @@ describe('migración 0002 · usuarios y bitácora', () => {
       [1, 'inicial'],
       [2, 'usuarios-y-bitacora'],
       [3, 'catalogo'],
-      [4, 'existencias']
+      [4, 'existencias'],
+      [5, 'ventas']
     ])
   })
 
   it('se aplica junto con 0001 sobre una base vacía (CA5, CA14)', async () => {
     const db = open(join(dir, 'nueva.sqlite'))
     const result = await migrate(db, bundledMigrations(), { backupsDir: backupsDir() })
-    expect(result).toMatchObject({ status: 'ok', schemaVersion: 4, applied: [1, 2, 3, 4] })
+    expect(result).toMatchObject({ status: 'ok', schemaVersion: 5, applied: [1, 2, 3, 4, 5] })
     expectSchema2(db)
   })
 
@@ -71,7 +72,7 @@ describe('migración 0002 · usuarios y bitácora', () => {
     copyFileSync(fixture, file)
     const db = open(file)
     const result = await migrate(db, bundledMigrations(), { backupsDir: backupsDir() })
-    expect(result).toMatchObject({ status: 'ok', schemaVersion: 4, applied: [2, 3, 4] })
+    expect(result).toMatchObject({ status: 'ok', schemaVersion: 5, applied: [2, 3, 4, 5] })
     expect(existsSync(backupsDir()) && readdirSync(backupsDir()).some((f) => f.includes('esquema-1'))).toBe(true)
     expectSchema2(db)
   })
@@ -119,7 +120,7 @@ describe('migración 0003 · catálogo (CA10, CA11)', () => {
 
   it('empieza con las seis categorías y sin productos ni motos (CA10)', async () => {
     const db = open(join(dir, 'nueva.sqlite'))
-    expect(await migrate(db, bundledMigrations(), { backupsDir: backupsDir() })).toMatchObject({ status: 'ok', schemaVersion: 4 })
+    expect(await migrate(db, bundledMigrations(), { backupsDir: backupsDir() })).toMatchObject({ status: 'ok', schemaVersion: 5 })
     expect(all(db, 'SELECT name, name_key FROM categories ORDER BY name_key')).toEqual([
       { name: 'Aceites', name_key: 'aceites' },
       { name: 'Balatas', name_key: 'balatas' },
@@ -141,7 +142,7 @@ describe('migración 0003 · catálogo (CA10, CA11)', () => {
     const events = all(db, 'SELECT * FROM audit_events ORDER BY id')
     expect(users).toHaveLength(2)
     expect(events).toHaveLength(3)
-    expect(await migrate(db, bundledMigrations(), { backupsDir: backupsDir() })).toMatchObject({ status: 'ok', schemaVersion: 4, applied: [3, 4] })
+    expect(await migrate(db, bundledMigrations(), { backupsDir: backupsDir() })).toMatchObject({ status: 'ok', schemaVersion: 5, applied: [3, 4, 5] })
     expect(readdirSync(backupsDir()).some((f) => f.includes('esquema-2'))).toBe(true)
     expect(all(db, 'SELECT * FROM users ORDER BY id')).toEqual(users)
     expect(all(db, 'SELECT * FROM audit_events ORDER BY id')).toEqual(events.map((e) => ({ ...e, target_kind: null, target_id: null })))
@@ -222,7 +223,7 @@ describe('migración 0004 · existencias (CA2, CA6, CA7, TM3)', () => {
     const products = all(db, 'SELECT * FROM products ORDER BY id')
     expect(before.map((rows) => rows.length)).toEqual([2, 5, 6, 1, 1])
     expect(products.map((p) => p.active)).toEqual([1, 1, 0])
-    expect(await migrate(db, bundledMigrations(), { backupsDir: backupsDir() })).toMatchObject({ status: 'ok', schemaVersion: 4, applied: [4] })
+    expect(await migrate(db, bundledMigrations(), { backupsDir: backupsDir() })).toMatchObject({ status: 'ok', schemaVersion: 5, applied: [4, 5] })
     expect(readdirSync(backupsDir()).some((f) => f.includes('esquema-3'))).toBe(true)
     expect(read()).toEqual(before)
     expect(all(db, 'SELECT * FROM products ORDER BY id')).toEqual(products.map((p) => ({ ...p, unit: 'pieza', min_milli: null, stock_milli: null })))
@@ -312,5 +313,121 @@ describe('migración 0004 · existencias (CA2, CA6, CA7, TM3)', () => {
     move(db)
     expect(() => db.exec("UPDATE products SET unit = 'pieza'")).toThrow(/unidad/)
     db.exec("UPDATE products SET unit = 'metro', name = 'Otro'")
+  })
+})
+
+describe('migración 0005: ventas (008 CA6, CA12, TM3)', () => {
+  const fixture4 = resolve(import.meta.dirname, '../../../test/fixtures/schema-4.sqlite')
+  async function fresh(): Promise<DatabaseSync> {
+    const db = open(join(dir, 'ventas.sqlite'))
+    db.exec('PRAGMA foreign_keys = ON')
+    await migrate(db, bundledMigrations(), { backupsDir: backupsDir() })
+    db.exec("INSERT INTO categories (id, name, name_key, created_at, updated_at) VALUES ('c1', 'Prueba', 'prueba', 1, 1)")
+    insertUser(db, 'u1', 'Rosa', 'rosa')
+    insertProduct(db, 'p1', '0001')
+    insertProduct(db, 'p2', '0002')
+    for (const p of ['p1', 'p2']) movement(db, { id: `conteo-${p}`, product_id: p, change_milli: 5000, before_milli: 0, after_milli: 5000 })
+    return db
+  }
+  const INSERT = {
+    sales: `INSERT INTO sales (seq, id, method, total_cents, received_cents, operation_number, line_count, actor_user_id, actor_name, occurred_at)
+      VALUES ($seq, $id, $method, $total_cents, $received_cents, $operation_number, $line_count, $actor_user_id, $actor_name, $occurred_at)`,
+    sale_lines: `INSERT INTO sale_lines (sale_id, position, product_id, code, name, unit, quantity_milli, list_price_cents, price_cents, amount_cents, cost_cents)
+      VALUES ($sale_id, $position, $product_id, $code, $name, $unit, $quantity_milli, $list_price_cents, $price_cents, $amount_cents, $cost_cents)`,
+    stock_movements: `INSERT INTO stock_movements (id, product_id, kind, change_milli, before_milli, after_milli, actor_user_id, actor_name, occurred_at, sale_id)
+      VALUES ($id, $product_id, $kind, $change_milli, $before_milli, $after_milli, $actor_user_id, $actor_name, $occurred_at, $sale_id)`
+  }
+  const put = (db: DatabaseSync, table: keyof typeof INSERT, row: Record<string, unknown>, how = 'INSERT') => {
+    const sql = INSERT[table].replace('INSERT', how)
+    return db.prepare(sql).run(Object.fromEntries(Object.entries(row).map(([key, value]) => [`$${key}`, value])) as Record<string, string | number | null>)
+  }
+  const movement = (db: DatabaseSync, over: Record<string, unknown> = {}) =>
+    put(db, 'stock_movements', { id: 'm1', product_id: 'p1', kind: 'conteo', change_milli: 0, before_milli: 5000, after_milli: 5000, actor_user_id: 'u1', actor_name: 'Rosa', occurred_at: 1, sale_id: null, ...over })
+  const sale = (db: DatabaseSync, over: Record<string, unknown> = {}, how?: string) =>
+    put(db, 'sales', { seq: 1, id: 's1', method: 'efectivo', total_cents: 200, received_cents: 500, operation_number: null, line_count: 1, actor_user_id: 'u1', actor_name: 'Rosa', occurred_at: 1, ...over }, how)
+  const line = (db: DatabaseSync, over: Record<string, unknown> = {}, how?: string) =>
+    put(db, 'sale_lines', { sale_id: 's1', position: 1, product_id: 'p1', code: '0001', name: 'x', unit: 'pieza', quantity_milli: 2000, list_price_cents: 100, price_cents: 100, amount_cents: 200, cost_cents: null, ...over }, how)
+  const out = { id: 'v1', kind: 'venta', change_milli: -2000, before_milli: 5000, after_milli: 3000, sale_id: 's1' }
+  const card = { method: 'tarjeta', received_cents: null, operation_number: '123456' }
+
+  it('sobre la base de v0.4.0 a v0.7.0: respalda el esquema 4 y conserva todo (P7, P8)', async () => {
+    const file = join(dir, 'refaccionaria.sqlite')
+    copyFileSync(fixture4, file)
+    const db = open(file)
+    const read = () => ['users', 'audit_events', 'categories', 'vehicle_models', 'products', 'product_fitments'].map((t) => all(db, `SELECT * FROM ${t} ORDER BY id`))
+    const before = read()
+    const movements = all(db, 'SELECT * FROM stock_movements ORDER BY seq')
+    expect(before.every((rows) => rows.length > 0) && movements.length > 0).toBe(true)
+    expect(await migrate(db, bundledMigrations(), { backupsDir: backupsDir() })).toMatchObject({ status: 'ok', schemaVersion: 5, applied: [5] })
+    expect(readdirSync(backupsDir()).some((f) => f.includes('esquema-4'))).toBe(true)
+    expect(read()).toEqual(before)
+    expect(all(db, 'SELECT * FROM stock_movements ORDER BY seq')).toEqual(movements.map((m) => ({ ...m, sale_id: null })))
+    expect(all(db, 'SELECT * FROM sales')).toEqual([])
+  })
+
+  it('una venta con su renglón y su movimiento baja la existencia', async () => {
+    const db = await fresh()
+    sale(db)
+    line(db)
+    movement(db, out)
+    expect(all(db, "SELECT stock_milli FROM products WHERE id = 'p1'")).toEqual([{ stock_milli: 3000 }])
+  })
+
+  it('una venta y sus renglones no se cambian, borran ni reemplazan', async () => {
+    const db = await fresh()
+    sale(db, card)
+    line(db)
+    const before = [all(db, 'SELECT * FROM sales'), all(db, 'SELECT * FROM sale_lines')]
+    for (const keys of ['ON', 'OFF']) {
+      db.exec(keys === 'ON' ? 'PRAGMA foreign_keys = ON' : 'PRAGMA foreign_keys = OFF')
+      for (const sql of ['UPDATE sales SET total_cents = 1', 'DELETE FROM sales', 'UPDATE sale_lines SET price_cents = 1', 'DELETE FROM sale_lines']) expect(() => db.exec(sql), sql).toThrow(/solo anexado/)
+      for (const over of [{ id: 's1', seq: 2 }, { id: 's2', seq: 1 }, { ...card, id: 's2', seq: 2 }]) expect(() => sale(db, over, 'INSERT OR REPLACE'), JSON.stringify(over)).toThrow(/solo anexado/)
+      for (const over of [{}, { position: 2 }, { product_id: 'p2' }]) expect(() => line(db, over, 'INSERT OR REPLACE'), JSON.stringify(over)).toThrow()
+    }
+    expect([all(db, 'SELECT * FROM sales'), all(db, 'SELECT * FROM sale_lines')]).toEqual(before)
+  })
+
+  it('una venta completa no admite otro renglón, ni de importe cero', async () => {
+    const db = await fresh()
+    sale(db, { line_count: 2 })
+    line(db)
+    expect(() => line(db, { position: 2, product_id: 'p2', amount_cents: 1 })).toThrow(/total/)
+    expect(() => line(db, { position: 3, product_id: 'p2', amount_cents: 0 })).toThrow(/renglones/)
+    line(db, { position: 2, product_id: 'p2', amount_cents: 0 })
+  })
+
+  it('el pago cuadra con su forma: efectivo que alcanza, o número de 6 a 12 cifras sin repetir', async () => {
+    const db = await fresh()
+    const bad = [
+      { received_cents: 199 },
+      { received_cents: null },
+      { operation_number: '123456' },
+      { ...card, received_cents: 200 },
+      ...['12345', '1234567890123', '12345a', null].map((operation_number) => ({ ...card, operation_number })),
+      { method: 'cheque' },
+      { total_cents: -1 },
+      { total_cents: 100_000_000 },
+      { line_count: 0 },
+      { seq: 0 }
+    ]
+    for (const over of bad) expect(() => sale(db, over), JSON.stringify(over)).toThrow(/CHECK/)
+    sale(db, card)
+    expect(() => sale(db, { ...card, seq: 2, id: 's2' })).toThrow(/solo anexado/)
+  })
+
+  it('un movimiento «venta» exige su venta con esa pieza y esa cantidad; los demás no la llevan', async () => {
+    const db = await fresh()
+    sale(db)
+    line(db)
+    const bad = [
+      { ...out, sale_id: null },
+      { ...out, sale_id: 'no-existe' },
+      { ...out, change_milli: -1000, after_milli: 4000 },
+      { ...out, product_id: 'p2' },
+      { ...out, kind: 'merma' }
+    ]
+    for (const over of bad) expect(() => movement(db, over), JSON.stringify(over)).toThrow(/venta/)
+    movement(db, out)
+    expect(() => movement(db, { ...out, id: 'v2', before_milli: 3000, after_milli: 1000 })).toThrow(/venta/)
   })
 })

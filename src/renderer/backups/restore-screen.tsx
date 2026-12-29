@@ -14,7 +14,8 @@ export type OpenedBackup = Omit<Ready, 'now' | 'status'> & { now?: Ready['now'] 
 
 const ROWS = [
   ['products', 'Productos'],
-  ['users', 'Perfiles']
+  ['users', 'Perfiles'],
+  ['sales', 'Ventas']
 ] as const
 const TITLE: Record<Ready['kind'], string> = {
   daily: 'Respaldo diario',
@@ -155,7 +156,7 @@ export function RestoreScreen({
                 <strong>
                   Se perderá todo lo hecho después del {day} a las <span className="mono">{timeText(at)}</span>:
                 </strong>{' '}
-                productos, existencias y perfiles. La bitácora se conserva completa.
+                ventas, productos, existencias y perfiles. La bitácora se conserva completa.
               </p>
             </div>
           )}

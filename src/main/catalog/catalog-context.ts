@@ -1,5 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite'
+import { can, type Action as Permission } from '@shared/access/policy'
 import type { CatalogAction, CatalogAuditDetail, CatalogRejection } from '@shared/schemas/catalog'
+import type { SalesAction, SalesAuditDetail } from '@shared/schemas/sales'
 import type { StockAction, StockAuditDetail } from '@shared/schemas/stock'
 import { appendAudit, type AuditEntry } from '../audit/audit-log'
 import type { OperationContext } from '../auth/auth-service'
@@ -12,8 +14,8 @@ export interface CatalogDeps {
   logger: Logger
   clock?: () => number
 }
-type Action = CatalogAction | StockAction
-type Detail = CatalogAuditDetail & StockAuditDetail
+type Action = CatalogAction | StockAction | SalesAction
+type Detail = CatalogAuditDetail & StockAuditDetail & SalesAuditDetail
 export interface Target {
   kind: NonNullable<AuditEntry['targetKind']>
   /** `null` si el alta se rechazó: no llegó a existir. */
@@ -21,16 +23,19 @@ export interface Target {
   name: string
 }
 
-/** Lo común de los servicios del catálogo y de existencias: quién lo hace, el evento de la bitácora y el log sin datos (TM4, TM7). */
+/** Lo común de los servicios del catálogo, de existencias y de ventas: quién lo hace, el evento de la bitácora y el log sin datos (TM4, TM7). */
 export function createCatalogContext(deps: CatalogDeps) {
   const { db, sessions, logger } = deps
   const clock = deps.clock ?? Date.now
 
-  /** Un cambio dentro de su transacción: sus eventos se anexan ya; sus logs, solo si se confirma. */
-  function operation(ctx: OperationContext) {
+  /**
+   * Un cambio dentro de su transacción: sus eventos se anexan ya; sus logs, solo si se confirma.
+   * Sin otro permiso, exige el de administrar el catálogo.
+   */
+  function operation(ctx: OperationContext, permission: Permission = 'catalog.manage') {
     // La guarda real está en el registro IPC; aquí se falla cerrado.
     const session = sessions.get()
-    if (!session || session.role !== 'admin') throw new Error('Se requiere una sesión de administrador')
+    if (!session || !can(session.role, permission)) throw new Error(can('empleado', permission) ? 'Se requiere una sesión' : 'Se requiere una sesión de administrador')
     const row = db.prepare('SELECT name FROM users WHERE id = ?').get(session.userId) as { name: string } | undefined
     const actor = { id: session.userId, name: row?.name ?? 'sin sesión' }
     const pendingLogs: (() => void)[] = []
@@ -53,6 +58,7 @@ export function createCatalogContext(deps: CatalogDeps) {
     const base = { operationId: ctx.operationId, actorId: actor.id }
     return {
       actor,
+      role: session.role,
       /** `context`: datos sin contenido para el log (campos que cambiaron, tipo de movimiento). */
       record<A extends Action>(action: A, target: Target, detail: Detail[A], context: Record<string, string> = {}) {
         append(action, target, 'ok', detail)
