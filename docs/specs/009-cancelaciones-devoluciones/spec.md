@@ -25,9 +25,9 @@ el dinero ni por qué. Es la segunda de tres partes del objetivo 3; la nota impr
 - [ ] CA2 · Dado un administrador con una venta abierta, cuando elige «Devolver piezas», entonces indica cuánto regresa de cada pieza y ve al momento el dinero que se regresa, calculado con el precio que se cobró y no con el del catálogo. La venta queda «Con devolución» y dice qué se devolvió y cuánto falta; si se devolvió todo, «Devuelta».
 - [ ] CA3 · Dadas varias devoluciones de una venta, cuando se suman, entonces nunca pasan de la cantidad vendida ni del dinero cobrado de cada pieza; devolver todo en partes regresa exactamente lo cobrado, al centavo. Pedir más de lo que queda se rechaza y se dice cuánto queda.
 - [ ] CA4 · Dada una pieza que regresa, cuando se registra, entonces el administrador indica si está buena o dañada: la buena suma a la existencia y su historial muestra «Cancelación» o «Devolución» con el folio de la venta; la dañada no cambia la existencia y queda anotada en la venta. En una devolución no se confirma sin elegirlo; en una cancelación todas empiezan como buenas y se puede cambiar. Funciona también con una pieza que ya no está a la venta, sin reactivarla. (amplía 004 CA8)
-- [ ] CA5 · Dada una venta en efectivo, cuando se regresa dinero, entonces se registra en efectivo. Dada una venta con tarjeta, el administrador elige «En la terminal» o «En efectivo», sin opción puesta de antemano; el programa recuerda que el reembolso en la terminal se hace a mano y no pide datos de la tarjeta.
-- [ ] CA6 · Dada una cancelación o devolución, cuando se confirma, entonces pide antes un motivo escrito de 3 a 200 caracteres; al terminar se ve el folio, cuánto dinero entregar y de qué forma. Todo se guarda junto: si algo falla, no se guarda nada y lo escrito sigue en pantalla. Confirmar dos veces seguidas registra una sola.
-- [ ] CA7 · Dado un administrador en «Ventas», cuando elige un día, entonces ve lo cobrado, lo regresado y lo que queda, separado en efectivo y tarjeta. Lo regresado cuenta el día y en la forma en que se regresó, no en los de la venta: las cuentas de un día pasado no cambian. Las cancelaciones y devoluciones de ese día se ven aunque su venta sea de otro, y desde ellas se abre la venta. (amplía 008 CA9)
+- [ ] CA5 · Dada cualquier venta, también una pagada con tarjeta, cuando se cancela o se devuelve, entonces el dinero se regresa en efectivo y así queda anotado. Si se pagó con tarjeta, la pantalla lo dice y avisa que no se haga el reembolso en la terminal.
+- [ ] CA6 · Dada una cancelación o devolución, cuando se confirma, entonces pide antes un motivo escrito de 3 a 200 caracteres; al terminar se ve el folio y cuánto dinero entregar en efectivo. Todo se guarda junto: si algo falla, no se guarda nada y lo escrito sigue en pantalla. Confirmar dos veces seguidas registra una sola.
+- [ ] CA7 · Dado un administrador en «Ventas», cuando elige un día, entonces ve lo cobrado, lo regresado y lo que queda, separado en efectivo y tarjeta. Lo regresado se resta del efectivo del día en que se regresó, no del día de la venta: las cuentas de un día pasado no cambian, y el efectivo que queda puede ser negativo. Las cancelaciones y devoluciones de ese día se ven aunque su venta sea de otro, y desde ellas se abre la venta. (amplía 008 CA9)
 - [ ] CA8 · Dado un empleado en «Ventas», cuando una venta suya de hoy se canceló o tuvo devoluciones, entonces lo ve en ella con lo que se regresó; no ve las acciones de cancelar o devolver ni las devoluciones de ventas ajenas o de otro día. (amplía 008 CA10)
 - [ ] CA9 · Dado un empleado o alguien sin sesión, cuando intenta cancelar o devolver, aunque sea sin pasar por la pantalla, entonces se rechaza, no se guarda nada y queda registrado. (abuso)
 - [ ] CA10 · Dada una cancelación o devolución guardada, cuando alguien intenta cambiarla, borrarla o deshacerla, entonces no es posible, tampoco sin pasar por la pantalla; la venta original conserva sus datos y su número de operación no se puede volver a usar. (abuso)
@@ -39,7 +39,7 @@ el dinero ni por qué. Es la segunda de tres partes del objetivo 3; la nota impr
 - Que el empleado pida o apruebe una devolución.
 - Deshacer una cancelación o devolución: si fue un error, se registra una venta nueva.
 - Corregir una venta guardada (precio, piezas o forma de pago): se cancela y se cobra otra vez.
-- Reembolso automático en la terminal (P12), vales, saldo a favor y devolver dinero sin que regrese la pieza.
+- Reembolso a la tarjeta, automático (P12) o hecho a mano en la terminal, vales, saldo a favor y devolver dinero sin que regrese la pieza.
 - Devolver piezas que no se vendieron con el programa, y devolver mercancía al proveedor.
 - Comprobante impreso de la devolución: tercera parte, con la impresora.
 - Valor de las piezas dañadas como pérdida, fondo y corte de caja: objetivo 4.
@@ -63,19 +63,21 @@ el dinero ni por qué. Es la segunda de tres partes del objetivo 3; la nota impr
 
 ## Auditoría
 `audit.required: true`. Eventos obligatorios según `docs/observability.md` y la constitución (P15).
-- [ ] CA12 · Dada una cancelación o devolución, cuando se guarda, entonces queda en la bitácora quién, folio de la venta, motivo, dinero regresado y forma, piezas con su cantidad y si estaban buenas o dañadas, y fecha. Si el evento no puede registrarse, tampoco se guarda lo demás. El administrador lo lee en «Bitácora» con textos comprensibles.
+- [ ] CA12 · Dada una cancelación o devolución, cuando se guarda, entonces queda en la bitácora quién, folio de la venta, motivo, dinero regresado, piezas con su cantidad y si estaban buenas o dañadas, y fecha. Si el evento no puede registrarse, tampoco se guarda lo demás. El administrador lo lee en «Bitácora» con textos comprensibles.
 
 ## Diseño
 Debe sentirse como corregir una nota con cuidado: claro qué vuelve, cuánto dinero sale y por qué, sin
 poder hacerlo por accidente. Sistema: [docs/design/system.md](../../design/system.md).
 
+Diseño: [design.md](design.md).
+
 Pantallas y qué debe lograr cada una:
 - **Cancelar o devolver** (administrador): en cinco segundos, saber cuánto dinero se regresa y qué piezas vuelven.
-- **Terminado** (administrador): cuánto entregar y de qué forma, bien visible.
+- **Terminado** (administrador): cuánto entregar en efectivo, bien visible.
 - **Ventas** (los dos roles, con distinto alcance): distinguir una venta cancelada o con devolución sin abrirla, y ver lo cobrado, lo regresado y lo que queda.
 
-Qué debe diseñarse: cancelar; devolver una parte, con sus errores; la forma de regresar el dinero de una
-venta con tarjeta; el resultado; y la lista y el detalle de «Ventas» con los estados nuevos. Recursos de
+Qué debe diseñarse: cancelar; devolver una parte, con sus errores; el aviso de una venta
+pagada con tarjeta; el resultado; y la lista y el detalle de «Ventas» con los estados nuevos. Recursos de
 marca: colores del logo y tipografía del sistema, y monograma provisional «R».
 
 ## Criterios de diseño
@@ -86,7 +88,7 @@ Modo: operar · umbral 80 · mínimo por punto 3 · presupuesto 5 candidatos. Se
 |---|---|---|---|
 | K1 | Devolver: dinero a regresar y confirmar | visibles sin desplazarse con 5 piezas en la venta | CA1, CA2 |
 | K2 | Devolver: cada pieza | vendido, lo que queda por devolver, cantidad y buena o dañada, visibles a la vez | CA2, CA3, CA4 |
-| K3 | Devolver: forma y motivo | visibles sin desplazarse con 5 piezas | CA5, CA6 |
+| K3 | Devolver: que es en efectivo, y motivo | visibles sin desplazarse con 5 piezas | CA5, CA6 |
 | K4 | Ventas: estado | se lee como texto, no solo por color, sin abrir la venta | CA7, CA8 |
 | K5 | Ventas: dinero del día | cobrado, regresado y lo que queda, en efectivo y tarjeta, sin desplazarse | CA7 |
 | K6 | Titulares | ≤ 2 líneas | criterios §4 |
@@ -113,16 +115,15 @@ Ninguna.
 |---|---|---|---|---|
 | 2026-12-28 | brecha | ¿Quién cancela o recibe devoluciones? | Solo el administrador | usuario (spec 008) |
 | 2026-12-29 | brecha | ¿La pieza devuelta vuelve a la existencia? | Se pregunta cada vez: buena sí, dañada no | usuario |
-| 2026-12-29 | brecha | ¿Cómo se regresa el dinero de una venta con tarjeta? | Se elige en cada caso: en la terminal o en efectivo | usuario |
+| 2026-12-29 | brecha | ¿Cómo se regresa el dinero de una venta con tarjeta? | ~~Se elige en cada caso~~ Siempre en efectivo, por ser lo más fácil; se anota lo regresado | usuario (al ver las pantallas) |
 | 2026-12-29 | brecha | ¿Hasta cuándo se cancela o devuelve? | Sin límite; quedan fecha y motivo | usuario |
 | 2026-12-29 | brecha | ¿Cómo se registra un cambio de pieza? | Devolución y venta nueva | usuario |
 | 2026-12-29 | implícita | ¿Se modifica la venta original? | No: se añade un registro aparte | `docs/constitution.md` P15 |
 | 2026-12-29 | implícita | ¿Cómo sube la existencia? | Con un movimiento de cancelación o devolución | `docs/constitution.md` P14 |
 | 2026-12-29 | supuesto | ¿En qué día cuenta el dinero regresado? | En el que se regresó, para que cuadre la caja de ese día | /specify |
 | 2026-12-29 | supuesto | Motivo | Escrito y obligatorio | /specify, por `docs/observability.md` |
-| 2026-12-29 | supuesto | Venta en efectivo | El dinero se regresa en efectivo | /specify |
-| 2026-12-29 | supuesto | Reembolso en la terminal | No se pide su número de operación | /specify |
 | 2026-12-29 | supuesto | Tamaño: 13 criterios | Se mantiene junta: cancelar es devolver todo y comparte pantalla y cuentas | /specify |
+| 2026-12-29 | diseño | Pantallas de la 009 | Candidato c1, ver [design.md](design.md) | usuario |
 
 ## Notas para /plan
 - Registros aparte, solo anexados, ligados a la venta y a sus renglones; un mismo mecanismo para cancelar y devolver.
@@ -138,3 +139,4 @@ Ninguna.
 |---|---|---|
 | 2026-12-29 | Creación | /specify |
 | 2026-12-29 | Aprobada (status: approved) | usuario |
+| 2026-12-29 | CA5, CA6, CA7 y CA12: el dinero siempre se regresa en efectivo | usuario, al aprobar las pantallas |
