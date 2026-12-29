@@ -170,6 +170,7 @@ test('sin productos no hay «Ver por surtir» (CA9, R7)', async () => {
   launched = await launchApp()
   const { window } = launched
   await createAdmin(window, ADMIN, ADMIN_PW)
+  await openSection(window, 'Catálogo')
   await expect(main(window)).toContainText('Aún no hay productos')
   await expect(control(window, /^Ver (por surtir|todo)/)).toHaveCount(0)
   // Espera a una consulta completa: si F6 cambiara la vista, ya se vería.

@@ -40,10 +40,10 @@ export const actTogether = (window: Page, ...names: string[]) =>
     for (const name of all) [...document.querySelectorAll<HTMLElement>('button, a')].find((el) => el.textContent.trim() === name)!.click()
   }, names)
 
-/** Abre una sección desde la barra y espera su título. */
-export async function openSection(window: Page, title: string) {
+/** Abre una sección desde la barra y espera su título, que casi siempre es el mismo nombre. */
+export async function openSection(window: Page, title: string, name = title) {
   await expect(heading(window)).toBeVisible()
-  await act(window, title)
+  await act(window, name)
   await expect(heading(window)).toHaveText(title)
 }
 
@@ -110,6 +110,20 @@ export async function seedMovement(window: Page, productId: string, movement: Mo
   )
 }
 export const counted = (quantity: string): MovementInput => ({ kind: 'conteo', quantity, note: '' })
+
+/** Una venta en efectivo por el puente: prepara datos, no es lo que se prueba. */
+export async function seedSale(window: Page, productId: string, quantity = '1') {
+  await window.evaluate(
+    async ({ productId, quantity }) => {
+      const { api } = globalThis as unknown as { api: Api }
+      const quote = await api.quoteSale({ productIds: [productId] })
+      if (!quote.ok) throw new Error('sin precio')
+      const saved = await api.completeSale({ id: crypto.randomUUID(), lines: [{ productId, quantity, seenPriceCents: quote.data.pieces[0]!.priceCents }], payment: { method: 'efectivo', received: '99999' } })
+      if (!saved.ok || saved.data.status !== 'ok') throw new Error(`venta: ${JSON.stringify(saved)}`)
+    },
+    { productId, quantity }
+  )
+}
 
 /** 5,000 productos, 300 modelos, 20,000 compatibilidades y 100,000 movimientos directo en la base (volumen del plan). */
 export function seedLargeCatalog(userDataDir: string) {

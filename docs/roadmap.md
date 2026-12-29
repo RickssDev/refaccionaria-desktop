@@ -11,7 +11,7 @@ updated: 2026-12-29
 |---|---|---|---|---|
 | 1 | Proyecto base | `pnpm install`, `dev`, `test`, `lint`, `typecheck` y `build:win` funcionan; ventana Electron endurecida con SQLite y migraciones; dependencias verificadas en un ADR; gitleaks, semgrep y SCA instalados; CI de GitHub en verde; auditoría de la plantilla hecha. Riesgos: RS4.a, RS4.b, RS4.c | [001](specs/001-proyecto-base/spec.md) | cumplido (v0.1.0, 2026-12-13) |
 | 2 | Usuarios, respaldo e inventario | Login local con roles; productos, compatibilidades, entradas y ajustes por movimientos; respaldo y restauración. Riesgos: RS2.a, RS2.b; RS3.a, RS3.b; RS1.a; fuera RS1.b → pendientes; RD1.a, RD1.b, RD1.c; RD2.a, RD2.b; OB1.a, OB1.b | [002](specs/002-usuarios-sesion/spec.md) (usuarios, liberada en v0.2.0); [003](specs/003-catalogo-compatibilidades/spec.md) (catálogo, liberada en v0.3.0); [004](specs/004-existencias/spec.md) (existencias, liberada en v0.4.0); [005](specs/005-respaldo-restauracion/spec.md) (respaldo, liberada en v0.7.0); fuera de lo planeado, a petición del usuario: [006](specs/006-colores-marca/spec.md) (colores) y [007](specs/007-sin-atajos/spec.md) (sin atajos), liberadas en v0.7.0 | cumplido (v0.7.0, 2026-12-28), salvo RD1.c, que se repite en cada entrega, y RD2.b, que pasa al objetivo 5 |
-| 3 | Mostrador y notas | Venta con teclado; efectivo con nota térmica; tarjeta con Point manual y nº de operación; cancelaciones y devoluciones. Riesgos: RD3.a, RD3.b | [008](specs/008-venta-mostrador/spec.md) (vender y cobrar, spec aprobada); después, cancelaciones y devoluciones, y nota impresa | en curso |
+| 3 | Mostrador y notas | Venta con teclado; efectivo con nota térmica; tarjeta con Point manual y nº de operación; cancelaciones y devoluciones. Riesgos: RD3.a, RD3.b | [008](specs/008-venta-mostrador/spec.md) (vender y cobrar, en pruebas); después, cancelaciones y devoluciones, y nota impresa | en curso |
 | 4 | Gastos, ganancias y nómina semanal | Registro de gastos, reporte de ingresos/costos/ganancia por periodo, pagos semanales a empleados | — | pendiente |
 | 5 | Instalador y entrega | Instalador probado con actualización desde la versión anterior y manual del cliente. Riesgos: RD4.a; RD2.b (RD2.a, ya liberada en 005) | — | pendiente |
 
@@ -51,7 +51,8 @@ registros acordada.
   - Prueba real pendiente — retirar una USB a media copia y restaurar en una PC sin datos (hoy, simulado y en e2e).
 - Primera entrega al taller: probar el instalador **sin red** (en v0.1.0 la prueba manual fue con red; el modo sin red lo cubre `e2e/offline.e2e.ts`).
 - RS1.b: cifrado de la base y de los respaldos (spec propia, si el cliente lo pide).
-- La Barra del administrador ya no admite una quinta sección a 1366 px: el objetivo 3 debe replantearla (visto en 005).
+- ~~La Barra del administrador ya no admite una quinta sección a 1366 px~~ (atendida en 008: seis secciones caben a 1366 px con «Mi contraseña» y «Salir» a la derecha).
+- Confirmar con un comprobante real de la Point cuántas cifras trae el nº de operación **antes de liberar la 008**: el límite de 6 a 12 está en la migración 0005.
 - Integración por API con la Point Smart (requiere internet; cambiaría P12 con una enmienda).
 - Modelo de impresora térmica del cliente.
 - Retención de registros (con el cliente).

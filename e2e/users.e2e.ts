@@ -19,9 +19,9 @@ const heading = (window: Page) => window.getByRole('heading', { level: 1 })
 /** Renglón (`li`) del perfil: radio, metadatos y, si está elegido, sus acciones. */
 const option = (window: Page, name: string) => window.getByRole('main').getByRole('listitem').filter({ has: window.getByRole('radio', { name: new RegExp(name) }) })
 
-/** La app abre en Catálogo (003 CA1): Usuarios se abre desde la barra. */
+/** La app abre en Mostrador (008): Usuarios se abre desde la barra. */
 const openUsers = async (window: Page) => {
-  await expect(heading(window)).toHaveText('Catálogo')
+  await expect(heading(window)).toHaveText('Mostrador')
   await openSection(window, 'Usuarios')
 }
 
@@ -252,7 +252,7 @@ test('el foco nunca cae en el vacío: título de la sección al entrar y al nave
   await expect(option(window, 'Luis Ortega')).toContainText('Activo')
   await expect(luis).toBeFocused()
 
-  // Empleado: entra al Catálogo con el foco en buscar; en Mi contraseña, en su primer campo.
+  // Empleado: entra al Mostrador con el foco en buscar; en Mi contraseña, en su primer campo.
   await act(window, 'Salir')
   await loginAs(window, 'Luis Ortega', TEMP_PW)
   await expect(heading(window)).toHaveText('Contraseña nueva')
@@ -260,7 +260,7 @@ test('el foco nunca cae en el vacío: título de la sección al entrar y al nave
   await window.keyboard.press('Tab')
   await window.keyboard.type('Nueva-de-Luis-1')
   await window.keyboard.press('Enter')
-  await expect(heading(window)).toHaveText('Catálogo')
+  await expect(heading(window)).toHaveText('Mostrador')
   await expect(window.getByRole('searchbox')).toBeFocused()
   await openSection(window, 'Mi contraseña')
   await expect(window.getByLabel('Contraseña actual')).toBeFocused()
@@ -270,7 +270,7 @@ test('el título que recibe el foco no lleva el anillo de los controles; un bot�
   launched = await launchApp()
   const { window } = launched
   await createAdmin(window, ADMIN, ADMIN_PW)
-  await expect(heading(window)).toHaveText('Catálogo')
+  await expect(heading(window)).toHaveText('Mostrador')
   const outline = (el: Element) => getComputedStyle(el).outlineStyle
   for (const name of ['Usuarios', 'Bitácora', 'Usuarios']) {
     // Con teclado: con el ratón el navegador no marca el foco como visible.

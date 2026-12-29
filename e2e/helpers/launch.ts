@@ -42,6 +42,12 @@ export async function launchApp(options: { userDataDir?: string; packaged?: bool
     window,
     userDataDir,
     close: async () => {
+      // Con una nota sin cobrar la ventana pregunta antes de cerrarse (008 CA8): aquí se cierra sin preguntar.
+      await app
+        .evaluate(({ BrowserWindow }) => {
+          for (const w of BrowserWindow.getAllWindows()) w.webContents.on('will-prevent-unload', (event) => event.preventDefault())
+        })
+        .catch(() => undefined)
       await app.close().catch(() => undefined)
       if (!options.keepData) rmSync(userDataDir, { recursive: true, force: true })
     }

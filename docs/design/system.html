@@ -330,6 +330,14 @@
   .opt .c-backups { list-style: none; margin: 0; padding: 0; max-width: var(--sheet-max); }
   .opt .c-backups li { border-bottom: var(--border-width) solid var(--color-rule); }
   .opt .c-backups li[aria-current="true"] { box-shadow: inset 3px 0 0 var(--color-text); padding-bottom: var(--space-3); }
+  .opt .c-ticket { max-width: 32rem; padding: var(--space-4) var(--space-5) var(--space-5); background: var(--color-surface); border: 1px solid var(--color-rule); border-bottom: 0; mask: conic-gradient(from -45deg at bottom, transparent, black 1deg 89deg, transparent 90deg) 50% 100% / 16px 100%; }
+  .opt .c-ticket-line { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) auto 44px; gap: var(--space-3); align-items: center; padding: var(--space-1) 0; border-bottom: 1px solid var(--color-rule); }
+  .opt .c-ticket-line > span:first-child { display: grid; place-items: center; min-height: 44px; border: 1px solid var(--color-border); border-radius: 4px; }
+  .opt .c-ticket-line small { display: block; color: var(--color-text-muted); }
+  .opt .c-ticket-line.is-bad { background: var(--color-danger-bg); box-shadow: inset 3px 0 0 var(--color-danger); padding-left: var(--space-3); }
+  .opt .c-ticket-total { display: flex; justify-content: space-between; padding: var(--space-3) 0; border-top: 3px double var(--color-text); font-weight: 700; }
+  .opt .c-big { display: flex; gap: var(--space-7); }
+  .opt .c-big b { display: block; font: 600 56px/1.15 var(--font-mono); }
   .opt .c-backups li > button { margin-left: var(--space-3); }
   .opt .c-compare { width: 100%; border-collapse: collapse; }
   .opt .c-compare :is(th, td) { padding: var(--space-3); text-align: right; font-weight: var(--weight-regular); border-bottom: var(--border-width) solid var(--color-rule); }
@@ -583,6 +591,19 @@
         <div>
           <span class="v-label">Cuenta de restauración (spec 005) · datos de ejemplo</span>
           <table class="c-compare"><thead><tr><th scope="col">Qué trae</th><th scope="col">Hoy hay</th><th scope="col">Quedarán</th></tr></thead><tbody><tr><th scope="row">Productos</th><td class="mono">412</td><td class="mono">398</td></tr><tr><th scope="row">Perfiles</th><td class="mono">3</td><td class="mono">3</td></tr></tbody></table>
+        </div>
+        <div style="grid-column:1/-1">
+          <span class="v-label">Nota del mostrador: normal, precio cambiado y con problema (spec 008) · datos de ejemplo</span>
+          <div class="c-ticket">
+            <div class="c-ticket-line"><span class="mono">2</span><span><strong>Bujía CR7HSA</strong><small><span class="mono">0021 · $65.00</span> c/u</small></span><span class="mono">$130.00</span><span>×</span></div>
+            <div class="c-ticket-line"><span class="mono">1</span><span><strong>Filtro de aire</strong><small><span class="mono">0067 · <s>$145.00</s> <b>$120.00</b></span> c/u</small></span><span class="mono">$120.00</span><span>×</span></div>
+            <div class="c-ticket-line is-bad"><span class="mono">14</span><span><strong>Balatas delanteras</strong><small style="color:var(--color-danger)">Solo hay 12 piezas.</small></span><span class="mono">$2,646.00</span><span>×</span></div>
+            <div class="c-ticket-total"><span>Total</span><span class="mono">$2,896.00</span></div>
+          </div>
+        </div>
+        <div style="grid-column:1/-1">
+          <span class="v-label">Cobro: total y cambio a --text-total (spec 008) · datos de ejemplo</span>
+          <div class="c-big"><span class="t-small">Total<b>$1,333.00</b></span><span class="t-small">Cambio<b>$167.00</b></span></div>
         </div>
         <div>
           <span class="v-label">Estados de pantalla: vacío, cargando, error</span>

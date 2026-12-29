@@ -2,12 +2,14 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { fitmentTexts } from '@shared/domain/fitment'
 import { formatCents } from '@shared/domain/money'
 import { formatQuantity, pricePer, quantityToInput, unitName } from '@shared/domain/quantity'
+import { unavailable } from '@shared/domain/sales-rules'
 import type { Api } from '@shared/ipc/channels'
 import type { Product } from '@shared/schemas/catalog'
 import { call, failureText } from '../app/ipc'
 import { Button } from '../components/button'
 import { ConfirmDialog } from '../components/confirm-dialog'
 import { AlertRegion, StatusRegion } from '../components/notice'
+import type { NewPiece } from '../sales/use-note'
 import { MovementHistory } from '../stock/movement-history'
 import { StockAmount } from '../stock/stock-amount'
 
@@ -20,6 +22,7 @@ export function ProductSheet({
   onBack,
   onEdit,
   onDuplicate,
+  onAdd,
   onMove,
   onChanged
 }: {
@@ -31,6 +34,8 @@ export function ProductSheet({
   onBack: () => void
   onEdit: () => void
   onDuplicate: () => void
+  /** Agrega a la nota del mostrador (008 CA1). */
+  onAdd: (piece: NewPiece) => { ok: boolean; text: string }
   /** Abre la captura de una entrada o de un ajuste. */
   onMove: (kind: 'entrada' | 'conteo') => void
   /** Cambió algo que la lista debe volver a leer. */
@@ -71,6 +76,11 @@ export function ProductSheet({
     titleRef.current?.focus()
   }
 
+  const addToNote = (item: Product) => {
+    const { ok, text } = onAdd(item)
+    setStatus(ok ? text : '')
+    setAlert(ok ? '' : text)
+  }
   const editable = manage && product?.active === true
 
   const data: [label: string, value: ReactNode, mono?: boolean][] = product
@@ -142,6 +152,11 @@ export function ProductSheet({
         <Button variant="quiet" onClick={onBack}>
           Volver
         </Button>
+        {product && !unavailable(product) && (
+          <Button variant="secondary" onClick={() => addToNote(product)}>
+            Agregar a la nota
+          </Button>
+        )}
         {editable && (
           <>
             <Button variant="quiet" danger onClick={() => setAsking(true)}>

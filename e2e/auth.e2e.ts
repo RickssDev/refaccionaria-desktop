@@ -40,8 +40,8 @@ test('el primer arranque solo ofrece Crear administrador y, al crearlo, entra al
 
   await window.getByLabel('Nombre').fill('')
   await createAdmin(window, ADMIN, ADMIN_PW)
-  await expect(sections(window).getByRole('link', { name: /Catálogo/ })).toHaveAttribute('aria-current', 'page')
-  await expect(heading(window)).toHaveText('Catálogo')
+  await expect(sections(window).getByRole('link', { name: /Mostrador/ })).toHaveAttribute('aria-current', 'page')
+  await expect(heading(window)).toHaveText('Mostrador')
   await expect(sections(window).getByRole('link', { name: /Usuarios/ })).toBeVisible()
   await expect(window.getByRole('banner')).toContainText(ADMIN)
   await expect(window.getByRole('banner')).toContainText('Administrador')
@@ -201,14 +201,14 @@ test('una contraseña temporal obliga a Contraseña nueva y no deja navegar (CA6
   await window.keyboard.type('Nueva-de-Luis-1')
   await window.keyboard.press('Enter')
 
-  // El empleado ve su barra con Catálogo, sin Usuarios ni Bitácora (CA12; 003 CA1).
-  await expect(heading(window)).toHaveText('Catálogo')
-  await expect(sections(window).getByRole('link')).toHaveCount(1)
+  // El empleado ve su barra con Mostrador, Ventas y Catálogo, sin Usuarios ni Bitácora (CA12; 008 CA1, CA10).
+  await expect(heading(window)).toHaveText('Mostrador')
+  await expect(sections(window).getByRole('link')).toHaveText(['Mostrador', 'Ventas', 'Catálogo'])
   const banner = window.getByRole('banner')
   await expect(banner).toContainText(EMPLOYEE)
   await expect(banner).toContainText('Empleado')
   await expect(banner.getByText(/Mi contraseña/)).toBeVisible()
   await expect(banner.getByText(/Salir/)).toBeVisible()
   await expect(window.getByRole('link', { name: /Usuarios|Bitácora/ })).toHaveCount(0)
-  for (const name of ['Catálogo', 'Mi contraseña', 'Salir']) await expect(control(window, name)).toBeVisible()
+  for (const name of ['Mostrador', 'Ventas', 'Catálogo', 'Mi contraseña', 'Salir']) await expect(control(window, name)).toBeVisible()
 })

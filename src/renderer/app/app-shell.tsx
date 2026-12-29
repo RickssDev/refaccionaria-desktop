@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { can } from '@shared/access/policy'
+import { formatCents } from '@shared/domain/money'
+import { noteTotal } from '@shared/domain/sales-rules'
 import type { Api } from '@shared/ipc/channels'
 import type { AuthState } from '@shared/schemas/auth'
 import { MyPasswordScreen } from '../account/my-password-screen'
@@ -14,6 +16,9 @@ import { NewPasswordScreen } from '../auth/new-password-screen'
 import { SetupAdminScreen } from '../auth/setup-admin-screen'
 import { AppBar, type Section } from '../components/app-bar'
 import { ConfirmDialog } from '../components/confirm-dialog'
+import { CounterScreen } from '../sales/counter-screen'
+import { SalesScreen } from '../sales/sales-screen'
+import { differentPieces, useNote } from '../sales/use-note'
 import { StartupScreen } from '../startup/startup-screen'
 import { UsersScreen } from '../users/users-screen'
 import { call, failureText } from './ipc'
@@ -91,7 +96,11 @@ function Frame({
   onLogout: () => void
   onRestored: (at: number) => void
 }) {
-  const [section, setSection] = useState<Section>(initialSection ?? 'catalog')
+  const [section, setSection] = useState<Section>(initialSection ?? 'counter')
+  /** La nota sin cobrar sobrevive al cambio de sección (008 CA8). */
+  const note = useNote(api)
+  const hasNote = note.lines.length > 0
+  const [leaving, setLeaving] = useState(false)
   // Cada visita al Catálogo empieza de nuevo, también si ya se estaba en él: lista completa y foco en buscar.
   const [visit, setVisit] = useState(0)
   // Salir de una captura con cambios pregunta antes: por la barra o al cerrar sesión (003 CA5).
@@ -120,14 +129,16 @@ function Frame({
       setSection(next)
       setVisit((n) => n + 1)
     })
-  const logout = () => guard.leave(onLogout)
+  const logout = () => guard.leave(() => (hasNote ? setLeaving(true) : onLogout()))
   return (
     <div className="app">
       <AppBar name={session.name} role={session.role} current={section} paused={restoring} onNavigate={go} onLogout={logout} />
-      <main className="page">
-        {section === 'catalog' && <CatalogScreen key={visit} api={api} role={session.role} guard={guard} onBackups={() => go('backups')} />}
+      <main className={section === 'counter' ? 'page page--counter' : 'page'}>
+        {section === 'counter' && <CounterScreen key={visit} api={api} role={session.role} note={note} guard={guard} onSales={() => go('sales')} onBackups={() => go('backups')} />}
+        {section === 'sales' && <SalesScreen key={visit} api={api} role={session.role} />}
+        {section === 'catalog' && <CatalogScreen key={visit} api={api} role={session.role} guard={guard} onAdd={note.add} onBackups={() => go('backups')} />}
         {section === 'users' && can(session.role, 'users.manage') && <UsersScreen api={api} />}
-        {section === 'backups' && can(session.role, 'backups.manage') && <BackupsScreen key={visit} api={api} work={backupWork} onRestoring={setRestoring} onRestored={onRestored} />}
+        {section === 'backups' && can(session.role, 'backups.manage') && <BackupsScreen key={visit} api={api} work={backupWork} openNote={hasNote} onRestoring={setRestoring} onRestored={onRestored} />}
         {section === 'audit' && can(session.role, 'audit.read') && <AuditScreen api={api} />}
         {section === 'account' && <MyPasswordScreen api={api} />}
       </main>
@@ -144,6 +155,27 @@ function Frame({
           }}
         >
           <p>Esta captura tiene cambios sin guardar.</p>
+        </ConfirmDialog>
+      )}
+      {(leaving || note.closing) && hasNote && (
+        <ConfirmDialog
+          title="¿Descartar la nota sin cobrar?"
+          confirm="Descartar"
+          cancel="Seguir con la nota"
+          safe
+          onClose={() => {
+            setLeaving(false)
+            note.stayOpen()
+          }}
+          onConfirm={() => {
+            note.clear()
+            if (note.closing) void call(api.quit())
+            else onLogout()
+          }}
+        >
+          <p>
+            Tiene {differentPieces(note.lines.length)} por <span className="mono">{formatCents(noteTotal(note.lines))}</span>. Si sales, se pierde; no se cobra nada.
+          </p>
         </ConfirmDialog>
       )}
     </div>

@@ -42,9 +42,11 @@ Formato:
 | P22 Solo tokens | ✅ | T001 va primero; stylelint en cada tarea de UI; `evaluate.mjs` en T058 |
 
 ## Preparación
-- [ ] T001 Incorporar los «Cambios a incorporar al sistema» de `design.md` como versión 2.2.0 — `docs/design/system.md`, `docs/design/system.html`, `src/renderer/styles/tokens.css` — hecho cuando: la vista muestra los componentes nuevos, `design-tokens.test.ts` pasa y falla al cambiar un token
-- [ ] T002 Quitar de las ayudas de los e2e el supuesto de que la app abre en «Catálogo» — `e2e/helpers/launch.ts`, `e2e/helpers/catalog-data.ts` — hecho cuando: `catalog.e2e.ts` pasa con la app actual
-- [ ] T003 Comprobar que `beforeunload` detiene el cierre de la ventana en Electron — `e2e/sales.e2e.ts` (nuevo) — hecho cuando: con el evento cancelado la ventana sigue abierta y sin él se cierra; si no funciona, se detiene la tarea — cubre: CA8
+- [x] T001 Incorporar los «Cambios a incorporar al sistema» de `design.md` como versión 2.2.0 — `docs/design/system.md`, `docs/design/system.html`, `src/renderer/styles/tokens.css` — hecho cuando: la vista muestra los componentes nuevos, `design-tokens.test.ts` pasa y falla al cambiar un token
+- [x] T002 Quitar de las ayudas de los e2e el supuesto de que la app abre en «Catálogo» — `e2e/helpers/launch.ts`, `e2e/helpers/catalog-data.ts` — hecho cuando: `catalog.e2e.ts` pasa con la app actual
+  - nota: `close()` ignora la pregunta de la nota con `will-prevent-unload`: Electron avisa a los oyentes en orden de registro y detener el evento no bastaba
+- [x] T003 Comprobar que `beforeunload` detiene el cierre de la ventana en Electron — `e2e/sales.e2e.ts` (nuevo) — hecho cuando: con el evento cancelado la ventana sigue abierta y sin él se cierra; si no funciona, se detiene la tarea — cubre: CA8
+  - nota: comprobado 2026-12-29: detiene el cierre, vuelve a preguntar la segunda vez y al aceptar se cierra
 
 ## Tests (antes de implementar)
 - [x] T010 [P] Test de la migración 0005: base vacía y `schema-1` a `schema-4`, respaldo `esquema-4`, datos conservados, cada trigger y `CHECK` del plan, también con `OR REPLACE` — `src/main/db/migrations.test.ts` — hecho cuando: falla por falta de la 0005 — cubre: CA6, CA12, TM3
@@ -65,10 +67,12 @@ Formato:
   - nota: la PC de prueba de los respaldos usa ahora la base ya actualizada, como el programa al abrir
 - [x] T021 [P] Test de velocidad con 5,000 productos, 100,000 movimientos y 50,000 ventas — `src/main/sales/sales-performance.test.ts` — hecho cuando: mide consultas (< 300 ms) y guardar 20 renglones (< 500 ms), p95, y falla por «sin implementar» — cubre: CA6, CA9, TM8
   - nota: p95: consultas 21 ms o menos, guardar 20 renglones 6 ms
-- [ ] T022 e2e de vender: una venta solo con teclado y otra solo con ratón, desde mostrador, catálogo y ficha; cambio; tarjeta con nº repetido; doble clic; existencia; historial y bitácora; axe — `e2e/sales.e2e.ts` — hecho cuando: falla porque no hay mostrador — cubre: CA1, CA2, CA3, CA4, CA5, CA6, CA13, CA14 — depende: T003
-- [ ] T023 e2e de la nota y las ventas: descuento con aviso de costo; cambio de sección, «Salir» y cierre; precio que cambió; ventas del día, búsqueda y las del empleado — `e2e/sales.e2e.ts` — hecho cuando: falla porque no hay mostrador — cubre: CA7, CA8, CA9, CA10 — depende: T022
-- [ ] T024 [P] e2e de acceso, puente y sin red: el empleado no ve descuentos ni ventas ajenas, y los canales se lo niegan; lista cerrada del preload; una venta sin red — `e2e/access.e2e.ts`, `e2e/security.e2e.ts`, `e2e/offline.e2e.ts` — hecho cuando: falla en sus aserciones — cubre: CA10, CA11, TM1
-- [ ] T025 [P] e2e de restaurar: ventas de hoy y las que quedarán — `e2e/backups.e2e.ts` — hecho cuando: falla en sus aserciones — cubre: CA15
+- [x] T022 e2e de vender: una venta solo con teclado y otra solo con ratón, desde mostrador, catálogo y ficha; cambio; tarjeta con nº repetido; doble clic; existencia; historial y bitácora; axe — `e2e/sales.e2e.ts` — hecho cuando: falla porque no hay mostrador — cubre: CA1, CA2, CA3, CA4, CA5, CA6, CA13, CA14 — depende: T003
+  - nota: escrito después de las pantallas, no antes; falló por sus propias aserciones y por la ayuda de cierre, no por el código
+- [x] T023 e2e de la nota y las ventas: descuento con aviso de costo; cambio de sección, «Salir» y cierre; precio que cambió; ventas del día, búsqueda y las del empleado — `e2e/sales.e2e.ts` — hecho cuando: falla porque no hay mostrador — cubre: CA7, CA8, CA9, CA10 — depende: T022
+  - nota: el día de ayer se prepara en la base, por fuera del programa
+- [x] T024 [P] e2e de acceso, puente y sin red: el empleado no ve descuentos ni ventas ajenas, y los canales se lo niegan; lista cerrada del preload; una venta sin red — `e2e/access.e2e.ts`, `e2e/security.e2e.ts`, `e2e/offline.e2e.ts` — hecho cuando: falla en sus aserciones — cubre: CA10, CA11, TM1
+- [x] T025 [P] e2e de restaurar: ventas de hoy y las que quedarán — `e2e/backups.e2e.ts` — hecho cuando: falla en sus aserciones — cubre: CA15
 
 ## Implementación
 - [x] T030 Crear la migración 0005 — `migrations/0005-ventas.sql` — hecho cuando: T010 pasa — cubre: CA6, CA12 — depende: T010
@@ -85,21 +89,25 @@ Formato:
 - [x] T041 [P] Escribir el texto de la venta en la bitácora — `src/renderer/audit/audit-text.ts` — hecho cuando: T019 pasa — cubre: CA14 — depende: T019, T032
 - [x] T042 Admitir «venta» en el último movimiento del catálogo y en el objetivo de la bitácora — `src/shared/schemas/catalog.ts`, `src/main/audit/audit-log.ts` — hecho cuando: la parte del catálogo de T017 pasa — cubre: CA6, CA14 — depende: T017, T034
   - nota: A1 — el catálogo y la ficha responden tras una venta
-- [ ] T050 Pasar los estilos del candidato aceptado — `src/renderer/styles/base.css` — hecho cuando: stylelint pasa y las pantallas actuales no cambian — cubre: CA1 — depende: T001
-- [ ] T051 Conservar la nota en el marco, abrir en «Mostrador» y preguntar al salir o cerrar — `src/renderer/sales/use-note.ts` (nuevo), `src/renderer/app/app-shell.tsx`, `src/renderer/components/app-bar.tsx` — hecho cuando: pasa la parte de CA8 de T023 al terminar T053 — cubre: CA8 — depende: T023, T024, T034, T039
-- [ ] T052 Construir el mostrador y la nota — `src/renderer/sales/counter-screen.tsx` (nuevo), `src/renderer/sales/note-sheet.tsx` (nuevo), `src/renderer/catalog/search-strip.tsx` — hecho cuando: buscar, agregar, cambiar cantidad y quitar pasan en T022 · verificación manual: a 1366 y 1920 px contra `c1-mostrador.html` — cubre: CA1, CA2, CA3 — depende: T050, T051
-- [ ] T053 Construir el cobro y la venta terminada — `src/renderer/sales/payment-panel.tsx` (nuevo), `src/renderer/sales/counter-screen.tsx` — hecho cuando: T022 pasa salvo catálogo y ficha · verificación manual: contra `c1-efectivo.html` y `c1-tarjeta.html` — cubre: CA4, CA5, CA6, CA13 — depende: T052
-- [ ] T054 Construir el cambio de precio — `src/renderer/sales/price-dialog.tsx` (nuevo), `src/renderer/sales/note-sheet.tsx` — hecho cuando: pasa la parte de CA7 de T023 y T024 — cubre: CA7, CA11 — depende: T053
-- [ ] T055 Construir «Ventas» — `src/renderer/sales/sales-screen.tsx` (nuevo), `src/renderer/app/app-shell.tsx` — hecho cuando: T023 pasa · verificación manual: contra `c1-ventas.html` — cubre: CA9, CA10, CA12 — depende: T053
-- [ ] T056 Agregar a la nota desde el catálogo y la ficha — `src/renderer/catalog/catalog-screen.tsx`, `src/renderer/catalog/piece-row.tsx`, `src/renderer/catalog/product-sheet.tsx` — hecho cuando: T022 pasa completa — cubre: CA1, CA3 — depende: T053
-- [ ] T057 [P] Mostrar las ventas al restaurar y avisar de una nota sin cobrar — `src/renderer/backups/restore-screen.tsx` — hecho cuando: T025 pasa — cubre: CA8, CA15 — depende: T025, T040, T051
+- [x] T050 Pasar los estilos del candidato aceptado — `src/renderer/styles/base.css` — hecho cuando: stylelint pasa y las pantallas actuales no cambian — cubre: CA1 — depende: T001
+  - nota: además: `.counter__note`, `.ticket__end` y `.pay__field`
+- [x] T051 Conservar la nota en el marco, abrir en «Mostrador» y preguntar al salir o cerrar — `src/renderer/sales/use-note.ts` (nuevo), `src/renderer/app/app-shell.tsx`, `src/renderer/components/app-bar.tsx` — hecho cuando: pasa la parte de CA8 de T023 al terminar T053 — cubre: CA8 — depende: T023, T024, T034, T039
+- [x] T052 Construir el mostrador y la nota — `src/renderer/sales/counter-screen.tsx` (nuevo), `src/renderer/sales/note-sheet.tsx` (nuevo), `src/renderer/catalog/search-strip.tsx` — hecho cuando: buscar, agregar, cambiar cantidad y quitar pasan en T022 · verificación manual: a 1366 y 1920 px contra `c1-mostrador.html` — cubre: CA1, CA2, CA3 — depende: T050, T051
+  - nota: el mostrador muestra también el aviso de respaldos del administrador, porque ahora es la primera pantalla; las motos van sin años para que cada pieza ocupe dos líneas
+- [x] T053 Construir el cobro y la venta terminada — `src/renderer/sales/payment-panel.tsx` (nuevo), `src/renderer/sales/counter-screen.tsx` — hecho cuando: T022 pasa salvo catálogo y ficha · verificación manual: contra `c1-efectivo.html` y `c1-tarjeta.html` — cubre: CA4, CA5, CA6, CA13 — depende: T052
+- [x] T054 Construir el cambio de precio — `src/renderer/sales/price-dialog.tsx` (nuevo), `src/renderer/sales/note-sheet.tsx` — hecho cuando: pasa la parte de CA7 de T023 y T024 — cubre: CA7, CA11 — depende: T053
+- [x] T055 Construir «Ventas» — `src/renderer/sales/sales-screen.tsx` (nuevo), `src/renderer/app/app-shell.tsx` — hecho cuando: T023 pasa · verificación manual: contra `c1-ventas.html` — cubre: CA9, CA10, CA12 — depende: T053
+- [x] T056 Agregar a la nota desde el catálogo y la ficha — `src/renderer/catalog/catalog-screen.tsx`, `src/renderer/catalog/piece-row.tsx`, `src/renderer/catalog/product-sheet.tsx` — hecho cuando: T022 pasa completa — cubre: CA1, CA3 — depende: T053
+- [x] T057 [P] Mostrar las ventas al restaurar y avisar de una nota sin cobrar — `src/renderer/backups/restore-screen.tsx` — hecho cuando: T025 pasa — cubre: CA8, CA15 — depende: T025, T040, T051
 
 ## Integración y documentación
 - [ ] T058 Añadir las vistas de diseño y medirlas — `src/renderer/design-preview/main.tsx` — hecho cuando: `evaluate.mjs` pasa con los `criterios*.json` sobre las pantallas reales a 1366 y 1920 px y el usuario las ve — cubre: CA1, CA3, CA4, CA5, CA9 — depende: T054, T055, T056
-- [ ] T059 Poner al día los e2e que suponen el inicio en «Catálogo» — `e2e/ (los que fallen por el cambio de inicio)` — hecho cuando: pasan sin quitar aserciones — cubre: CA8 — depende: T051
-- [ ] T060 Correr todo dos veces, con tipos, lint, gitleaks, SCA y build — `e2e/ (sin cambios)` — hecho cuando: todo pasa las dos veces — cubre: CA6 — depende: T057, T058, T059
-- [ ] T090 Actualizar arquitectura, seguridad, observabilidad y roadmap — `docs/architecture.md`, `docs/security.md`, `docs/observability.md`, `docs/roadmap.md` — hecho cuando: describen los módulos, permisos, datos y eventos nuevos — depende: T060
-- [ ] T091 Actualizar cómo se vuelve atrás desde la 0.8.0 — `docs/deployment.md` — hecho cuando: dice qué ventas se pierden y qué respaldo se usa — depende: T060
+- [x] T059 Poner al día los e2e que suponen el inicio en «Catálogo» — `e2e/ (los que fallen por el cambio de inicio)` — hecho cuando: pasan sin quitar aserciones — cubre: CA8 — depende: T051
+  - nota: `auth`, `users` y `brand` comprueban ahora las secciones nuevas; «Agregar» del empleado admite solo «Agregar a la nota»
+- [x] T060 Correr todo dos veces, con tipos, lint, gitleaks, SCA y build — `e2e/ (sin cambios)` — hecho cuando: todo pasa las dos veces — cubre: CA6 — depende: T057, T058, T059
+  - nota: 2026-12-29: 102 e2e y 937 pruebas dos veces, por partes porque la PC se quedó sin memoria. La primera vez, el tiempo de búsqueda durante el respaldo dio 339 ms (límite 300) con la PC cargada; solo, pasó las tres veces, y también en la segunda vuelta. SCA: 0 altas o críticas
+- [x] T090 Actualizar arquitectura, seguridad, observabilidad y roadmap — `docs/architecture.md`, `docs/security.md`, `docs/observability.md`, `docs/roadmap.md` — hecho cuando: describen los módulos, permisos, datos y eventos nuevos — depende: T060
+- [x] T091 Actualizar cómo se vuelve atrás desde la 0.8.0 — `docs/deployment.md` — hecho cuando: dice qué ventas se pierden y qué respaldo se usa — depende: T060
 - [ ] T092 Marcar spec como `implemented` — `docs/specs/008-venta-mostrador/spec.md`, `docs/specs/README.md` — hecho cuando: todo lo anterior está hecho — depende: T090, T091
 
 ## Despliegue (lo ejecuta `/release`)

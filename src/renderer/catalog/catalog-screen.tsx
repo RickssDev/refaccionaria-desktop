@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { can, type Role } from '@shared/access/policy'
 import { searchProblem } from '@shared/domain/catalog-rules'
 import { vehicleLabel, type VehicleOption } from '@shared/domain/fitment'
+import { unavailable } from '@shared/domain/sales-rules'
 import type { Api } from '@shared/ipc/channels'
 import type { CatalogItem, CatalogOptions } from '@shared/schemas/catalog'
 import { call, failureText } from '../app/ipc'
@@ -11,6 +12,7 @@ import { AlertRegion, StatusRegion } from '../components/notice'
 import { MovementScreen } from '../stock/movement-screen'
 import { count, emptyText, summaryText } from './catalog-text'
 import { ListsScreen } from './lists-screen'
+import type { NewPiece } from '../sales/use-note'
 import { ProductForm, type FormSource, type LeaveGuard } from './product-form'
 import { ProductSheet } from './product-sheet'
 import { PieceColumns, pieceId, PieceRow } from './piece-row'
@@ -48,7 +50,7 @@ const toInput = ({ text, vehicle, categoryId, low }: Query) => ({
 })
 
 /** Catálogo (003, candidato c2): buscar, filtrar por moto y elegir una pieza, todo con teclado. */
-export function CatalogScreen({ api, role, guard, onBackups }: { api: Api; role: Role; guard: LeaveGuard; onBackups: () => void }) {
+export function CatalogScreen({ api, role, guard, onAdd, onBackups }: { api: Api; role: Role; guard: LeaveGuard; /** Agrega a la nota del mostrador (008 CA1). */ onAdd: (piece: NewPiece) => { ok: boolean; text: string }; onBackups: () => void }) {
   const manage = can(role, 'catalog.manage')
   const backupTexts = useBackupNotice(api, can(role, 'backups.manage'))
   const [query, setQuery] = useState(NO_FILTER)
@@ -214,6 +216,11 @@ export function CatalogScreen({ api, role, guard, onBackups }: { api: Api; role:
     strip.current?.search()
   }
 
+  const addToNote = (item: CatalogItem) => {
+    const { ok, text } = onAdd(item)
+    setStatus(ok ? text : '')
+    setAlert(ok ? '' : text)
+  }
   const openNew = () => openForm({ mode: 'new' })
   const openMovement = (productId: string, movement: 'entrada' | 'conteo', from: 'list' | 'sheet' = 'list') => {
     setStatus('')
@@ -236,15 +243,23 @@ export function CatalogScreen({ api, role, guard, onBackups }: { api: Api; role:
       onSelect={() => setSelected(item.id)}
       onOpen={() => openSheet(item)}
       stockActions={
-        manage &&
         item.active && (
           <>
-            <Button variant="stock" onClick={() => openMovement(item.id, 'entrada')}>
-              Entrada
-            </Button>
-            <Button variant="stock" onClick={() => openMovement(item.id, 'conteo')}>
-              Ajuste
-            </Button>
+            {!unavailable(item) && (
+              <Button variant="stock" onClick={() => addToNote(item)}>
+                Agregar a la nota
+              </Button>
+            )}
+            {manage && (
+              <>
+                <Button variant="stock" onClick={() => openMovement(item.id, 'entrada')}>
+                  Entrada
+                </Button>
+                <Button variant="stock" onClick={() => openMovement(item.id, 'conteo')}>
+                  Ajuste
+                </Button>
+              </>
+            )}
           </>
         )
       }
@@ -280,6 +295,7 @@ export function CatalogScreen({ api, role, guard, onBackups }: { api: Api; role:
         onBack={() => void backToList(view.productId)}
         onEdit={() => openForm({ mode: 'edit', productId: view.productId }, 'sheet')}
         onDuplicate={() => openForm({ mode: 'duplicate', productId: view.productId }, 'sheet')}
+        onAdd={onAdd}
         onMove={(movement) => openMovement(view.productId, movement, 'sheet')}
         onChanged={markChanged}
       />

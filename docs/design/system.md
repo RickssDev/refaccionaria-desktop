@@ -1,12 +1,12 @@
 ---
 status: draft            # draft | approved (solo el usuario aprueba)
 source: chosen
-version: 2.1.0
+version: 2.2.0
 html: docs/design/system.html
 canvas: null
 widths: [390, 1440]          # del ciclo del sistema; pantallas del escritorio: 1366, 1920
 created: 2026-12-03
-updated: 2026-12-28
+updated: 2026-12-29
 ---
 
 # Sistema de diseño de Refaccionaria
@@ -72,6 +72,7 @@ aquí `--color-surface`, y su `--color-surface-2` es aquí `--color-bg`.
 | `--text-h1` | 28px | 44px | 1.15 | fluido (`clamp(28px, 2.2vw + 20px, 44px)`) |
 | `--text-h2` | 22px | — | 1.2 | fijo |
 | `--text-body` | 17px | — | 1.5 | fijo |
+| `--text-total` | 56px | — | 1.15 | fijo |
 | `--text-small` | 15px | — | 1.4 | fijo |
 
 Fuentes: autoalojadas desde `@fontsource/atkinson-hyperlegible-next` y
@@ -100,6 +101,9 @@ Cada token de tamaño declara su **modo**: `fijo`, `fluido` o `corte N px`. `--s
 - Columnas del renglón de pieza (specs 003 y 004): código `--col-code` 4rem · medida `--col-size` 9rem ·
   años `--col-years` 11rem · anaquel `--col-shelf` 5rem · existencia `--col-stock` 8rem · precio
   `--col-price` 7rem; el nombre ocupa el resto. Un rango de años no se parte entre líneas.
+- Mostrador (spec 008): ancho de la pantalla `--page-counter` 90rem · columna de la nota `--note-width` 32rem ·
+  cantidad `--col-quantity` 4.5rem · remate dentado `--tooth` 8px · lo que la nota deja libre a lo alto `--note-clear`
+  124px. `--text-total` es para el total y el cambio al cobrar, que se leen de lejos.
 - Filtros de la franja de búsqueda (spec 003): moto `--filter-vehicle` 20rem · categoría `--filter-category` 13rem.
 
 ## Componentes
@@ -135,10 +139,10 @@ la sección actual en `--color-on-bar` con subrayado `--sol-2` de 3 px (`aria-cu
 nombre y rol, «Mi contraseña» y «Salir», en contorno; si «Mi contraseña» es la pantalla actual, se invierte. En la Entrada solo lleva la
 marca y la fecha en mono.
 
-Con las cuatro secciones del administrador cabe en una línea a 1366 px (spec 005): separación entre
+Mostrador · Ventas · Catálogo · Usuarios · Respaldos · Bitácora; el empleado ve las tres primeras. Al entrar se abre
+«Mostrador». Las seis caben en una línea a 1366 px (spec 008): separación entre
 grupos `--space-4`, enlaces con `--space-2` a los lados, botones con
-`--space-3` y el nombre en una sola línea. No admite una quinta sección: la siguiente debe replantear
-la navegación.
+`--space-3` y el nombre en una sola línea. Una séptima sección debe medirse antes.
 
 ### Renglón elegible (spec 002)
 Renglón de una hoja con el nombre en negrita y los metadatos debajo en `--text-small` (rol ·
@@ -192,6 +196,27 @@ Controles de `--field-search` de alto con borde `--color-border`; el buscador de
 borde negro de 3 px y texto `--text-h2`, y recibe el foco al abrir la pantalla. Las demás acciones de la
 hoja pesan menos: botones callados o de renglón. En la lista de motos, la opción señalada va en `--sol-1` con filete
 negro de 3 px: indica dónde está el teclado.
+
+### Renglón para vender (spec 008)
+Pieza con código, nº de parte, medida y motos debajo · hay · anaquel · precio · «Agregar». Si no se puede vender, en
+lugar del botón dice por qué: «No hay para vender», «Falta contarla». El que ya está en la nota lleva filete negro y
+«En la nota: 2».
+
+### Nota del mostrador (spec 008)
+Hoja con remate dentado, siempre a la vista a la derecha. Renglón: cantidad editable · pieza con su precio por unidad ·
+importe · quitar («×» de 44 px). Con muchas piezas se desplaza solo la lista; el total y «Cobrar» no se mueven. Un
+renglón con problema lleva fondo `--color-danger-bg`, filete `--color-danger` y el texto que dice qué hacer. Para el
+administrador, la pieza con su precio subrayado es un botón que abre el cambio de precio; el del catálogo queda tachado
+y el cobrado en negrita.
+
+### Cobro (spec 008)
+Ocupa el lugar de la búsqueda; la nota se queda, solo para leer. Forma de pago con dos opciones grandes (la elegida, en
+`--sol-1` con filete negro); total, importe recibido y cambio a `--text-total`. «Cambio» pasa a «Falta» si no alcanza.
+Al guardar, el título dice el folio y la cifra grande es el cambio que se entrega.
+
+### Ventas (spec 008)
+Efectivo, tarjeta y total cobrado en una cuenta de tres columnas; debajo, el día y el buscador, y cada venta como
+Renglón elegible que se abre con sus piezas. El empleado no ve el día ni el buscador.
 
 ### Hoja de remisión y nota
 Superficie `--color-surface` con borde, sombra mínima y **remate dentado** abajo. Encabezado con
@@ -338,3 +363,4 @@ sistema; peso ≤ 300 kB.
 | 2026-12-23 | diseño | Cambios de la spec 005 (candidato c2) | Barra compacta para cuatro secciones a 1366 px; componentes «Renglón de respaldo» y «Cuenta de restauración»; sin tokens nuevos | /design-spec 005 · docs/specs/005-respaldo-restauracion/design.md |
 | 2026-12-28 | diseño | Cambios de la spec 006 (candidato c2) | Versión 2.0.0: colores del logo del cliente en lugar de papel crema y azul de sello; Barra negra con franjas, elegido amarillo, botón de peligro, íconos en avisos y errores, ícono del programa; el sello deja de ir girado | usuario · /design-spec 006 · docs/specs/006-colores-marca/design.md |
 | 2026-12-28 | diseño | Cambios de la spec 007 | Versión 2.1.0: sin `<kbd>` en botones, campos ni Barra; ninguna pantalla nombra teclas. Sin colores ni tokens nuevos | usuario · docs/specs/007-sin-atajos/design.md |
+| 2026-12-29 | diseño | Cambios de la spec 008 | Versión 2.2.0: mostrador, nota, cobro y ventas; seis secciones en la Barra; tokens de medida. Sin colores nuevos | usuario · docs/specs/008-venta-mostrador/design.md |

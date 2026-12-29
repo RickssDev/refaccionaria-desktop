@@ -92,6 +92,11 @@ a la PC del taller ni se envía por chat o correo.
   `backups/refaccionaria-…-esquema-3.sqlite` (el respaldo que hizo 0.4.0 al migrar). Se conservan los
   perfiles, el catálogo y la bitácora hasta ese momento y se pierde lo hecho después con 0.4.0:
   existencias, movimientos, unidades, mínimos y cualquier otro cambio.
+- **De 0.8.0 a 0.7.0:** 0.7.0 no conoce la migración 5; hay que restaurar
+  `backups/refaccionaria-…-esquema-4.sqlite` (el respaldo que hizo 0.8.0 al migrar). Se pierde todo lo hecho
+  después con 0.8.0: **las ventas**, sus folios y lo que bajaron de existencia, además de entradas, ajustes y
+  cambios de catálogo. Antes de restaurar, copiar aparte la base actual y anotar las ventas de cada día desde
+  «Ventas»; después, volver a contar las piezas vendidas. Los folios empiezan otra vez al volver a actualizar.
 - **De 0.7.0 a 0.4.1:** la 0.7.0 reúne las 0.5.0 y 0.6.0, que no se entregaron por separado, y no añade
   migraciones: basta instalar 0.4.1 encima, sin restaurar nada. Se pierden los respaldos diarios y la
   pantalla «Respaldos», y vuelven los atajos y los colores anteriores; los datos no cambian.

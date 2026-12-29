@@ -31,6 +31,7 @@ const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds
 /** Confirmar una restauración (005 CA7, CA10, candidato c2): qué trae, qué se pierde y la contraseña. */
 export function RestoreScreen({
   backup,
+  openNote,
   onRestore,
   onRestoring,
   onRestored,
@@ -40,6 +41,8 @@ export function RestoreScreen({
   onCancel
 }: {
   backup: OpenedBackup
+  /** Hay una nota sin cobrar en el mostrador (008 CA8). */
+  openNote?: boolean
   onRestore: (password: string, name: string) => Promise<IpcResult<SetupRestoreResult>>
   onRestoring: (restoring: boolean) => void
   onRestored: () => void
@@ -158,6 +161,7 @@ export function RestoreScreen({
                 </strong>{' '}
                 ventas, productos, existencias y perfiles. La bitácora se conserva completa.
               </p>
+              {openNote && <p>También se pierde la nota sin cobrar que está en el mostrador.</p>}
             </div>
           )}
         </div>

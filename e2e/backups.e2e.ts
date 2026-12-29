@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 import type { Api } from '../src/shared/ipc/channels'
 import { DAY, holdChannel, holdPicker, pickerIsOpen, pickNext, releaseChannel, releasePicker, setMeta, withDatabase } from './helpers/backup-data'
-import { act, ADMIN, ADMIN_PW, control, heading, main, openSection, pieces, seedCatalog } from './helpers/catalog-data'
+import { act, ADMIN, ADMIN_PW, control, counted, heading, main, openSection, pieces, seedCatalog, seedMovement, seedSale } from './helpers/catalog-data'
 import { createAdmin, launchApp, loginAs, readLog, seriousA11yViolations, type LaunchedApp } from './helpers/launch'
 
 let launched: LaunchedApp | undefined
@@ -53,7 +53,7 @@ test('respaldo diario, copia a USB, cancelada y fallida (CA1, CA3–CA5, CA13, T
   ;({ window } = await reopen({ env: OTHER_DISK }))
   await dailyDone()
   await loginAs(window, ADMIN, ADMIN_PW)
-  await expect(heading(window)).toHaveText('Catálogo')
+  await openSection(window, 'Catálogo')
   // Administrador de hoy: todavía no toca copiar. Con la lista a la vista ya se sabe si hay aviso.
   await expect(window.locator('.nota--pending')).toHaveCount(0)
   await expect(main(window)).toContainText(EMPTY_CATALOG)
@@ -105,7 +105,7 @@ test('respaldo diario, copia a USB, cancelada y fallida (CA1, CA3–CA5, CA13, T
   await dailyDone(1)
 })
 
-test('avisos del catálogo: copia vencida y diario fallido; en el mismo disco no cuenta y al copiar se quita (CA2, CA4, CA6)', async () => {
+test('avisos del mostrador y del catálogo: copia vencida y diario fallido; en el mismo disco no cuenta y al copiar se quita (CA2, CA4, CA6)', async () => {
   let { window } = await start()
   await createAdmin(window, ADMIN, ADMIN_PW)
   ;({ window } = await reopen({
@@ -143,6 +143,8 @@ test('avisos del catálogo: copia vencida y diario fallido; en el mismo disco no
   }))
   await loginAs(window, ADMIN, ADMIN_PW)
   await expect(status(window, 'La última copia en USB se hizo hace 9 días')).toBeVisible()
+  await openSection(window, 'Catálogo')
+  await expect(status(window, 'La última copia en USB se hizo hace 9 días')).toBeVisible()
   await expect(main(window)).not.toContainText('No se pudo hacer')
   await tabTo(window, window.getByRole('button', { name: /Ir a Respaldos/ }))
   await window.keyboard.press('Enter')
@@ -160,13 +162,21 @@ test('avisos del catálogo: copia vencida y diario fallido; en el mismo disco no
 test('restaurar desde la lista y desde un archivo: resumen, contraseña, bitácora completa y respaldo previo (CA7, CA8, CA12, CA14)', async () => {
   let { window } = await start()
   await createAdmin(window, ADMIN, ADMIN_PW)
-  await seedCatalog(window)
+  const { products } = await seedCatalog(window)
+  await seedMovement(window, products.balatas, counted('12'))
+  await seedSale(window, products.balatas)
   ;({ window } = await reopen({ env: OTHER_DISK }))
   await dailyDone()
   await loginAs(window, ADMIN, ADMIN_PW)
+  await openSection(window, 'Catálogo')
   await expect(pieces(window)).toHaveCount(5)
   // Después del respaldo: un perfil nuevo, que se perderá, y su evento, que no.
   await window.evaluate(() => (globalThis as unknown as { api: Api }).api.createUser({ name: 'Luis Ortega', role: 'empleado', temporaryPassword: 'Temporal-2026' }))
+  // Y dos ventas, que también se perderán (008 CA15), con una nota a medias (008 CA8).
+  await seedSale(window, products.balatas)
+  await seedSale(window, products.balatas)
+  await openSection(window, 'Mostrador')
+  await act(window, 'Agregar Balatas delanteras')
   await openSection(window, 'Respaldos')
   await tabTo(window, rows(window))
 
@@ -185,6 +195,8 @@ test('restaurar desde la lista y desde un archivo: resumen, contraseña, bitáco
   await expect(password).toHaveAccessibleDescription(/^Se perderá todo lo hecho después del .+La bitácora se conserva completa\./)
   await expect(window.getByRole('row', { name: 'Productos 5 5' })).toBeVisible()
   await expect(window.getByRole('row', { name: 'Perfiles 2 1' })).toBeVisible()
+  await expect(window.getByRole('row', { name: 'Ventas 3 1' })).toBeVisible()
+  await expect(main(window)).toContainText('También se pierde la nota sin cobrar que está en el mostrador.')
   await expect(main(window)).toContainText('Se perderá todo lo hecho después del')
   await expect(main(window)).toContainText('La bitácora se conserva completa.')
   await expect(main(window)).toContainText('Entrarás con la contraseña que tenías ese día.')
@@ -219,7 +231,16 @@ test('restaurar desde la lista y desde un archivo: resumen, contraseña, bitáco
   expect(await seriousA11yViolations(window)).toEqual([])
 
   await loginAs(window, ADMIN, ADMIN_PW)
+  await openSection(window, 'Catálogo')
   await expect(pieces(window)).toHaveCount(5)
+  await openSection(window, 'Mostrador')
+  await expect(main(window)).toContainText('La nota está vacía')
+  // La venta siguiente no repite un folio ya usado, aunque su venta ya no esté (008 CA15).
+  await seedSale(window, products.balatas)
+  await openSection(window, 'Ventas de hoy', 'Ventas')
+  await expect(window.getByRole('radio', { name: 'Venta F-000004' })).toHaveCount(1)
+  await expect(window.getByRole('radio', { name: 'Venta F-000001' })).toHaveCount(1)
+  await expect(window.getByRole('radio')).toHaveCount(2)
   await openSection(window, 'Bitácora')
   const events = main(window).getByRole('listitem')
   await expect(events.filter({ hasText: 'Respaldo restaurado' })).toContainText('diario · de esta PC')
@@ -422,6 +443,7 @@ test('PC nueva: restaurar en el primer arranque con un administrador del respald
   await expect(heading(window)).toHaveText('¿Quién atiende?')
   await expect(status(window, 'Se restauró el respaldo del')).toBeVisible()
   await loginAs(window, ADMIN, ADMIN_PW)
+  await openSection(window, 'Catálogo')
   await expect(pieces(window)).toHaveCount(5)
   await openSection(window, 'Respaldos')
   await expect(main(window)).toContainText('Al día') // la copia en USB cuenta como la última
