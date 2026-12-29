@@ -101,14 +101,15 @@ Formato:
 - [x] T057 [P] Mostrar las ventas al restaurar y avisar de una nota sin cobrar — `src/renderer/backups/restore-screen.tsx` — hecho cuando: T025 pasa — cubre: CA8, CA15 — depende: T025, T040, T051
 
 ## Integración y documentación
-- [ ] T058 Añadir las vistas de diseño y medirlas — `src/renderer/design-preview/main.tsx` — hecho cuando: `evaluate.mjs` pasa con los `criterios*.json` sobre las pantallas reales a 1366 y 1920 px y el usuario las ve — cubre: CA1, CA3, CA4, CA5, CA9 — depende: T054, T055, T056
+- [x] T058 Añadir las vistas de diseño y medirlas — `src/renderer/design-preview/main.tsx` — hecho cuando: `evaluate.mjs` pasa con los `criterios*.json` sobre las pantallas reales a 1366 y 1920 px y el usuario las ve — cubre: CA1, CA3, CA4, CA5, CA9 — depende: T054, T055, T056
+  - nota: ocho pantallas pasan `evaluate.mjs` a 1366 y 1920 px · verificación manual OK 2026-12-29 (usuario), también de T052, T053 y T055
 - [x] T059 Poner al día los e2e que suponen el inicio en «Catálogo» — `e2e/ (los que fallen por el cambio de inicio)` — hecho cuando: pasan sin quitar aserciones — cubre: CA8 — depende: T051
   - nota: `auth`, `users` y `brand` comprueban ahora las secciones nuevas; «Agregar» del empleado admite solo «Agregar a la nota»
 - [x] T060 Correr todo dos veces, con tipos, lint, gitleaks, SCA y build — `e2e/ (sin cambios)` — hecho cuando: todo pasa las dos veces — cubre: CA6 — depende: T057, T058, T059
   - nota: 2026-12-29: 102 e2e y 937 pruebas dos veces, por partes porque la PC se quedó sin memoria. La primera vez, el tiempo de búsqueda durante el respaldo dio 339 ms (límite 300) con la PC cargada; solo, pasó las tres veces, y también en la segunda vuelta. SCA: 0 altas o críticas
 - [x] T090 Actualizar arquitectura, seguridad, observabilidad y roadmap — `docs/architecture.md`, `docs/security.md`, `docs/observability.md`, `docs/roadmap.md` — hecho cuando: describen los módulos, permisos, datos y eventos nuevos — depende: T060
 - [x] T091 Actualizar cómo se vuelve atrás desde la 0.8.0 — `docs/deployment.md` — hecho cuando: dice qué ventas se pierden y qué respaldo se usa — depende: T060
-- [ ] T092 Marcar spec como `implemented` — `docs/specs/008-venta-mostrador/spec.md`, `docs/specs/README.md` — hecho cuando: todo lo anterior está hecho — depende: T090, T091
+- [x] T092 Marcar spec como `implemented` — `docs/specs/008-venta-mostrador/spec.md`, `docs/specs/README.md` — hecho cuando: todo lo anterior está hecho — depende: T090, T091
 
 ## Despliegue (lo ejecuta `/release`)
 - [ ] T095 Desplegar a staging y verificar criterios de aceptación — la PC de prueba con Windows
