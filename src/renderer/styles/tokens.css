@@ -1,5 +1,5 @@
 /*
- * Tokens de docs/design/system.md (v2.3.0). Único archivo con valores literales (P22, stylelint).
+ * Tokens de docs/design/system.md (v2.4.0). Único archivo con valores literales (P22, stylelint).
  * Un valor nuevo se añade primero a system.md.
  */
 :root {
@@ -92,6 +92,12 @@
   --col-quantity: 4.5rem;
   --col-back: 8.5rem; /* cuánto regresa (spec 009) */
   --col-condition: 15rem; /* buena o dañada (spec 009) */
+  /* Barra con siete secciones y cuenta junto a los apuntes; cambian con la ventana (spec 010) */
+  --bar-wrap: nowrap;
+  --bar-nav-order: 0;
+  --bar-nav-width: auto;
+  --acc-columns: minmax(0, 1fr) var(--note-width);
+  --acc-bill-order: 0;
   --tooth: 8px; /* remate dentado de la nota */
   --note-clear: 124px; /* barra y márgenes: lo que la nota deja libre a lo alto */
   --note-height: calc(100vh - var(--note-clear));
@@ -110,6 +116,16 @@
 @media (min-width: 900px) {
   :root {
     --space-gutter: 32px;
+  }
+}
+
+@media (max-width: 1199px) {
+  :root {
+    --bar-wrap: wrap;
+    --bar-nav-order: 1;
+    --bar-nav-width: 100%;
+    --acc-columns: minmax(0, 1fr);
+    --acc-bill-order: -1;
   }
 }
 

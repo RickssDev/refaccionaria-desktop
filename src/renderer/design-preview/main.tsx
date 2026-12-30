@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { coversYear } from '@shared/domain/fitment'
 import { lookupKey, lookupWords } from '@shared/domain/lookup-key'
+import { checkEntry, periodRange, type Totals } from '@shared/domain/ledger-rules'
 import { lineAmount } from '@shared/domain/money'
 import { dateOf, parseSaleSearch } from '@shared/domain/sales-rules'
 import { isLowStock } from '@shared/domain/stock-rules'
@@ -10,6 +11,7 @@ import type { AuthState } from '@shared/schemas/auth'
 import type { AuditEvent } from '@shared/schemas/audit'
 import type { BackupKind, BackupOverview, CopyResult } from '@shared/schemas/backups'
 import type { CatalogOptions, Product, SearchInput } from '@shared/schemas/catalog'
+import type { Ledger, LedgerEntry } from '@shared/schemas/ledger'
 import type { Sale, SaleReturn, SalesPage } from '@shared/schemas/sales'
 import type { StockMovement } from '@shared/schemas/stock'
 import type { UserListItem } from '@shared/schemas/users'
@@ -29,11 +31,13 @@ import '../styles/base.css'
  * ajuste | motos-categorias | catalogo-aviso | restaurar | restaurar-espera | restaurar-pc-nueva | respaldos |
  * mostrador | mostrador-(vacia | problema | precio) | cobro-(efectivo | falta | tarjeta | tarjeta-error) |
  * venta-terminada | ventas | ventas-(abierta | empleado | devuelta | regreso) | cancelar | devolver | devolver-(error | terminada) |
+ * cuentas | cuentas-(perdida | vacia | anotar | anotar-error | quitar | sin-costo) |
  * respaldos-(al-dia | nunca | copiando | terminada | mismo-disco | sin-disco | fallida | diario-fallido | vacio)`
  */
 type BackupState = 'al-dia' | 'nunca' | 'copiando' | 'terminada' | 'mismo-disco' | 'sin-disco' | 'fallida' | 'diario-fallido' | 'vacio'
 type SaleScreen = 'mostrador' | 'mostrador-vacia' | 'mostrador-problema' | 'mostrador-precio' | 'cobro-efectivo' | 'cobro-falta' | 'cobro-tarjeta' | 'cobro-tarjeta-error' | 'venta-terminada' | 'ventas' | 'ventas-empleado' | 'ventas-abierta' | 'ventas-devuelta' | 'ventas-regreso' | 'cancelar' | 'devolver' | 'devolver-error' | 'devolver-terminada'
-type Screen = SaleScreen | 'respaldos' | `respaldos-${BackupState}` | 'catalogo-aviso' | 'restaurar' | 'restaurar-espera' | 'restaurar-pc-nueva' | 'catalogo' | 'catalogo-moto' | 'catalogo-lista' | 'ficha' | 'alta' | 'movimiento' | 'ajuste' | 'motos-categorias' | 'crear-admin' | 'entrada' | 'entrada-espera' | 'contrasena-nueva' | 'marco' | 'bitacora' | 'mi-contrasena' | 'empleado'
+type LedgerPreview = 'cuentas' | `cuentas-${'perdida' | 'vacia' | 'anotar' | 'anotar-error' | 'quitar' | 'sin-costo'}`
+type Screen = LedgerPreview | SaleScreen | 'respaldos' | `respaldos-${BackupState}` | 'catalogo-aviso' | 'restaurar' | 'restaurar-espera' | 'restaurar-pc-nueva' | 'catalogo' | 'catalogo-moto' | 'catalogo-lista' | 'ficha' | 'alta' | 'movimiento' | 'ajuste' | 'motos-categorias' | 'crear-admin' | 'entrada' | 'entrada-espera' | 'contrasena-nueva' | 'marco' | 'bitacora' | 'mi-contrasena' | 'empleado'
 const screen = (new URLSearchParams(location.search).get('pantalla') ?? 'marco') as Screen
 
 const ok = <T,>(data: T): Promise<IpcResult<T>> => Promise.resolve({ ok: true, data })
@@ -240,7 +244,65 @@ const pageOf = (list: Sale[], date: string, all = true): SalesPage => {
   }
 }
 
+// Cuentas de ejemplo de docs/specs/010-…/design/candidatos/c3-*.html.
+const booked = (n: number, date: string, concept: string, category: string, method: LedgerEntry['method'], amountCents: number, more: Partial<LedgerEntry> = {}): LedgerEntry => ({
+  entryId: uuid(600 + n),
+  version: 1,
+  kind: 'gasto',
+  category,
+  date: `${new Date().getFullYear()}-12-${date}`,
+  concept,
+  amountCents,
+  method,
+  removed: null,
+  ...more
+})
+const tools = booked(3, '27', 'Dado de 14 y extensión', 'herramienta', 'efectivo', 38_900)
+const rent = booked(6, '01', 'Renta de diciembre', 'renta', 'transferencia', 650_000)
+const monthEntries: LedgerEntry[] = [
+  booked(1, '30', 'Recibo de luz de diciembre', 'luz-agua-telefono', 'transferencia', 124_050),
+  booked(2, '29', 'Cambio de clutch FT150', 'mano-de-obra', 'efectivo', 45_000, { kind: 'ingreso' }),
+  tools,
+  booked(4, '26', 'Recibo de luz repetido', 'luz-agua-telefono', 'transferencia', 124_050, { version: 2, removed: { reason: 'Se anotó dos veces', actorName: 'Rosa Méndez' } }),
+  booked(5, '22', 'Servicio completo DT150', 'servicio', 'tarjeta', 85_000, { kind: 'ingreso' }),
+  rent
+]
+const weekEntries: LedgerEntry[] = [{ ...rent, date: rent.date.replace(/01$/, '15') }, { ...tools, date: tools.date.replace(/27$/, '14') }]
+const NO_TOTALS = { soldCents: 0, returnedCents: 0, costCents: 0, damagedCents: 0, wasteCents: 0, useCents: 0 }
+const accounts = (range: { from: string; to: string }, entries: LedgerEntry[], totals: Omit<Totals, 'otherCents' | 'expensesCents'>, missing: Ledger['missing']['pieces'] = []): Ledger => {
+  const sum = (kind: LedgerEntry['kind']) => entries.filter((e) => e.kind === kind && !e.removed).reduce((total, e) => total + e.amountCents, 0)
+  const byType = new Map<string, number>()
+  for (const e of entries) if (e.kind === 'gasto' && !e.removed) byType.set(e.category, (byType.get(e.category) ?? 0) + e.amountCents)
+  return {
+    status: 'ok',
+    ...range,
+    totals: { ...totals, otherCents: sum('ingreso'), expensesCents: sum('gasto') },
+    categories: [...byType].map(([category, cents]) => ({ category, cents })).sort((a, b) => b.cents - a.cents),
+    missing: { count: missing.length, pieces: missing },
+    entries,
+    next: null
+  }
+}
+
 const api: Api = {
+  getLedger: (input) => {
+    if ('period' in input) {
+      const range = periodRange(input.period, dateOf(now))
+      return ok(input.period === 'hoy' ? accounts(range, [], NO_TOTALS) : accounts(range, monthEntries, { soldCents: 4_823_500, returnedCents: 48_400, costCents: 2_914_200, damagedCents: 3900, wasteCents: 12_600, useCents: 9500 }))
+    }
+    return ok(
+      accounts(input, weekEntries, { ...NO_TOTALS, soldCents: 312_000, costCents: 201_500 }, [
+        { code: '0021', name: 'Bujía CR7HSA', unit: 'pieza', quantityMilli: 2000 },
+        { code: '0067', name: 'Filtro de aire', unit: 'pieza', quantityMilli: 1000 }
+      ])
+    )
+  },
+  listLedger: () => ok({ entries: [], next: null }),
+  saveEntry: ({ entry }) => {
+    const checked = checkEntry(entry, dateOf(now))
+    return ok(checked.ok ? { status: 'ok' } : { status: 'invalid', fields: checked.fields })
+  },
+  removeEntry: () => ok({ status: 'ok' }),
   quoteSale: ({ productIds }) => ok({ pieces: productIds.flatMap((id) => products.filter((p) => p.id === id)).map(({ id, ...p }) => ({ productId: id, code: p.code, name: p.name, unit: p.unit, priceCents: p.priceCents, costCents: p.costCents, stockMilli: p.stockMilli, active: p.active })) }),
   completeSale: () => ok({ status: 'ok', folio: 124, totalCents: 133_300, changeCents: 16_700 }),
   completeDiscountedSale: () => ok({ status: 'ok', folio: 124, totalCents: 133_300, changeCents: 16_700 }),
@@ -315,7 +377,7 @@ const api: Api = {
   getStockHistory: () => ok({ movements, next: null })
 }
 
-const sections: Partial<Record<Screen, Section>> = { ...Object.fromEntries(['ventas', 'ventas-abierta', 'ventas-empleado', 'ventas-devuelta', 'ventas-regreso', 'cancelar', 'devolver', 'devolver-error', 'devolver-terminada'].map((s) => [s, 'sales'])), ...Object.fromEntries(['catalogo', 'catalogo-moto', 'catalogo-lista', 'catalogo-aviso', 'ficha', 'alta', 'movimiento', 'ajuste', 'motos-categorias'].map((s) => [s, 'catalog'])), marco: 'users', bitacora: 'audit', 'mi-contrasena': 'account', empleado: 'account', ...(screen.startsWith('respaldos') || screen === 'restaurar' || screen === 'restaurar-espera' ? { [screen]: 'backups' as const } : {}) }
+const sections: Partial<Record<Screen, Section>> = { ...Object.fromEntries(['ventas', 'ventas-abierta', 'ventas-empleado', 'ventas-devuelta', 'ventas-regreso', 'cancelar', 'devolver', 'devolver-error', 'devolver-terminada'].map((s) => [s, 'sales'])), ...Object.fromEntries(['catalogo', 'catalogo-moto', 'catalogo-lista', 'catalogo-aviso', 'ficha', 'alta', 'movimiento', 'ajuste', 'motos-categorias'].map((s) => [s, 'catalog'])), ...(screen.startsWith('cuentas') ? { [screen]: 'ledger' as const } : {}), marco: 'users', bitacora: 'audit', 'mi-contrasena': 'account', empleado: 'account', ...(screen.startsWith('respaldos') || screen === 'restaurar' || screen === 'restaurar-espera' ? { [screen]: 'backups' as const } : {}) }
 
 // En «entrada-espera» se ven a la vez los dos estados de c6: un intento fallido y un perfil en espera.
 if (screen === 'entrada-espera') {
@@ -460,6 +522,44 @@ if (saleShown[screen])
     document.querySelectorAll('.cond')[failing ? 0 : 1]!.querySelectorAll<HTMLElement>('input')[failing ? 1 : 0]!.click()
     await new Promise((resolve) => setTimeout(resolve, 50))
     if (screen !== 'devolver') document.querySelector<HTMLFormElement>('form.counter')!.requestSubmit()
+  })()
+
+// Cuentas (010): cada estado se alcanza con sus botones.
+if (screen.startsWith('cuentas-'))
+  void (async () => {
+    await wait('.bill')
+    const choose = (n: number) => document.querySelectorAll<HTMLElement>('.kinds input')[n]!.click()
+    if (screen === 'cuentas-vacia') return choose(0)
+    if (screen === 'cuentas-perdida' || screen === 'cuentas-sin-costo') {
+      const year = new Date().getFullYear()
+      choose(3)
+      type(await wait<HTMLInputElement>('.acc__dates input'), `${year}-12-14`)
+      await new Promise((resolve) => setTimeout(resolve, 50))
+      type(document.querySelectorAll<HTMLInputElement>('.acc__dates input')[1]!, `${year}-12-20`)
+      await wait('.bill__left--lost')
+      if (screen === 'cuentas-sin-costo') return press('Ver cuáles son')
+      return document.querySelector<HTMLElement>('.p__radio')!.click()
+    }
+    if (screen === 'cuentas-quitar') {
+      document.querySelectorAll<HTMLElement>('.p__radio')[2]!.click()
+      return press('Quitar')
+    }
+    await press('Anotar gasto')
+    const [amount, , concept] = await until(() => {
+      const inputs = document.querySelectorAll<HTMLInputElement>('.acc-form .field input')
+      return inputs.length === 3 ? inputs : null
+    })
+    if (screen === 'cuentas-anotar-error') {
+      type(amount!, '0')
+      await new Promise((resolve) => setTimeout(resolve, 50))
+      return document.querySelector<HTMLFormElement>('.acc-form')!.requestSubmit()
+    }
+    type(amount!, '1,240.50')
+    const kind = document.querySelector<HTMLSelectElement>('.acc-form select')!
+    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')!.set!.call(kind, 'luz-agua-telefono')
+    kind.dispatchEvent(new Event('change', { bubbles: true }))
+    type(concept!, 'Recibo de luz de diciembre')
+    document.querySelectorAll<HTMLElement>('.pay__how input')[2]!.click()
   })()
 
 const root = document.getElementById('root')

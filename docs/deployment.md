@@ -97,6 +97,10 @@ a la PC del taller ni se envía por chat o correo.
   después con 0.8.0: **las ventas**, sus folios y lo que bajaron de existencia, además de entradas, ajustes y
   cambios de catálogo. Antes de restaurar, copiar aparte la base actual y anotar las ventas de cada día desde
   «Ventas»; después, volver a contar las piezas vendidas. Los folios empiezan otra vez al volver a actualizar.
+- **De 0.10.0 a 0.9.0:** 0.9.0 no conoce la migración 7; hay que restaurar
+  `backups/refaccionaria-…-esquema-6.sqlite` (el respaldo que hizo 0.10.0 al migrar). Se pierde todo lo hecho
+  después con 0.10.0: **gastos y otros ingresos**, ventas, cancelaciones, devoluciones, entradas, ajustes y cambios de
+  catálogo. Antes de volver, anotar en papel lo de «Ventas» y «Cuentas» desde ese día.
 - **De 0.9.0 a 0.8.0:** 0.8.0 no conoce la migración 6; hay que restaurar
   `backups/refaccionaria-…-esquema-5.sqlite` (el respaldo que hizo 0.9.0 al migrar). Se pierde todo lo hecho
   después con 0.9.0: **ventas, cancelaciones y devoluciones**, entradas, ajustes y cambios de catálogo. Antes de

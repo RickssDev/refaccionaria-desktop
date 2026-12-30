@@ -17,11 +17,14 @@ import { createAuditChannels } from './ipc/channels/audit'
 import { createAuthChannels } from './ipc/channels/auth'
 import { createBackupChannels } from './ipc/channels/backups'
 import { createCatalogChannels } from './ipc/channels/catalog'
+import { createLedgerChannels } from './ipc/channels/ledger'
 import { createSalesChannels } from './ipc/channels/sales'
 import { createStockChannels } from './ipc/channels/stock'
 import { createUsersChannels } from './ipc/channels/users'
 import { createExclusiveGate, type ChannelDefinition, type DeniedCall, type ExclusiveGate } from './ipc/registry'
 import type { Logger } from './logging/logger'
+import { createLedgerQueries } from './ledger/ledger-queries'
+import { createLedgerService } from './ledger/ledger-service'
 import { createReturnsService } from './sales/returns-service'
 import { createSalesQueries } from './sales/sales-queries'
 import { createSalesService } from './sales/sales-service'
@@ -104,8 +107,9 @@ export function buildChannels(options: {
     returns: createReturnsService({ db, sessions, logger, clock }),
     queries: createSalesQueries(db, clock)
   })
+  const ledger = createLedgerChannels({ ledger: createLedgerService({ db, sessions, logger, clock }), queries: createLedgerQueries(db, clock) })
   const base: ChannelSetup = {
-    definitions: [...appChannels, ...createAuthChannels(auth), ...createUsersChannels(users), ...createAuditChannels({ db }), ...catalog, ...stock, ...sales],
+    definitions: [...appChannels, ...createAuthChannels(auth), ...createUsersChannels(users), ...createAuditChannels({ db }), ...catalog, ...stock, ...sales, ...ledger],
     getSession: () => sessions.get(),
     onDenied,
     sessions

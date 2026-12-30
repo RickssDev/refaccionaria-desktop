@@ -8,8 +8,8 @@ export interface AuditEntry {
   actorName: string
   action: string
   targetUserId?: string | null
-  /** Producto, modelo, categoría o venta del evento (003 CA14, 008 CA14); un perfil va en `targetUserId`. */
-  targetKind?: 'producto' | 'modelo' | 'categoria' | 'venta' | null
+  /** Producto, modelo, categoría, venta, gasto o ingreso del evento (003 CA14, 008 CA14, 010 CA11); un perfil va en `targetUserId`. */
+  targetKind?: 'producto' | 'modelo' | 'categoria' | 'venta' | 'gasto' | 'ingreso' | null
   targetId?: string | null
   targetName?: string | null
   result: 'ok' | 'rechazado'

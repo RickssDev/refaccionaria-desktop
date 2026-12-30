@@ -158,11 +158,11 @@ test('barra negra con franjas, acción principal, peligro y renglón elegido (CA
   for (const n of [1, 2, 3, 4]) expect(stripes.image).toContain(await token(window, `--sol-${n}`))
   expect(stripes.height).toBe('8px')
   const links = nav.getByRole('link')
-  await expect(links).toHaveCount(6)
+  await expect(links).toHaveCount(7)
   expect(new Set(await links.evaluateAll((all) => all.map((a) => a.getBoundingClientRect().top))).size).toBe(1)
   // Todo cabe a 1366 px y nada se encima.
   const boxes = await bar.locator('.brand, .nav a, .who__name, .who .button').evaluateAll((all) => all.map((el) => el.getBoundingClientRect()).map(({ left, right }) => ({ left: Math.round(left), right: Math.round(right) })))
-  expect(boxes).toHaveLength(10)
+  expect(boxes).toHaveLength(11)
   for (const [i, box] of boxes.entries()) {
     expect(box.left).toBeGreaterThanOrEqual(i === 0 ? 0 : boxes[i - 1]!.right)
     expect(box.right).toBeLessThanOrEqual(1366)

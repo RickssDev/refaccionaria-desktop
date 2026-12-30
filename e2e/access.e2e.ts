@@ -230,6 +230,48 @@ test('un empleado no cobra a otro precio ni ve ventas ajenas, tampoco por la con
   await expect(denied.filter({ hasText: 'sale:return' })).toHaveCount(2)
 })
 
+test('un empleado no ve Cuentas ni un importe, tampoco por la consola; sin sesión tampoco (010 CA8, TM1)', async () => {
+  launched = await launchApp()
+  const { window } = launched
+  await createAdmin(window, ADMIN, ADMIN_PW)
+  await window.evaluate((pw) => (globalThis as unknown as { api: Api }).api.createUser({ name: 'Luis Ortega', role: 'empleado', temporaryPassword: pw }), 'Temporal-2026')
+  const attempts = () =>
+    window.evaluate(async () => {
+      const { api } = globalThis as unknown as { api: Api }
+      const entry = { kind: 'gasto' as const, category: 'renta', date: '2026-01-01', concept: 'Renta', amount: '4321.09', method: 'efectivo' }
+      const id = crypto.randomUUID()
+      const day = { from: '2026-01-01', to: '2026-01-01' }
+      const results = [
+        await api.saveEntry({ id, entry }),
+        await api.saveEntry({ id: crypto.randomUUID(), entry: { ...entry, amount: '1' }, replaces: { entryId: id, version: 1 } }),
+        await api.getLedger(day),
+        await api.listLedger({ ...day, before: { date: '2026-01-02', seq: 1 } }),
+        await api.removeEntry({ id: crypto.randomUUID(), entryId: id, version: 2, reason: 'Prueba' })
+      ]
+      return { codes: results.map((r) => (r.ok ? r.data : r.error.code)), text: JSON.stringify(results) }
+    })
+  expect((await attempts()).codes[0]).toEqual({ status: 'ok' })
+  await act(window, 'Salir')
+  await expect(heading(window)).toHaveText('¿Quién atiende?')
+  expect((await attempts()).codes).toEqual(Array(5).fill('FORBIDDEN'))
+  await loginAs(window, EMPLOYEE, 'Temporal-2026')
+  await expect(heading(window)).toHaveText('Contraseña nueva')
+  await window.keyboard.type(EMPLOYEE_PW)
+  await window.keyboard.press('Tab')
+  await window.keyboard.type(EMPLOYEE_PW)
+  await window.keyboard.press('Enter')
+  await expect(heading(window)).toHaveText('Mostrador')
+  await expect(control(window, 'Cuentas')).toHaveCount(0)
+  const denied = await attempts()
+  expect(denied.codes).toEqual(Array(5).fill('FORBIDDEN'))
+  expect(denied.text).not.toMatch(/4,?321|432109/)
+  await act(window, 'Salir')
+  await loginAs(window, ADMIN, ADMIN_PW)
+  await openSection(window, 'Bitácora')
+  const rejected = main(window).getByRole('listitem').filter({ hasText: 'Acceso denegado' }).filter({ hasText: EMPLOYEE })
+  for (const [channel, times] of [['ledger:get', 1], ['ledger:list', 1], ['ledger:save', 2], ['ledger:remove', 1]] as const) await expect(rejected.filter({ hasText: channel })).toHaveCount(times)
+})
+
 test('un empleado no ve Respaldos ni sus avisos, y la consola recibe FORBIDDEN (005 CA6, CA11, TM1)', async () => {
   launched = await launchApp({ keepData: true })
   const { userDataDir } = launched

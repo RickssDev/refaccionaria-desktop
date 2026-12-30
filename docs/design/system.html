@@ -337,6 +337,7 @@
   .opt .c-ticket-line.is-bad { background: var(--color-danger-bg); box-shadow: inset 3px 0 0 var(--color-danger); padding-left: var(--space-3); }
   .opt .c-ticket-total { display: flex; justify-content: space-between; padding: var(--space-3) 0; border-top: 3px double var(--color-text); font-weight: 700; }
   .opt .c-ret { display: grid; grid-template-columns: minmax(0, 1fr) var(--col-back) var(--col-condition) var(--col-price); gap: var(--space-4); align-items: center; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--color-rule); box-shadow: inset 3px 0 0 var(--color-text); }
+  .opt .c-acc { grid-template-columns: var(--col-price) minmax(0, 1fr) var(--col-price) var(--col-stock); box-shadow: none; }
   .opt .c-ret > :last-child { text-align: right; }
   .opt .c-ret small { display: block; color: var(--color-text-muted); }
   .opt .c-ret.is-bad { background: var(--color-danger-bg); box-shadow: inset 3px 0 0 var(--color-danger); }
@@ -621,6 +622,13 @@
           <div class="c-ret"><span><strong>Balatas traseras</strong><small><span class="mono">0112 · $165.00</span> c/u</small></span><span class="c-ret-q"><b class="mono">1</b> de <span class="mono">1</span> pza</span><span class="c-cond"><b>Buena</b><i>Dañada</i></span><span class="mono">$165.00</span></div>
           <div class="c-ret is-bad"><span><strong>Bujía CR7HSA</strong><small style="color:var(--color-danger)">Solo queda 1 pieza por devolver.</small></span><span class="c-ret-q"><b class="mono">2</b> de <span class="mono">1</span> pza</span><span class="c-cond"><i>Buena</i><b>Dañada</b></span><span class="mono">—</span></div>
           <p style="margin-top:var(--space-3)"><span class="c-tag c-tag--part">Con devolución</span> <span class="c-tag">Cancelada</span> <span class="c-tag">Devuelta</span></p>
+        </div>
+        <div style="grid-column:1/-1">
+          <span class="v-label">La cuenta con «Quedó» y «Se perdió»; renglón de cuentas, normal y quitado (spec 010) · datos de ejemplo</span>
+          <div class="c-ret c-acc"><span class="mono">27 dic</span><span><strong>Dado de 14 y extensión</strong><small>Herramienta y equipo</small></span><span>Efectivo</span><span class="mono">−$389.00</span></div>
+          <div class="c-ret c-acc"><span class="mono">26 dic</span><span><strong><s>Recibo de luz repetido</s></strong><small>Luz, agua y teléfono</small></span><span class="c-tag">Quitado</span><span class="mono"><s>−$1,240.50</s></span></div>
+          <div class="c-ticket-total"><span>Quedó</span><span class="mono">$11,519.50</span></div>
+          <div class="c-ticket-total" style="color:var(--color-danger)"><span>Se perdió</span><span class="mono">−$5,784.00</span></div>
         </div>
         <div>
           <span class="v-label">Estados de pantalla: vacío, cargando, error</span>

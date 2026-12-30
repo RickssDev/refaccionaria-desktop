@@ -38,7 +38,8 @@ function isSame(saved: SavedRow, productId: string, draft: MovementDraft, unit: 
     saved.kind === draft.kind &&
     quantity.ok &&
     quantity.milli === (saved.kind === 'conteo' ? saved.after_milli : Math.abs(saved.change_milli)) &&
-    (cost.ok ? cost.cents : cost.problem === 'empty' ? null : undefined) === saved.cost_cents &&
+    // En merma y uso el costo lo pone el main, no quien captura (010 CA6).
+    (saved.kind !== 'entrada' || (cost.ok ? cost.cents : cost.problem === 'empty' ? null : undefined) === saved.cost_cents) &&
     (draft.note.trim() || null) === saved.note
   )
 }
@@ -68,11 +69,13 @@ export function createStockService(deps: CatalogDeps): StockService {
         if (warnings.length > 0 && !accepted) return { status: 'confirm', warnings }
 
         const { changeMilli, afterMilli, costCents, note } = checked.values
+        // Lo que costaba al salir: las cuentas no cambian si después cambia el costo (010 CA6).
+        const leavingCost = draft.kind === 'merma' || draft.kind === 'uso' ? product.cost_cents : null
         const now = clock()
         db.prepare(
           `INSERT INTO stock_movements (id, product_id, kind, change_milli, before_milli, after_milli, cost_cents, note, actor_user_id, actor_name, occurred_at)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-        ).run(id, productId, draft.kind, changeMilli, product.stock_milli ?? 0, afterMilli, costCents, note, op.actor.id, op.actor.name, now)
+        ).run(id, productId, draft.kind, changeMilli, product.stock_milli ?? 0, afterMilli, costCents ?? leavingCost, note, op.actor.id, op.actor.name, now)
 
         const target = targetOf(productId, product)
         const change = { unit: product.unit, changeMilli, beforeMilli: product.stock_milli, afterMilli }

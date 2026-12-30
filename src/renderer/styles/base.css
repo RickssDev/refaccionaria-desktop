@@ -2437,3 +2437,213 @@ input[type="date"]:is(:focus, :focus-within) {
     background-color: var(--color-icon-forced);
   }
 }
+
+/* ---------- Spec 010: cuentas, gastos y otros ingresos (design.md, candidato c3) ---------- */
+.acc {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.acc__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-2) var(--space-5);
+}
+
+.acc__dates {
+  display: flex;
+  gap: var(--space-4);
+}
+
+.acc__dates input {
+  min-height: var(--touch-min);
+}
+
+.acc__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.acc__head h2 {
+  font-size: var(--text-h2);
+  line-height: var(--leading-h2);
+}
+
+.acc__do {
+  display: flex;
+  gap: var(--space-3);
+}
+
+/* En qué se fue: un tipo junto a otro, como apuntes al margen */
+.types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-5);
+  margin: 0;
+  padding-block: var(--space-2);
+  border-block: var(--border-width) solid var(--color-rule);
+  font-size: var(--text-small);
+}
+
+.types > div {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.types dd {
+  margin: 0;
+  font-weight: var(--weight-mono-strong);
+}
+
+.l-cols,
+.l__data {
+  grid-template-columns: var(--col-price) minmax(0, 1fr) var(--col-price) var(--col-stock);
+}
+
+.l__data {
+  padding-block: var(--space-2);
+}
+
+.l__off {
+  text-decoration: line-through;
+}
+
+.acc .p__data .p__sub,
+.l__sub {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: var(--text-small);
+}
+
+/* La cuenta: la hoja de la nota, con lo que quedó en grande */
+.bill {
+  margin: 0;
+}
+
+.bill > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-block: var(--space-2);
+  border-bottom: var(--border-width) solid var(--color-rule);
+}
+
+.bill dd {
+  margin: 0;
+}
+
+.bill .bill__part {
+  padding-block: 0;
+  padding-left: var(--space-4);
+  border-bottom: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-small);
+}
+
+.bill .bill__part + :not(.bill__part) {
+  border-top: var(--border-width) solid var(--color-rule);
+}
+
+.bill .bill__left {
+  display: block;
+  margin-top: var(--space-2);
+  padding-block: var(--space-3);
+  border-top-width: var(--focus-width);
+  border-top-style: double;
+  border-top-color: var(--color-text);
+  border-bottom: 0;
+}
+
+.bill__left dt {
+  font-size: var(--text-h2);
+  font-weight: var(--weight-bold);
+}
+
+.bill__left dd {
+  font-size: var(--text-total);
+  font-weight: var(--weight-mono-strong);
+  line-height: var(--leading-h1);
+  white-space: nowrap;
+}
+
+/* Seis cifras de pesos no caben a todo tamaño en la hoja */
+.bill__left .bill__long {
+  font-size: var(--text-h1);
+}
+
+.bill__left--lost {
+  color: var(--color-danger);
+}
+
+.ticket > .notice + p {
+  margin-top: var(--space-3);
+}
+
+.acc-form {
+  max-width: var(--sheet-max);
+  margin-inline: auto;
+}
+
+.acc-form .pay__how {
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.acc-form .capture__pair {
+  gap: var(--space-6);
+}
+
+/* Importe y fecha, del mismo alto */
+.acc-form .pay__pair input {
+  font-size: var(--text-h2);
+}
+
+.acc-form .pay__pair input[type="date"] {
+  font-family: var(--font-sans);
+}
+
+.acc-form :is(.capture__pair input, select) {
+  min-height: var(--field-search);
+}
+
+.l-miss {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.l-miss > li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-block: var(--space-2);
+  border-bottom: var(--border-width) solid var(--color-rule);
+}
+
+/* Con ventana chica no caben las dos hojas: primero la cuenta y luego los apuntes */
+.counter:has(> .acc) {
+  grid-template-columns: var(--acc-columns);
+}
+
+.counter:has(> .acc) > .ticket {
+  order: var(--acc-bill-order);
+}
+
+/* Barra con siete secciones: con ventana chica, las secciones van en su propia línea */
+.bar:has(.nav) {
+  flex-wrap: var(--bar-wrap);
+  row-gap: var(--space-1);
+}
+
+.bar .nav {
+  order: var(--bar-nav-order);
+  width: var(--bar-nav-width);
+}
