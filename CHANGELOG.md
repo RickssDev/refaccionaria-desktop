@@ -5,6 +5,30 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-30
+
+El programa ya vende: mostrador, cobro, cancelaciones y devoluciones. Reúne el mostrador (0.8.0), que no se entregó por separado. Todavía no imprime la nota.
+
+Antes de vender una pieza hay que registrar cuántas hay: las que siguen «Sin contar» no se pueden cobrar.
+
+### Added
+- «Mostrador»: se buscan piezas, se juntan en una nota y se ve el total al momento. Es lo primero que se abre al entrar. (spec 008)
+- Cobro en efectivo, con el cambio que hay que dar, o con tarjeta, anotando el número de operación de la terminal (de 6 a 12 cifras). (spec 008)
+- Cada venta lleva su folio y baja la existencia de sus piezas; el historial de la pieza lo muestra. (spec 008)
+- El administrador puede cambiar el precio de una pieza solo en una venta; el catálogo no cambia. (spec 008)
+- «Ventas»: lo cobrado cada día, en efectivo y con tarjeta, y búsqueda por folio o número de operación. El empleado ve solo sus ventas de hoy. (specs 008 y 009)
+- Cancelar una venta completa, solo el administrador y con un motivo. (spec 009)
+- Devolver algunas piezas de una venta, solo el administrador: el programa calcula cuánto dinero entregar, y las piezas buenas vuelven a la existencia. (spec 009)
+- «Ventas» muestra también lo regresado y lo que queda. El dinero se regresa siempre en efectivo, también si se pagó con tarjeta. (spec 009)
+
+### Changed
+- La Bitácora incluye ventas, cancelaciones y devoluciones. (specs 008 y 009)
+- Antes de restaurar un respaldo se ve cuántas ventas hay y cuántas quedarán, y avisa que también se pierden las cancelaciones y devoluciones posteriores; los folios ya usados en esa PC no se repiten. (specs 008 y 009)
+
+### Security
+- Una venta, una cancelación o una devolución guardada no se puede cambiar ni borrar. (specs 008 y 009)
+- Se corrigieron dos vulnerabilidades altas en una herramienta que solo se usa para armar el instalador; no viaja en el programa. (chore 2026-12-29-chore-tar)
+
 ## [0.7.0] - 2026-12-28
 
 El programa sin atajos de teclado. Incluye los respaldos de la 0.5.0 y los colores de la 0.6.0, que no se entregaron por separado.
