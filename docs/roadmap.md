@@ -1,5 +1,5 @@
 ---
-updated: 2026-12-29
+updated: 2026-12-30
 ---
 
 # Roadmap
@@ -11,7 +11,7 @@ updated: 2026-12-29
 |---|---|---|---|---|
 | 1 | Proyecto base | `pnpm install`, `dev`, `test`, `lint`, `typecheck` y `build:win` funcionan; ventana Electron endurecida con SQLite y migraciones; dependencias verificadas en un ADR; gitleaks, semgrep y SCA instalados; CI de GitHub en verde; auditoría de la plantilla hecha. Riesgos: RS4.a, RS4.b, RS4.c | [001](specs/001-proyecto-base/spec.md) | cumplido (v0.1.0, 2026-12-13) |
 | 2 | Usuarios, respaldo e inventario | Login local con roles; productos, compatibilidades, entradas y ajustes por movimientos; respaldo y restauración. Riesgos: RS2.a, RS2.b; RS3.a, RS3.b; RS1.a; fuera RS1.b → pendientes; RD1.a, RD1.b, RD1.c; RD2.a, RD2.b; OB1.a, OB1.b | [002](specs/002-usuarios-sesion/spec.md) (usuarios, liberada en v0.2.0); [003](specs/003-catalogo-compatibilidades/spec.md) (catálogo, liberada en v0.3.0); [004](specs/004-existencias/spec.md) (existencias, liberada en v0.4.0); [005](specs/005-respaldo-restauracion/spec.md) (respaldo, liberada en v0.7.0); fuera de lo planeado, a petición del usuario: [006](specs/006-colores-marca/spec.md) (colores) y [007](specs/007-sin-atajos/spec.md) (sin atajos), liberadas en v0.7.0 | cumplido (v0.7.0, 2026-12-28), salvo RD1.c, que se repite en cada entrega, y RD2.b, que pasa al objetivo 5 |
-| 3 | Mostrador y notas | Venta con teclado; efectivo con nota térmica; tarjeta con Point manual y nº de operación; cancelaciones y devoluciones. Riesgos: RD3.a, RD3.b | [008](specs/008-venta-mostrador/spec.md) (vender y cobrar, integrada, sin liberar); [009](specs/009-cancelaciones-devoluciones/spec.md) (cancelaciones y devoluciones, programada, sin liberar); después, nota impresa | en curso |
+| 3 | Mostrador y notas | Venta con teclado; efectivo con nota térmica; tarjeta con Point manual y nº de operación; cancelaciones y devoluciones. Riesgos: RD3.a, RD3.b | [008](specs/008-venta-mostrador/spec.md) (vender y cobrar, liberada en v0.9.0); [009](specs/009-cancelaciones-devoluciones/spec.md) (cancelaciones y devoluciones, liberada en v0.9.0); después, nota impresa | en curso |
 | 4 | Gastos, ganancias y nómina semanal | Registro de gastos, reporte de ingresos/costos/ganancia por periodo, pagos semanales a empleados | — | pendiente |
 | 5 | Instalador y entrega | Instalador probado con actualización desde la versión anterior y manual del cliente. Riesgos: RD4.a; RD2.b (RD2.a, ya liberada en 005) | — | pendiente |
 
@@ -49,10 +49,14 @@ registros acordada.
   - Código y seguridad — 005/R19 registrar el nombre de un error inesperado al abrir o copiar · 005/R24 limitar el costo de la huella que trae un archivo en una PC nueva · 005/R25 endurecer la lectura del archivo (`cell_size_check`, `mmap_size`) · 005/R26 columnas de la bitácora escritas a mano al unirla · 005/R27 carpeta de respaldos del migrador opcional sin aviso · 005/R28 accesos a `app_meta` repetidos y código muerto en un test · 005/R37 «Cancelar» al restaurar en una PC nueva deja la copia preparada.
   - Tests — 005/R23 expresiones de `backup-text.test.ts` que no exigen todas las frases.
   - Prueba real pendiente — retirar una USB a media copia y restaurar en una PC sin datos (hoy, simulado y en e2e).
+- Deuda de las specs 008 y 009 (aceptada en `/review`, 2026-12-29):
+  - 008/R4 al borrar una parte de la fecha en «Ventas», el campo vuelve a hoy · 009/R1 volver a leer «Ventas» al salir de cancelar o devolver.
+- A 1024 px, el ancho mínimo de la ventana, la barra del administrador no cabe y «Salir» queda cortado (visto en la prueba de la v0.9.0).
+- Volver de la 0.9.0 a la 0.7.0 con el respaldo `esquema-4` no se ha probado con los instaladores.
 - Primera entrega al taller: probar el instalador **sin red** (en v0.1.0 la prueba manual fue con red; el modo sin red lo cubre `e2e/offline.e2e.ts`).
 - RS1.b: cifrado de la base y de los respaldos (spec propia, si el cliente lo pide).
 - ~~La Barra del administrador ya no admite una quinta sección a 1366 px~~ (atendida en 008: seis secciones caben a 1366 px con «Mi contraseña» y «Salir» a la derecha).
-- Confirmar con un comprobante real de la Point cuántas cifras trae el nº de operación **antes de liberar la 008**: el límite de 6 a 12 está en la migración 0005.
+- Confirmar con el primer cobro real de la Point cuántas cifras trae el nº de operación. La v0.9.0 se liberó sin ese dato, por decisión del usuario (2026-12-30): acepta de 6 a 12, y cambiarlo exige otra migración.
 - Integración por API con la Point Smart (requiere internet; cambiaría P12 con una enmienda).
 - Modelo de impresora térmica del cliente.
 - Retención de registros (con el cliente).

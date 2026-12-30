@@ -1,6 +1,7 @@
 ---
 lane: fix
-status: done
+status: released
+released: v0.9.0 (2026-12-30)
 base: 643b4cd
 relates: [009]
 covers: []

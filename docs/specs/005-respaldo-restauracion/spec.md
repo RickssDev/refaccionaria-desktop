@@ -156,3 +156,4 @@ Ninguna.
 | 2026-12-23 | Aprobada por RickssDev | usuario |
 | 2026-12-23 | CA3, CA7, CA8, CA9, CA10, CA13 y CA14 aclarados; la bitácora se conserva completa | /analyze A1, A2, A5, A6, A10, A15, A16, A18, A19, A20 |
 | 2026-12-28 | Liberada en v0.7.0 | /release |
+| 2026-12-30 | Comportamiento modificado por 008, 009 en v0.9.0: ventas, cancelaciones y devoluciones al restaurar | /release |

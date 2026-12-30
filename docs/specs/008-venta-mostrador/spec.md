@@ -1,7 +1,8 @@
 ---
 id: 008
 slug: venta-mostrador
-status: implemented
+status: released
+released: v0.9.0 (2026-12-30)
 created: 2026-12-28
 extends: [003, 004, 005]
 ---
@@ -157,3 +158,5 @@ Ninguna.
 | 2026-12-28 | Creación | /specify |
 | 2026-12-28 | Aprobada (status: approved) | usuario |
 | 2026-12-29 | CA15 añadido: ventas al restaurar | usuario, durante /plan |
+| 2026-12-30 | Liberada en v0.9.0 | /release |
+| 2026-12-30 | Comportamiento modificado por 009 en v0.9.0: «Ventas» muestra lo regresado y lo que queda (CA9, CA10, CA15) | /release |

@@ -159,3 +159,4 @@ Ninguna.
 | 2026-12-23 | Implementada (status: implemented); pantallas aprobadas por el usuario | /implement |
 | 2026-12-23 | Liberada en v0.4.0 | /release |
 | 2026-12-28 | Comportamiento modificado por 006, 007 en v0.7.0 | /release |
+| 2026-12-30 | Comportamiento modificado por 008, 009 en v0.9.0: movimientos «Venta», «Cancelación» y «Devolución» | /release |

@@ -131,8 +131,11 @@ Formato:
     sobre 508d220. Reinstalado en la misma PC: datos reales idénticos y el mismo recorrido completo, sin fallos
 - [x] T096 Aprobación humana para producción
   - aprobado por RickssDev el 2026-12-30 12:54 para v0.9.0 («desplegar v0.9.0 a produccion»)
-- [ ] T097 Desplegar a producción y vigilar métricas del plan (Rollout)
-- [ ] T098 Cerrar: spec `released`, roadmap y riesgos
+- [x] T097 Desplegar a producción y vigilar métricas del plan (Rollout)
+  - nota: PR #13 fusionado en `main` (f0b8861) con el CI en verde; etiqueta anotada `v0.9.0` sobre 508d220, el commit del instalador probado
+    (SHA-256 f9565e45f260d5c60beacd654729ff62e982b43602cf41f4bdeee887fda35570). La instalación física en el taller, sin red, la hace el usuario;
+    revisar después `ipc.failed` y `app.fatal` en `logs/app.log`, y el primer cobro real con la terminal
+- [x] T098 Cerrar: spec `released`, roadmap y riesgos
 
 ## Cobertura
 | Criterio | Tarea(s) de test | Tarea(s) de implementación |

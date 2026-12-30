@@ -1,7 +1,8 @@
 ---
 id: 009
 slug: cancelaciones-devoluciones
-status: implemented
+status: released
+released: v0.9.0 (2026-12-30)
 created: 2026-12-29
 extends: [004, 005, 008]
 ---
@@ -141,3 +142,4 @@ Ninguna.
 | 2026-12-29 | Aprobada (status: approved) | usuario |
 | 2026-12-29 | CA5, CA6, CA7 y CA12: el dinero siempre se regresa en efectivo | usuario, al aprobar las pantallas |
 | 2026-12-29 | Implementada (status: implemented) | /implement |
+| 2026-12-30 | Liberada en v0.9.0 | /release |
