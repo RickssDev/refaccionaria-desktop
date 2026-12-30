@@ -105,7 +105,8 @@ Formato:
     las existencias y la bitácora; el empleado no ve esas acciones. El historial de la pieza se comprueba en `e2e/returns.e2e.ts`. Sin probar: volver de 0.9.0 a 0.7.0
   - nota: 2026-12-30 — armado otra vez con `docs/changes/2026-12-30-fix-precio-devolver.md`; el que se entrega es sha256 `f9565e45…87fda35570`,
     sobre 508d220. Reinstalado en la misma PC: datos reales idénticos y el mismo recorrido completo, sin fallos
-- [ ] T096 Aprobación humana para producción
+- [x] T096 Aprobación humana para producción
+  - aprobado por RickssDev el 2026-12-30 12:54 para v0.9.0 («desplegar v0.9.0 a produccion»)
 - [ ] T097 Desplegar a producción y vigilar métricas del plan (Rollout)
 - [ ] T098 Cerrar: spec `released`, roadmap y riesgos
 
