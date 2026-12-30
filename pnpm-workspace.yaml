@@ -9,3 +9,5 @@ overrides:
   tar: 8.1.10
 # GHSA-rwwr-mcmf-whxp: plist < 5.0.1 tiene un aviso alto (transitiva de electron-builder, solo macOS).
   plist: 5.1.3
+# GHSA-2xrw-5p2q-h55j: js-yaml 4 < 4.3.3 tiene un aviso alto (transitiva de electron-builder; no va en la app).
+  js-yaml@4: 4.3.3
