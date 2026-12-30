@@ -95,9 +95,14 @@ Formato:
 - [x] T092 Marcar spec como `implemented` — `docs/specs/009-cancelaciones-devoluciones/spec.md`, `docs/specs/README.md` — hecho cuando: todo lo anterior está hecho — depende: T090, T091
 
 ## Despliegue
-- [ ] T095 Desplegar a staging y verificar criterios de aceptación — la PC de prueba con Windows
+- [x] T095 Desplegar a staging y verificar criterios de aceptación — la PC de prueba con Windows
   - Instalar sobre la versión anterior con datos: se conserva todo y queda el respaldo previo.
   - Cancelar una venta y devolver una pieza buena y una dañada: cuadran «Ventas», el historial y la bitácora.
+  - nota: 2026-12-30 — `Refaccionaria Setup 0.9.0.exe` (sha256 `2c614197…598dd114f7`) creado con permiso del usuario; CI de la PR #13 4/4 en verde
+    e instalado sobre la 0.7.0 en su PC, también con permiso: datos reales idénticos; una copia con 5 productos y 3 perfiles migró de 4 a 6,
+    con sus mismas cantidades y su respaldo `esquema-4`
+  - nota: 2026-12-30 — en el mismo recorrido: una venta cancelada (pieza buena) y una devuelta (dañada, pagada con tarjeta): cuadran «Ventas»,
+    las existencias y la bitácora; el empleado no ve esas acciones. El historial de la pieza se comprueba en `e2e/returns.e2e.ts`. Sin probar: volver de 0.9.0 a 0.7.0
 - [ ] T096 Aprobación humana para producción
 - [ ] T097 Desplegar a producción y vigilar métricas del plan (Rollout)
 - [ ] T098 Cerrar: spec `released`, roadmap y riesgos

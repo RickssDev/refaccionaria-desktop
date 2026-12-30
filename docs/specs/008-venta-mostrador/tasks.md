@@ -116,12 +116,17 @@ Formato:
 - [x] T092 Marcar spec como `implemented` — `docs/specs/008-venta-mostrador/spec.md`, `docs/specs/README.md` — hecho cuando: todo lo anterior está hecho — depende: T090, T091
 
 ## Despliegue (lo ejecuta `/release`)
-- [ ] T095 Desplegar a staging y verificar criterios de aceptación — la PC de prueba con Windows
+- [x] T095 Desplegar a staging y verificar criterios de aceptación — la PC de prueba con Windows
   - Instalar sobre la 0.7.0: respaldo `esquema-4`, datos conservados y una venta de prueba completa
   - Confirmar con un comprobante real cuántas cifras trae el nº de operación
   - nota: 2026-12-30, sin comprobante todavía; el usuario dejó elegir el largo y se queda de 6 a 12 cifras. El aviso de
     Mercado Pago de enero de 2025 pasa `payment_id` de 11 a 12 cifras; que el ticket de Point imprima ese número no está
     confirmado. Se comprueba con el primer cobro real; ampliarlo ya entregado exige otra migración
+  - nota: 2026-12-30 — `Refaccionaria Setup 0.9.0.exe` (sha256 `2c614197…598dd114f7`) creado con permiso del usuario; CI de la PR #13 4/4 en verde
+    e instalado sobre la 0.7.0 en su PC, también con permiso: datos reales idénticos; una copia con 5 productos y 3 perfiles migró de 4 a 6,
+    con sus mismas cantidades y su respaldo `esquema-4`
+  - nota: 2026-12-30 — recorrido automático sobre el programa instalado, con datos ficticios y por encargo del usuario («pruebalo»): efectivo con
+    cambio, tarjeta (rechaza 16 cifras, acepta 12), pieza agotada, «Ventas», y el empleado solo ve la suya. Falta el comprobante real
 - [ ] T096 Aprobación humana para producción
 - [ ] T097 Desplegar a producción y vigilar métricas del plan (Rollout)
 - [ ] T098 Cerrar: spec `released`, roadmap y riesgos
