@@ -424,6 +424,28 @@ test('ventas del día, de otro día y por búsqueda; el empleado solo ve las suy
   await expect(heading(window)).toHaveText('Ventas del 5 de diciembre de 2025')
 })
 
+test('al borrar una parte del día no se salta a hoy: espera el día completo y, si se deja a medias, vuelve al que se ve (CA9, R4)', async () => {
+  const { window } = await start()
+  await openSection(window, 'Ventas de hoy', 'Ventas')
+  const day = window.getByLabel('Día', { exact: true })
+  await day.fill('2025-12-05')
+  await expect(heading(window)).toHaveText('Ventas del 5 de diciembre de 2025')
+  await day.focus()
+  await window.keyboard.press('Delete')
+  await expect(day).toHaveValue('')
+  await expect(heading(window)).toHaveText('Ventas del 5 de diciembre de 2025')
+  // Lo primero del campo es el día o el mes, según el idioma de la PC.
+  await window.keyboard.type('07')
+  await expect(day).toHaveValue(/^2025-(12-07|07-05)$/)
+  await expect(heading(window)).toHaveText(/^Ventas del (7 de diciembre|5 de julio) de 2025$/)
+  const chosen = await day.inputValue()
+  await day.focus()
+  await window.keyboard.press('Delete')
+  await expect(day).toHaveValue('')
+  await window.getByLabel(/^Buscar por folio/).focus()
+  await expect(day).toHaveValue(chosen)
+})
+
 test('si falla al guardar, no se guarda nada, la nota sigue y se puede cobrar después (CA6, R2)', async () => {
   const { window } = await start()
   const { app } = launched!

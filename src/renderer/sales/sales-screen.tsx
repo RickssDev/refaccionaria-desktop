@@ -220,6 +220,8 @@ export function SalesScreen({ api, role, guard }: { api: Api; role: Role; guard:
   /** Ventas a la vista, con la consulta que las dio: el título habla de lo que se ve. */
   const [shown, setShown] = useState<{ view: View; page: SalesPage; today: string } | null>(null)
   const [text, setText] = useState('')
+  /** Se borró una parte del día: se espera el día completo sin cambiar lo que se ve. */
+  const [dayBlank, setDayBlank] = useState(false)
   const [error, setError] = useState('')
   const [alert, setAlert] = useState('')
   const [selected, setSelected] = useState<string | null>(null)
@@ -233,7 +235,7 @@ export function SalesScreen({ api, role, guard }: { api: Api; role: Role; guard:
   /** Fila que recibe el foco en cuanto se dibuje. */
   const focusOn = useRef<string | null>(null)
 
-  /** `find`: se siguen trayendo filas hasta la que se busca, o hasta el final. */
+  /** `find`: se siguen trayendo filas hasta la que se busca, o hasta el final. Dice si se pudo leer. */
   const load = useCallback(
     async (asked: View, { previous = [], before, find }: { previous?: SalesEntry[]; before?: ListCursor; find?: string } = {}) => {
       const mine = ++turn.current
@@ -242,8 +244,11 @@ export function SalesScreen({ api, role, guard }: { api: Api; role: Role; guard:
       for (;;) {
         const part = from ? { before: from } : {}
         const result = await call(!all ? api.getMySales(part) : 'search' in asked ? api.listSales({ search: asked.search }) : api.listSales({ ...(asked.day ? { day: asked.day } : {}), ...part }))
-        if (mine !== turn.current) return
-        if (!result?.ok) return setAlert(failureText(result))
+        if (mine !== turn.current) return true
+        if (!result?.ok) {
+          setAlert(failureText(result))
+          return false
+        }
         entries = [...entries, ...result.data.entries]
         const { next } = result.data
         if (find && next && !entries.some((entry) => entryId(entry) === find)) {
@@ -252,7 +257,8 @@ export function SalesScreen({ api, role, guard }: { api: Api; role: Role; guard:
         }
         if (previous.length > 0) focusOn.current = entries[previous.length] ? entryId(entries[previous.length]!) : null
         setAlert('')
-        return setShown({ view: asked, today: dateOf(Date.now()), page: { ...result.data, entries } })
+        setShown({ view: asked, today: dateOf(Date.now()), page: { ...result.data, entries } })
+        return true
       }
     },
     [api, all]
@@ -300,16 +306,20 @@ export function SalesScreen({ api, role, guard }: { api: Api; role: Role; guard:
   if (returning) {
     const { sale, kind } = returning
     const id = saleId(sale.folio)
+    /** Pudo guardarse aunque la respuesta no llegara: se lee otra vez y, si no se puede, no queda la lista de antes. */
+    const back = () =>
+      void run(async () => {
+        focusOn.current = id
+        if (!(await load(view, { find: id }))) setShown(null)
+        setReturning(null)
+      })
     return (
       <ReturnScreen
         api={api}
         sale={sale}
         kind={kind}
         guard={guard}
-        onBack={() => {
-          focusOn.current = id
-          setReturning(null)
-        }}
+        onBack={back}
         onShow={() => {
           setShown(null)
           setReturning(null)
@@ -317,13 +327,7 @@ export function SalesScreen({ api, role, guard }: { api: Api; role: Role; guard:
           setText(formatFolio(sale.folio))
           go({ search: formatFolio(sale.folio) })
         }}
-        onFinish={() =>
-          void run(async () => {
-            focusOn.current = id
-            await load(view, { find: id })
-            setReturning(null)
-          })
-        }
+        onFinish={back}
       />
     )
   }
@@ -359,11 +363,14 @@ export function SalesScreen({ api, role, guard }: { api: Api; role: Role; guard:
           <Field
             label="Día"
             type="date"
-            value={'day' in view ? view.day || today : ''}
+            value={'day' in view && !dayBlank ? view.day || today : ''}
             onChange={(value) => {
+              setDayBlank(value === '')
+              if (value === '') return
               setText('')
               go({ day: value })
             }}
+            onBlur={() => setDayBlank(false)}
           />
           <Field
             label="Buscar por folio o número de operación, en cualquier día"
@@ -412,7 +419,7 @@ export function SalesScreen({ api, role, guard }: { api: Api; role: Role; guard:
           <Button
             variant="quiet"
             onClick={() =>
-              void run(() => load(shown!.view, { previous: page.entries, before: page.next! }))
+              void run(async () => void (await load(shown!.view, { previous: page.entries, before: page.next! })))
             }
           >
             Ver más
