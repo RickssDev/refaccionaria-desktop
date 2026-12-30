@@ -1,6 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite'
 import { can, type Action as Permission } from '@shared/access/policy'
 import type { CatalogAction, CatalogAuditDetail, CatalogRejection } from '@shared/schemas/catalog'
+import type { LedgerAction, LedgerAuditDetail } from '@shared/schemas/ledger'
 import type { SalesAction, SalesAuditDetail } from '@shared/schemas/sales'
 import type { StockAction, StockAuditDetail } from '@shared/schemas/stock'
 import { appendAudit, type AuditEntry } from '../audit/audit-log'
@@ -14,8 +15,8 @@ export interface CatalogDeps {
   logger: Logger
   clock?: () => number
 }
-type Action = CatalogAction | StockAction | SalesAction
-type Detail = CatalogAuditDetail & StockAuditDetail & SalesAuditDetail
+type Action = CatalogAction | StockAction | SalesAction | LedgerAction
+type Detail = CatalogAuditDetail & StockAuditDetail & SalesAuditDetail & LedgerAuditDetail
 export interface Target {
   kind: NonNullable<AuditEntry['targetKind']>
   /** `null` si el alta se rechazó: no llegó a existir. */
@@ -23,7 +24,7 @@ export interface Target {
   name: string
 }
 
-/** Lo común de los servicios del catálogo, de existencias y de ventas: quién lo hace, el evento de la bitácora y el log sin datos (TM4, TM7). */
+/** Lo común de los servicios del catálogo, de existencias, de ventas y de cuentas: quién lo hace, el evento de la bitácora y el log sin datos (TM4, TM7). */
 export function createCatalogContext(deps: CatalogDeps) {
   const { db, sessions, logger } = deps
   const clock = deps.clock ?? Date.now

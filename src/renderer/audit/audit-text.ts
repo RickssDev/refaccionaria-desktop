@@ -1,8 +1,10 @@
+import { categoryName, type EntryKind, type EntryMethod, type EntryValues } from '@shared/domain/ledger-rules'
 import { formatCents } from '@shared/domain/money'
 import { formatChange, formatQuantity, pricePer, quantityToInput, unitName } from '@shared/domain/quantity'
 import { CONDITION_NAMES } from '@shared/domain/returns-rules'
 import type { AuditEvent } from '@shared/schemas/audit'
 import type { AuditedField, CatalogAction, CatalogAuditDetail, CatalogRejection } from '@shared/schemas/catalog'
+import type { LedgerAction, LedgerAuditDetail } from '@shared/schemas/ledger'
 import type { SalesAction, SalesAuditDetail } from '@shared/schemas/sales'
 import type { StockAction, StockAuditDetail } from '@shared/schemas/stock'
 import { KIND_NAME, momentText } from '../backups/backup-text'
@@ -100,10 +102,10 @@ function accountExtra(event: AuditEvent): string | null {
   return null
 }
 
-type Action = CatalogAction | StockAction | SalesAction
-type Detail = CatalogAuditDetail & StockAuditDetail & SalesAuditDetail
+type Action = CatalogAction | StockAction | SalesAction | LedgerAction
+type Detail = CatalogAuditDetail & StockAuditDetail & SalesAuditDetail & LedgerAuditDetail
 
-/** Título de cada evento del catálogo, de existencias y de ventas: hecho y, si puede rechazarse, rechazado. */
+/** Título de cada evento del catálogo, de existencias, de ventas y de cuentas: hecho y, si puede rechazarse, rechazado. */
 const CATALOG: Record<Action, [done: string, rejected?: string]> = {
   'product.created': ['Producto agregado', 'Alta de producto rechazada'],
   'product.price-changed': ['Precio cambiado'],
@@ -120,7 +122,13 @@ const CATALOG: Record<Action, [done: string, rejected?: string]> = {
   'stock.adjusted': ['Ajuste de existencia'],
   'sale.completed': ['Venta'],
   'sale.cancelled': ['Venta cancelada'],
-  'sale.returned': ['Devolución']
+  'sale.returned': ['Devolución'],
+  'expense.created': ['Gasto anotado'],
+  'expense.corrected': ['Gasto corregido'],
+  'expense.removed': ['Gasto quitado'],
+  'income.created': ['Ingreso anotado'],
+  'income.corrected': ['Ingreso corregido'],
+  'income.removed': ['Ingreso quitado']
 }
 const REASON: Record<string, string> = { merma: 'merma o daño', uso: 'uso en el taller', otro: 'otro' }
 const FIELD: Record<AuditedField, string> = {
@@ -167,6 +175,25 @@ const returned = (d: Detail['sale.returned']) =>
     .filter(Boolean)
     .join(' · ')
 
+const HOW: Record<EntryMethod, string> = { efectivo: 'en efectivo', tarjeta: 'con tarjeta', transferencia: 'por transferencia' }
+const calendarDay = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+const dayOf = (date: string) => calendarDay.format(Date.parse(date))
+/** «$6,500.00 por transferencia · Renta · del 1 dic 2026 · motivo: «…»». */
+const entryText = (kind: EntryKind) => (d: EntryValues & { reason?: string }) =>
+  [`${formatCents(d.amountCents)} ${HOW[d.method]}`, categoryName(kind, d.category), `del ${dayOf(d.date)}`, d.reason && `motivo: «${d.reason}»`].filter(Boolean).join(' · ')
+const entryChanges =
+  (kind: EntryKind) =>
+  ({ changes: c }: Detail['expense.corrected']) =>
+    [
+      c.amountCents && `importe ${formatCents(c.amountCents.from)} → ${formatCents(c.amountCents.to)}`,
+      c.concept && `concepto «${c.concept.from}» → «${c.concept.to}»`,
+      c.category && `tipo ${categoryName(kind, c.category.from)} → ${categoryName(kind, c.category.to)}`,
+      c.date && `fecha ${dayOf(c.date.from)} → ${dayOf(c.date.to)}`,
+      c.method && `${HOW[c.method.from]} → ${HOW[c.method.to]}`
+    ]
+      .filter(Boolean)
+      .join(' · ')
+
 type DetailText = { [A in Action]?: (detail: NonNullable<Detail[A]>) => string }
 const DETAIL: DetailText = {
   'product.created': (d) =>
@@ -190,6 +217,12 @@ const DETAIL: DetailText = {
   'stock.adjusted': stockChange,
   'sale.cancelled': returned,
   'sale.returned': returned,
+  'expense.created': entryText('gasto'),
+  'expense.corrected': entryChanges('gasto'),
+  'expense.removed': entryText('gasto'),
+  'income.created': entryText('ingreso'),
+  'income.corrected': entryChanges('ingreso'),
+  'income.removed': entryText('ingreso'),
   'sale.completed': (d) =>
     [
       `${formatCents(d.totalCents)} ${d.method === 'tarjeta' ? `con tarjeta, operación ${d.operationNumber}` : 'en efectivo'}`,

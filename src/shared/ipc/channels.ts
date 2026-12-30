@@ -36,6 +36,7 @@ import type {
   UpdateProductInput,
   UpdateProductResult
 } from '../schemas/catalog'
+import type { LedgerGetInput, LedgerGetResult, LedgerListInput, LedgerPage, LedgerRemoveInput, LedgerRemoveResult, LedgerSaveInput, LedgerSaveResult } from '../schemas/ledger'
 import type { CompleteDiscountedInput, CompleteSaleInput, CompleteSaleResult, MySalesInput, QuoteInput, QuoteResult, ReturnInput, ReturnResult, SalesListInput, SalesPage } from '../schemas/sales'
 import type { SaveMovementInput, SaveMovementResult, StockHistory, StockHistoryInput } from '../schemas/stock'
 import type {
@@ -84,6 +85,10 @@ export const CHANNELS = [
   'sale:return',
   'sale:mine',
   'sale:list',
+  'ledger:get',
+  'ledger:list',
+  'ledger:save',
+  'ledger:remove',
   'backup:overview',
   'backup:copy',
   'backup:open',
@@ -133,6 +138,10 @@ export interface Api {
   returnSale(input: z.input<typeof ReturnInput>): Promise<IpcResult<ReturnResult>>
   getMySales(input: z.input<typeof MySalesInput>): Promise<IpcResult<SalesPage>>
   listSales(input: z.input<typeof SalesListInput>): Promise<IpcResult<SalesPage>>
+  getLedger(input: z.input<typeof LedgerGetInput>): Promise<IpcResult<LedgerGetResult>>
+  listLedger(input: z.input<typeof LedgerListInput>): Promise<IpcResult<LedgerPage>>
+  saveEntry(input: z.input<typeof LedgerSaveInput>): Promise<IpcResult<LedgerSaveResult>>
+  removeEntry(input: z.input<typeof LedgerRemoveInput>): Promise<IpcResult<LedgerRemoveResult>>
   getBackups(): Promise<IpcResult<BackupOverview>>
   copyToUsb(): Promise<IpcResult<CopyResult>>
   openBackup(input: z.input<typeof OpenBackupInput>): Promise<IpcResult<OpenBackupResult>>

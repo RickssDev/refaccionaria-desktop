@@ -264,6 +264,26 @@ describe('ventas (008 CA15)', () => {
     }
   })
 
+  it('un respaldo con gastos vuelve igual, y uno de la versión anterior se abre sin ellos (010 CA12)', async () => {
+    const old = join(pc.dir, 'viejo-6.sqlite')
+    copyFileSync(fixture(6), old)
+    for (const schema of [6, 7]) {
+      const db = new DatabaseSync(old)
+      if (schema === 7) {
+        await migrate(db, bundledMigrations())
+        db.prepare("INSERT INTO ledger_entries VALUES (1, 'g1', 'g1', 1, 'alta', 'gasto', 'renta', '2026-12-01', 'Renta', 650000, 'efectivo', NULL, ?, 'Admin Prueba', 1)").run(ADMIN_ID)
+      }
+      const file = backupFileName(schema, new Date(backupAt + schema), 'daily')
+      await createCopy(db, join(pc.backupsDir, file), { at: backupAt, kind: 'daily' })
+      db.close()
+      pc.login()
+      const s = service()
+      expect(await s.restore({ token: (await openList(s, file)).token, password: PW }, {}), `esquema ${schema}`).toEqual({ status: 'ok' })
+      expect(pc.db.prepare('SELECT COUNT(*) AS n FROM sale_returns').get()).toEqual({ n: 1 })
+      expect(pc.db.prepare('SELECT concept FROM ledger_entries').all()).toEqual(schema === 7 ? [{ concept: 'Renta' }] : [])
+    }
+  })
+
   it('dice cuántas hay hoy y cuántas trae', async () => {
     for (const seq of [1, 2, 3]) sell(pc.db, seq)
     expect(await openList(service(), await withSales(2))).toMatchObject({ brings: { sales: 2 }, now: { sales: 3 } })

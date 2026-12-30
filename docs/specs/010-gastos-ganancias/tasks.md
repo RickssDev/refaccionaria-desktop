@@ -2,7 +2,7 @@
 spec: 010-gastos-ganancias
 plan: plan.md
 status: approved
-impl_base: IMPL
+impl_base: 285226e
 ---
 
 # Tareas · 010 Gastos y ganancias
@@ -45,30 +45,41 @@ Formato:
 
 ## Preparación
 - [ ] T001 Incorporar los «Cambios a incorporar al sistema» de `design.md` como versión 2.4.0 — `docs/design/system.md`, `docs/design/system.html`, `src/renderer/styles/tokens.css` — hecho cuando: la vista muestra los componentes nuevos y `design-tokens.test.ts` pasa
-- [ ] T002 Guardar una base del esquema 6 con ventas y devoluciones ficticias — `test/fixtures/schema-6.sqlite` (nuevo) — hecho cuando: la abre el programa actual y `gitleaks` no encuentra nada
+- [x] T002 Guardar una base del esquema 6 con ventas y devoluciones ficticias — `test/fixtures/schema-6.sqlite` (nuevo) — hecho cuando: la abre el programa actual y `gitleaks` no encuentra nada
+  - nota: gitleaks sin hallazgos
 
 ## Tests (antes de implementar)
-- [ ] T010 [P] Test de la migración 0007: base vacía y `schema-1` a `schema-6`, respaldo previo, datos conservados, cada trigger y `CHECK`, también con `OR REPLACE` — `src/main/db/migrations.test.ts` — hecho cuando: falla por falta de la 0007 — cubre: CA10, TM2 — depende: T002
-- [ ] T011 [P] Test de las reglas: periodos (lunes, domingo, fin de año, bisiesto), fecha futura e imposible, cada límite, tarjeta, tipo de otro lado — `src/shared/domain/ledger-rules.test.ts` (nuevo), `src/shared/domain/ledger-rules.ts` (esqueleto) — hecho cuando: falla en sus aserciones — cubre: CA2, CA9, TM5
-- [ ] T012 [P] Test de la matriz: los cuatro canales y `ledger.manage` por rol — `src/main/ipc/access.test.ts`, `src/shared/access/policy.test.ts`, `src/main/ipc/registry.test.ts` — hecho cuando: falla porque no existen — cubre: CA8, TM1
-- [ ] T013 [P] Test del servicio: anotar, corregir, quitar, de gasto y de ingreso; mismo `id` igual y distinto; versión vieja; quitado; sin cambios; falla en cada paso sin dejar nada; eventos — `src/main/ledger/ledger-service.test.ts` (nuevo), `src/main/ledger/ledger-service.ts` (esqueleto) — hecho cuando: falla por «sin implementar» — cubre: CA1, CA3, CA9, CA11, CA13, TM3, TM4
-- [ ] T014 [P] Test de las cuentas: periodo, orden, página de 50, quitados, totales por tipo; costo con decimales, devuelto por partes, dañado, merma, uso; en su día; igual que «Ventas»; sin costo; costo cambiado después; pérdida — `src/main/ledger/ledger-queries.test.ts` (nuevo), `src/main/ledger/ledger-queries.ts` (esqueleto) — hecho cuando: falla por «sin implementar» — cubre: CA2, CA4, CA5, CA6, CA7, CA13
-- [ ] T015 [P] Test del costo en merma y uso: con costo, sin costo, repetido, conteo y ajuste sin él, historial y bitácora iguales — `src/main/stock/stock-service.test.ts`, `src/main/stock/stock-queries.test.ts` — hecho cuando: falla en sus aserciones — cubre: CA6
-- [ ] T016 [P] Test de los canales: tipos, longitudes, campos de más, fechas, texto con instrucciones — `src/main/ipc/channels/ledger-channels.test.ts` (nuevo) — hecho cuando: falla porque los canales no existen — cubre: CA9, TM6
-- [ ] T017 [P] Test de privacidad: importes, conceptos, motivos y un número de 16 cifras no llegan al log; el rechazado tampoco a la base — `src/main/privacy.test.ts` — hecho cuando: falla porque los canales no existen — cubre: CA9, TM5
-- [ ] T018 [P] Test de los textos y del respaldo: bitácora de los seis eventos; restaurar uno con gastos y uno del esquema 6 — `src/renderer/audit/audit-text.test.ts`, `src/main/backups/restore-service.test.ts` — hecho cuando: falla en sus aserciones — cubre: CA11, CA12
+- [x] T010 [P] Test de la migración 0007: base vacía y `schema-1` a `schema-6`, respaldo previo, datos conservados, cada trigger y `CHECK`, también con `OR REPLACE` — `src/main/db/migrations.test.ts` — hecho cuando: falla por falta de la 0007 — cubre: CA10, TM2 — depende: T002
+  - nota: comprobado quitando cada trigger y la regla de «no tras quitado»: la prueba lo nota
+- [x] T011 [P] Test de las reglas: periodos (lunes, domingo, fin de año, bisiesto), fecha futura e imposible, cada límite, tarjeta, tipo de otro lado — `src/shared/domain/ledger-rules.test.ts` (nuevo), `src/shared/domain/ledger-rules.ts` (esqueleto) — hecho cuando: falla en sus aserciones — cubre: CA2, CA9, TM5
+- [x] T012 [P] Test de la matriz: los cuatro canales y `ledger.manage` por rol — `src/main/ipc/access.test.ts`, `src/shared/access/policy.test.ts`, `src/main/ipc/registry.test.ts` — hecho cuando: falla porque no existen — cubre: CA8, TM1
+  - nota: comprobado dando `ledger.manage` al empleado
+- [x] T013 [P] Test del servicio: anotar, corregir, quitar, de gasto y de ingreso; mismo `id` igual y distinto; versión vieja; quitado; sin cambios; falla en cada paso sin dejar nada; eventos — `src/main/ledger/ledger-service.test.ts` (nuevo), `src/main/ledger/ledger-service.ts` (esqueleto) — hecho cuando: falla por «sin implementar» — cubre: CA1, CA3, CA9, CA11, CA13, TM3, TM4
+  - nota: comprobado sin la comparación de versión y sin guardar el evento
+- [x] T014 [P] Test de las cuentas: periodo, orden, página de 50, quitados, totales por tipo; costo con decimales, devuelto por partes, dañado, merma, uso; en su día; igual que «Ventas»; sin costo; costo cambiado después; pérdida — `src/main/ledger/ledger-queries.test.ts` (nuevo), `src/main/ledger/ledger-queries.ts` (esqueleto) — hecho cuando: falla por «sin implementar» — cubre: CA2, CA4, CA5, CA6, CA7, CA13
+  - nota: comprobado redondeando cada parte por separado; hubo que cambiar el costo de la prueba para que se notara
+- [x] T015 [P] Test del costo en merma y uso: con costo, sin costo, repetido, conteo y ajuste sin él, historial y bitácora iguales — `src/main/stock/stock-service.test.ts`, `src/main/stock/stock-queries.test.ts` — hecho cuando: falla en sus aserciones — cubre: CA6
+  - nota: comprobado sin guardar el costo; el historial se prueba en `stock-service.test.ts`
+- [x] T016 [P] Test de los canales: tipos, longitudes, campos de más, fechas, texto con instrucciones — `src/main/ipc/channels/ledger-channels.test.ts` (nuevo) — hecho cuando: falla porque los canales no existen — cubre: CA9, TM6
+  - nota: comprobado con el permiso del catálogo y admitiendo campos de más
+- [x] T017 [P] Test de privacidad: importes, conceptos, motivos y un número de 16 cifras no llegan al log; el rechazado tampoco a la base — `src/main/privacy.test.ts` — hecho cuando: falla porque los canales no existen — cubre: CA9, TM5
+  - nota: comprobado sin la regla de la tarjeta
+- [x] T018 [P] Test de los textos y del respaldo: bitácora de los seis eventos; restaurar uno con gastos y uno del esquema 6 — `src/renderer/audit/audit-text.test.ts`, `src/main/backups/restore-service.test.ts` — hecho cuando: falla en sus aserciones — cubre: CA11, CA12
 - [ ] T019 e2e de anotar solo con teclado y corregir y quitar solo con ratón: ingreso, errores, doble clic, fallo al guardar, salir con algo escrito, periodos, pérdida, piezas sin costo, bitácora y barra a 1024 px; axe — `e2e/ledger.e2e.ts` (nuevo) — hecho cuando: falla porque no hay sección «Cuentas» — cubre: CA1, CA2, CA3, CA4, CA7, CA9, CA11, CA13, TM4
 - [ ] T020 [P] e2e de acceso, puente y sin red: el empleado no ve la sección, el canal se lo niega y lo anota; lista cerrada del preload; anotar sin red — `e2e/access.e2e.ts`, `e2e/security.e2e.ts`, `e2e/offline.e2e.ts` — hecho cuando: falla en sus aserciones — cubre: CA8, TM1
 - [ ] T021 [P] e2e del aviso al restaurar y velocidad con el volumen de la spec — `e2e/backups.e2e.ts`, `src/main/ledger/ledger-performance.test.ts` (nuevo) — hecho cuando: fallan en sus aserciones; mes < 500 ms y año < 1.5 s, p95 — cubre: CA12, TM6
 
 ## Implementación
-- [ ] T030 Crear la migración 0007 — `migrations/0007-cuentas.sql` (nuevo) — hecho cuando: T010 pasa — cubre: CA10 — depende: T010
-- [ ] T031 Crear el contrato y el permiso — `src/shared/schemas/ledger.ts` (nuevo), `src/shared/ipc/channels.ts`, `src/shared/access/policy.ts` — hecho cuando: `policy.test.ts` pasa — cubre: CA8, CA9 — depende: T012, T032
-- [ ] T032 Implementar las reglas — `src/shared/domain/ledger-rules.ts`, `src/shared/domain/returns-rules.ts` — hecho cuando: T011 pasa — cubre: CA2, CA9 — depende: T011
-- [ ] T033 Implementar el servicio y admitir sus eventos — `src/main/ledger/ledger-service.ts`, `src/main/catalog/catalog-context.ts`, `src/main/audit/audit-log.ts` — hecho cuando: T013 pasa — cubre: CA1, CA3, CA11, CA13 — depende: T013, T030, T031
-- [ ] T034 Implementar las cuentas y la lista — `src/main/ledger/ledger-queries.ts` — hecho cuando: T014 y la velocidad de T021 pasan — cubre: CA2, CA4, CA5, CA6, CA7, CA13 — depende: T014, T021, T030, T031, T035
-- [ ] T035 Guardar el costo de merma y uso — `src/main/stock/stock-service.ts`, `src/main/stock/stock-queries.ts` — hecho cuando: T015 pasa — cubre: CA6 — depende: T015
-- [ ] T036 Crear los canales y cablearlos — `src/main/ipc/channels/ledger.ts` (nuevo), `src/main/bootstrap.ts`, `src/preload/index.ts` — hecho cuando: T012, T016 y T017 pasan — cubre: CA8, CA9 — depende: T016, T017, T033, T034
+- [x] T030 Crear la migración 0007 — `migrations/0007-cuentas.sql` (nuevo) — hecho cuando: T010 pasa — cubre: CA10 — depende: T010
+- [x] T031 Crear el contrato y el permiso — `src/shared/schemas/ledger.ts` (nuevo), `src/shared/ipc/channels.ts`, `src/shared/access/policy.ts` — hecho cuando: `policy.test.ts` pasa — cubre: CA8, CA9 — depende: T012, T032
+- [x] T032 Implementar las reglas — `src/shared/domain/ledger-rules.ts`, `src/shared/domain/returns-rules.ts` — hecho cuando: T011 pasa — cubre: CA2, CA9 — depende: T011
+- [x] T033 Implementar el servicio y admitir sus eventos — `src/main/ledger/ledger-service.ts`, `src/main/catalog/catalog-context.ts`, `src/main/audit/audit-log.ts` — hecho cuando: T013 pasa — cubre: CA1, CA3, CA11, CA13 — depende: T013, T030, T031
+- [x] T034 Implementar las cuentas y la lista — `src/main/ledger/ledger-queries.ts` — hecho cuando: T014 y la velocidad de T021 pasan — cubre: CA2, CA4, CA5, CA6, CA7, CA13 — depende: T014, T021, T030, T031, T035
+  - nota: `dayRange` pasa a `src/main/db/day-range.ts`, común con «Ventas»
+- [x] T035 Guardar el costo de merma y uso — `src/main/stock/stock-service.ts`, `src/main/stock/stock-queries.ts` — hecho cuando: T015 pasa — cubre: CA6 — depende: T015
+  - nota: A3 — el costo solo se compara en una entrada; en merma y uso lo pone el main
+- [x] T036 Crear los canales y cablearlos — `src/main/ipc/channels/ledger.ts` (nuevo), `src/main/bootstrap.ts`, `src/preload/index.ts` — hecho cuando: T012, T016 y T017 pasan — cubre: CA8, CA9 — depende: T016, T017, T033, T034
+  - nota: A4 — contrato, canales, preload y vista falsa (`design-preview/main.tsx`) en el mismo commit
 - [ ] T037 [P] Escribir los textos de la bitácora y del aviso al restaurar — `src/renderer/audit/audit-text.ts`, `src/renderer/backups/restore-screen.tsx` — hecho cuando: T018 y la parte de restaurar de T021 pasan — cubre: CA11, CA12 — depende: T018, T021, T030, T031
 - [ ] T050 Pasar los estilos del candidato aceptado — `src/renderer/styles/base.css` — hecho cuando: stylelint pasa y las pantallas actuales no cambian desde 1200 px — cubre: CA2, CA4 — depende: T001
 - [ ] T051 Construir la cuenta, el renglón y la pantalla con su periodo — `src/renderer/ledger/bill.tsx`, `src/renderer/ledger/entry-row.tsx`, `src/renderer/ledger/ledger-screen.tsx` (nuevos) — hecho cuando: las partes de CA2, CA4 y CA7 de T019 pasan al terminar T053 · verificación manual: contra `c3-cuentas.html` y `c3-perdida.html` — cubre: CA2, CA4, CA7 — depende: T019, T031, T050

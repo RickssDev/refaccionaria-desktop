@@ -57,14 +57,15 @@ describe('migración 0002 · usuarios y bitácora', () => {
       [3, 'catalogo'],
       [4, 'existencias'],
       [5, 'ventas'],
-      [6, 'devoluciones']
+      [6, 'devoluciones'],
+      [7, 'cuentas']
     ])
   })
 
   it('se aplica junto con 0001 sobre una base vacía (CA5, CA14)', async () => {
     const db = open(join(dir, 'nueva.sqlite'))
     const result = await migrate(db, bundledMigrations(), { backupsDir: backupsDir() })
-    expect(result).toMatchObject({ status: 'ok', schemaVersion: 6, applied: [1, 2, 3, 4, 5, 6] })
+    expect(result).toMatchObject({ status: 'ok', schemaVersion: 7, applied: [1, 2, 3, 4, 5, 6, 7] })
     expectSchema2(db)
   })
 
@@ -73,7 +74,7 @@ describe('migración 0002 · usuarios y bitácora', () => {
     copyFileSync(fixture, file)
     const db = open(file)
     const result = await migrate(db, bundledMigrations(), { backupsDir: backupsDir() })
-    expect(result).toMatchObject({ status: 'ok', schemaVersion: 6, applied: [2, 3, 4, 5, 6] })
+    expect(result).toMatchObject({ status: 'ok', schemaVersion: 7, applied: [2, 3, 4, 5, 6, 7] })
     expect(existsSync(backupsDir()) && readdirSync(backupsDir()).some((f) => f.includes('esquema-1'))).toBe(true)
     expectSchema2(db)
   })
@@ -121,7 +122,7 @@ describe('migración 0003 · catálogo (CA10, CA11)', () => {
 
   it('empieza con las seis categorías y sin productos ni motos (CA10)', async () => {
     const db = open(join(dir, 'nueva.sqlite'))
-    expect(await migrate(db, bundledMigrations(), { backupsDir: backupsDir() })).toMatchObject({ status: 'ok', schemaVersion: 6 })
+    expect(await migrate(db, bundledMigrations(), { backupsDir: backupsDir() })).toMatchObject({ status: 'ok', schemaVersion: 7 })
     expect(all(db, 'SELECT name, name_key FROM categories ORDER BY name_key')).toEqual([
       { name: 'Aceites', name_key: 'aceites' },
       { name: 'Balatas', name_key: 'balatas' },
@@ -143,7 +144,7 @@ describe('migración 0003 · catálogo (CA10, CA11)', () => {
     const events = all(db, 'SELECT * FROM audit_events ORDER BY id')
     expect(users).toHaveLength(2)
     expect(events).toHaveLength(3)
-    expect(await migrate(db, bundledMigrations(), { backupsDir: backupsDir() })).toMatchObject({ status: 'ok', schemaVersion: 6, applied: [3, 4, 5, 6] })
+    expect(await migrate(db, bundledMigrations(), { backupsDir: backupsDir() })).toMatchObject({ status: 'ok', schemaVersion: 7, applied: [3, 4, 5, 6, 7] })
     expect(readdirSync(backupsDir()).some((f) => f.includes('esquema-2'))).toBe(true)
     expect(all(db, 'SELECT * FROM users ORDER BY id')).toEqual(users)
     expect(all(db, 'SELECT * FROM audit_events ORDER BY id')).toEqual(events.map((e) => ({ ...e, target_kind: null, target_id: null })))
@@ -224,7 +225,7 @@ describe('migración 0004 · existencias (CA2, CA6, CA7, TM3)', () => {
     const products = all(db, 'SELECT * FROM products ORDER BY id')
     expect(before.map((rows) => rows.length)).toEqual([2, 5, 6, 1, 1])
     expect(products.map((p) => p.active)).toEqual([1, 1, 0])
-    expect(await migrate(db, bundledMigrations(), { backupsDir: backupsDir() })).toMatchObject({ status: 'ok', schemaVersion: 6, applied: [4, 5, 6] })
+    expect(await migrate(db, bundledMigrations(), { backupsDir: backupsDir() })).toMatchObject({ status: 'ok', schemaVersion: 7, applied: [4, 5, 6, 7] })
     expect(readdirSync(backupsDir()).some((f) => f.includes('esquema-3'))).toBe(true)
     expect(read()).toEqual(before)
     expect(all(db, 'SELECT * FROM products ORDER BY id')).toEqual(products.map((p) => ({ ...p, unit: 'pieza', min_milli: null, stock_milli: null })))
@@ -359,7 +360,7 @@ describe('migración 0005: ventas (008 CA6, CA12, TM3)', () => {
     const before = read()
     const movements = all(db, 'SELECT * FROM stock_movements ORDER BY seq')
     expect(before.every((rows) => rows.length > 0) && movements.length > 0).toBe(true)
-    expect(await migrate(db, bundledMigrations(), { backupsDir: backupsDir() })).toMatchObject({ status: 'ok', schemaVersion: 6, applied: [5, 6] })
+    expect(await migrate(db, bundledMigrations(), { backupsDir: backupsDir() })).toMatchObject({ status: 'ok', schemaVersion: 7, applied: [5, 6, 7] })
     expect(readdirSync(backupsDir()).some((f) => f.includes('esquema-4'))).toBe(true)
     expect(read()).toEqual(before)
     expect(all(db, 'SELECT * FROM stock_movements ORDER BY seq')).toEqual(movements.map((m) => ({ ...m, sale_id: null, return_id: null })))
@@ -455,7 +456,7 @@ describe('migración 0006: cancelaciones y devoluciones (009 CA3, CA10, TM3, TM5
     copyFileSync(fixture5, file)
     const db = open(file)
     db.exec('PRAGMA foreign_keys = ON')
-    expect(await migrate(db, bundledMigrations(), { backupsDir: backupsDir() })).toMatchObject({ status: 'ok', schemaVersion: 6, applied: [6] })
+    expect(await migrate(db, bundledMigrations(), { backupsDir: backupsDir() })).toMatchObject({ status: 'ok', schemaVersion: 7, applied: [6, 7] })
     return db
   }
 
@@ -577,5 +578,84 @@ describe('migración 0006: cancelaciones y devoluciones (009 CA3, CA10, TM3, TM5
     expect(() => enter(db, { sale_id: CARD })).toThrow()
     enter(db)
     expect(() => enter(db, { id: 'e2', before_milli: 9000, after_milli: 10_000 })).toThrow(/devolución/)
+  })
+})
+
+describe('migración 0007: cuentas (010 CA10, TM2)', () => {
+  const fixture6 = resolve(import.meta.dirname, '../../../test/fixtures/schema-6.sqlite')
+  const ADMIN = '00000000-0000-7000-8000-000000000001'
+  type Row = Record<string, string | number | null>
+  const write = (db: DatabaseSync, row: Row, how: string) => {
+    const keys = Object.keys(row)
+    // Tabla y columnas las fija la prueba; los valores van por parámetro.
+    const insert = [how, 'INTO ledger_entries', `(${keys.join(', ')})`, 'VALUES', `(${keys.map(() => '?').join(', ')})`].join(' ')
+    return db.prepare(insert).run(...Object.values(row))
+  }
+  const FIRST: Row = {
+    seq: 1, id: 'g1', entry_id: 'g1', version: 1, action: 'alta', kind: 'gasto', category: 'renta', happened_on: '2026-12-01', concept: 'Renta de diciembre',
+    amount_cents: 650_000, method: 'transferencia', reason: null, actor_user_id: ADMIN, actor_name: 'Admin Prueba', occurred_at: 1
+  }
+  const add = (db: DatabaseSync, over: Row = {}, how = 'INSERT') => write(db, { ...FIRST, ...over }, how)
+  const next = (over: Row = {}): Row => ({ seq: 2, id: 'g2', version: 2, action: 'correccion', ...over })
+  async function fresh(): Promise<DatabaseSync> {
+    const file = join(dir, 'cuentas.sqlite')
+    copyFileSync(fixture6, file)
+    const db = open(file)
+    db.exec('PRAGMA foreign_keys = ON')
+    expect(await migrate(db, bundledMigrations(), { backupsDir: backupsDir() })).toMatchObject({ status: 'ok', schemaVersion: 7, applied: [7] })
+    return db
+  }
+
+  it('sobre una base con ventas y devoluciones: respalda el esquema 6 y conserva todo (P7, P8)', async () => {
+    const source = new DatabaseSync(fixture6, { readOnly: true })
+    opened.push(source)
+    const read = (db: DatabaseSync) =>
+      ['users', 'audit_events', 'categories', 'vehicle_models', 'products', 'product_fitments', 'stock_movements', 'sales', 'sale_lines', 'sale_returns', 'sale_return_lines'].map((t) => all(db, `SELECT * FROM ${t}`))
+    const before = read(source)
+    expect(before.every((rows) => rows.length > 0)).toBe(true)
+    const db = await fresh()
+    expect(readdirSync(backupsDir()).some((f) => f.includes('esquema-6'))).toBe(true)
+    expect(read(db)).toEqual(before)
+    expect(all(db, 'SELECT * FROM ledger_entries')).toEqual([])
+  })
+
+  it('un apunte no se cambia, borra ni reemplaza', async () => {
+    const db = await fresh()
+    add(db)
+    const before = all(db, 'SELECT * FROM ledger_entries')
+    for (const sql of ['UPDATE ledger_entries SET amount_cents = 1', 'DELETE FROM ledger_entries']) expect(() => db.exec(sql), sql).toThrow(/solo anexado/)
+    const same: Row[] = [{ seq: 9 }, { seq: 9, id: 'g9' }, { id: 'g9', entry_id: 'g9' }]
+    for (const over of same) expect(() => add(db, { amount_cents: 1, ...over }, 'INSERT OR REPLACE'), JSON.stringify(over)).toThrow()
+    expect(all(db, 'SELECT * FROM ledger_entries')).toEqual(before)
+  })
+
+  it('las versiones van en orden y nada sigue a una baja', async () => {
+    const db = await fresh()
+    expect(() => add(db, next())).toThrow(/versión/)
+    add(db)
+    for (const over of [{ version: 3 }, { version: 2, kind: 'ingreso', category: 'otro' }, { version: 2, entry_id: 'otro' }] as Row[]) expect(() => add(db, next(over)), JSON.stringify(over)).toThrow(/versión/)
+    add(db, next({ amount_cents: 660_000 }))
+    expect(() => add(db, next({ seq: 3, id: 'g3' }))).toThrow()
+    const off = { seq: 3, id: 'g3', version: 3, action: 'baja', reason: 'Se anotó dos veces', amount_cents: 660_000 }
+    // Quitar no cambia lo que decía.
+    for (const over of [{ amount_cents: 1 }, { concept: 'Otra cosa' }, { happened_on: '2026-12-02' }, { method: 'efectivo' }, { category: 'otro' }] as Row[]) expect(() => add(db, { ...off, ...over }), JSON.stringify(over)).toThrow(/versión/)
+    add(db, off)
+    for (const over of [{}, { action: 'baja', reason: 'Otra vez' }] as Row[]) expect(() => add(db, next({ seq: 4, id: 'g4', version: 4, amount_cents: 660_000, ...over }))).toThrow(/versión/)
+  })
+
+  it('rechaza tipos, fechas, textos e importes fuera de rango', async () => {
+    const db = await fresh()
+    const bad: Row[] = [
+      { kind: 'nómina' }, { category: 'mano-de-obra' }, { kind: 'ingreso', category: 'renta' }, { category: 'x' }, { method: 'cheque' }, { amount_cents: 0 }, { amount_cents: -1 }, { amount_cents: 100_000_000 },
+      { concept: 'ab' }, { concept: 'x'.repeat(101) }, { happened_on: '2026-02-30' }, { happened_on: '2026-13-01' }, { happened_on: '01/12/2026' }, { happened_on: '2026-12-01 10:00' }, { happened_on: '1999-12-31' },
+      { reason: 'no toca' }, { action: 'baja' }, { action: 'correccion' }, { version: 2 }, { entry_id: 'otro' }, { seq: 0 }
+    ]
+    for (const over of bad) expect(() => add(db, over), JSON.stringify(over)).toThrow()
+    expect(() => add(db, { actor_user_id: 'nadie' })).toThrow(/FOREIGN KEY/)
+    expect(all(db, 'SELECT * FROM ledger_entries')).toEqual([])
+    add(db)
+    for (const reason of [null, 'ab', 'x'.repeat(201)]) expect(() => add(db, next({ action: 'baja', reason })), String(reason)).toThrow(/CHECK/)
+    for (const category of ['mano-de-obra', 'servicio', 'otro']) add(db, { seq: null, id: category, entry_id: category, kind: 'ingreso', category })
+    for (const category of ['renta', 'luz-agua-telefono', 'herramienta', 'transporte', 'terminal', 'reparaciones', 'impuestos', 'otro']) add(db, { seq: null, id: `g-${category}`, entry_id: `g-${category}`, category })
   })
 })
