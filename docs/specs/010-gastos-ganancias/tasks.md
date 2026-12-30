@@ -87,15 +87,15 @@ Formato:
 - [x] T050 Pasar los estilos del candidato aceptado — `src/renderer/styles/base.css` — hecho cuando: stylelint pasa y las pantallas actuales no cambian desde 1200 px — cubre: CA2, CA4 — depende: T001
   - nota: el corte de 1200 px va en `tokens.css`, único archivo con medidas literales (P22)
 - [x] T051 Construir la cuenta, el renglón y la pantalla con su periodo — `src/renderer/ledger/bill.tsx`, `src/renderer/ledger/entry-row.tsx`, `src/renderer/ledger/ledger-screen.tsx` (nuevos) — hecho cuando: las partes de CA2, CA4 y CA7 de T019 pasan al terminar T053 · verificación manual: contra `c3-cuentas.html` y `c3-perdida.html` — cubre: CA2, CA4, CA7 — depende: T019, T031, T050
-  - nota: añade `ledger-text.ts` con nombres y fechas comunes · verificación manual: falta que el usuario vea las pantallas; comparadas por mí contra el candidato c3
+  - nota: añade `ledger-text.ts` con nombres y fechas comunes · verificación manual OK 2026-12-30 (usuario)
 - [x] T052 Construir la captura y el diálogo de quitar — `src/renderer/ledger/entry-form.tsx`, `src/renderer/ledger/remove-dialog.tsx` (nuevos) — hecho cuando: las partes de CA1, CA3, CA9 y CA13 de T019 pasan al terminar T053 · verificación manual: contra `c3-anotar.html` y `c3-quitar.html` — cubre: CA1, CA3, CA9, CA13 — depende: T019, T032, T050
-  - nota: verificación manual: falta que el usuario vea las pantallas; comparadas por mí contra el candidato c3
+  - nota: verificación manual OK 2026-12-30 (usuario)
 - [x] T053 Añadir la sección a la barra y al marco — `src/renderer/components/app-bar.tsx`, `src/renderer/app/app-shell.tsx` — hecho cuando: T019 y T020 pasan completas — cubre: CA1, CA8 — depende: T020, T036, T051, T052
   - nota: `e2e/brand.e2e.ts` pasa de seis a siete secciones, con la misma exigencia de una línea a 1366 px
 
 ## Integración y documentación
 - [x] T060 Añadir las vistas de diseño y medirlas — `src/renderer/design-preview/main.tsx` — hecho cuando: `evaluate.mjs` pasa con los `criterios*.json` sobre las pantallas reales a 1024, 1266, 1366 y 1920 px · verificación manual: el usuario las ve — cubre: CA1, CA2, CA4 — depende: T053
-  - nota: todas las puertas y KPIs pasan; a 1024 px se encontró y corrigió un salto al cargar · verificación manual: pendiente del usuario, antes de integrar
+  - nota: todas las puertas y KPIs pasan; a 1024 px se encontró y corrigió un salto al cargar · verificación manual OK 2026-12-30 (usuario)
 - [x] T061 Pasar la suite completa, lint, tipos, compilación, secretos y dependencias — `docs/specs/010-gastos-ganancias/tasks.md` — hecho cuando: todo en verde y los e2e nuevos dos veces — depende: T037, T060
   - nota: 1056 pruebas y todos los recorridos en verde, salvo el del programa empaquetado, que se corre al preparar la versión; `pnpm audit`: 0 altas ni críticas (4 moderadas, 2 bajas), sin dependencias nuevas; semgrep y osv-scanner corren en CI
 - [x] T090 Actualizar arquitectura, seguridad, observabilidad y roadmap — `docs/architecture.md`, `docs/security.md`, `docs/observability.md`, `docs/roadmap.md` — hecho cuando: describen los datos, el permiso, los canales y los eventos nuevos — depende: T061

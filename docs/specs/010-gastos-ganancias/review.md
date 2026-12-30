@@ -5,14 +5,14 @@ round: 1
 date: 2026-12-30
 base: 285226e
 head: 4ec5820
-human_signoff: pending
+human_signoff: RickssDev 2026-12-30
 ---
 
 # Review · 010 Gastos y ganancias
 
 ## Resumen
 Cumple la spec, sin bloqueantes ni importantes. La hizo quien implementó, releyendo el código y las pruebas, sin
-subagentes: no es una revisión independiente. Falta que el usuario vea las pantallas; hasta entonces no se integra.
+subagentes: no es una revisión independiente. El usuario vio las pantallas y las aprobó el 2026-12-30.
 Conteo: bloqueante 0 · importante 0 · menor 0
 
 ## Verificación automática
