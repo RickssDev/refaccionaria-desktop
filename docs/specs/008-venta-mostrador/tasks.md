@@ -119,6 +119,9 @@ Formato:
 - [ ] T095 Desplegar a staging y verificar criterios de aceptación — la PC de prueba con Windows
   - Instalar sobre la 0.7.0: respaldo `esquema-4`, datos conservados y una venta de prueba completa
   - Confirmar con un comprobante real cuántas cifras trae el nº de operación
+  - nota: 2026-12-30, sin comprobante todavía; el usuario dejó elegir el largo y se queda de 6 a 12 cifras. El aviso de
+    Mercado Pago de enero de 2025 pasa `payment_id` de 11 a 12 cifras; que el ticket de Point imprima ese número no está
+    confirmado. Se comprueba con el primer cobro real; ampliarlo ya entregado exige otra migración
 - [ ] T096 Aprobación humana para producción
 - [ ] T097 Desplegar a producción y vigilar métricas del plan (Rollout)
 - [ ] T098 Cerrar: spec `released`, roadmap y riesgos
