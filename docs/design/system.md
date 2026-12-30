@@ -1,12 +1,12 @@
 ---
 status: draft            # draft | approved (solo el usuario aprueba)
 source: chosen
-version: 2.3.0
+version: 2.4.0
 html: docs/design/system.html
 canvas: null
 widths: [390, 1440]          # del ciclo del sistema; pantallas del escritorio: 1366, 1920
 created: 2026-12-03
-updated: 2026-12-29
+updated: 2026-12-30
 ---
 
 # Sistema de diseño de Refaccionaria
@@ -105,6 +105,8 @@ Cada token de tamaño declara su **modo**: `fijo`, `fluido` o `corte N px`. `--s
   cantidad `--col-quantity` 4.5rem · remate dentado `--tooth` 8px · lo que la nota deja libre a lo alto `--note-clear`
   124px. `--text-total` es para el total y el cambio al cobrar, que se leen de lejos.
 - Devoluciones (spec 009): cuánto regresa `--col-back` 8.5rem · buena o dañada `--col-condition` 15rem.
+- Ventana de menos de 1200 px (spec 010): `--bar-wrap`, `--bar-nav-order` y `--bar-nav-width` pasan las secciones de la
+  Barra a su propia línea; `--acc-columns` y `--acc-bill-order` ponen la cuenta arriba de los apuntes.
 - Filtros de la franja de búsqueda (spec 003): moto `--filter-vehicle` 20rem · categoría `--filter-category` 13rem.
 
 ## Componentes
@@ -140,10 +142,10 @@ la sección actual en `--color-on-bar` con subrayado `--sol-2` de 3 px (`aria-cu
 nombre y rol, «Mi contraseña» y «Salir», en contorno; si «Mi contraseña» es la pantalla actual, se invierte. En la Entrada solo lleva la
 marca y la fecha en mono.
 
-Mostrador · Ventas · Catálogo · Usuarios · Respaldos · Bitácora; el empleado ve las tres primeras. Al entrar se abre
-«Mostrador». Las seis caben en una línea a 1366 px (spec 008): separación entre
-grupos `--space-4`, enlaces con `--space-2` a los lados, botones con
-`--space-3` y el nombre en una sola línea. Una séptima sección debe medirse antes.
+Mostrador · Ventas · Catálogo · Cuentas · Usuarios · Respaldos · Bitácora; el empleado ve las tres primeras. Al entrar
+se abre «Mostrador». Las siete caben en una línea desde 1200 px; con menos, pasan a su propia línea bajo la marca
+(spec 010): separación entre grupos `--space-4`, enlaces con `--space-2` a los lados, botones con
+`--space-3` y el nombre en una sola línea. Una octava sección debe medirse antes.
 
 ### Renglón elegible (spec 002)
 Renglón de una hoja con el nombre en negrita y los metadatos debajo en `--text-small` (rol ·
@@ -235,6 +237,20 @@ entrega en efectivo, el motivo y confirmar.
 
 ### Buena o Dañada (spec 009)
 Dos opciones juntas de 44 px de alto; la elegida en `--sol-1` con contorno de tinta y negrita.
+
+### Periodo (spec 010)
+Opciones de 44 px a la vista (Hoy, Esta semana, Este mes, Otras fechas); la última muestra «Desde» y «Hasta». Cambiar
+actualiza al momento y se anuncia el resultado.
+
+### La cuenta (spec 010)
+La hoja de la nota con renglones concepto · importe; lo que resta lleva signo menos y el desglose va en chico y atenuado.
+El resultado, a `--text-total` tras regla doble: «Quedó», o «Se perdió» en `--color-danger`. Desde once caracteres baja a
+`--text-h1`. Un aviso dice si faltan costos y abre la lista.
+
+### Renglón de cuentas (spec 010)
+Renglón elegible: fecha `--col-price` · concepto con su tipo debajo · forma `--col-price` · importe `--col-stock`. El
+gasto lleva signo menos y el ingreso lo dice con palabras. El quitado va tachado con la etiqueta «Quitado» y abierto dice
+quién y por qué.
 
 ### Hoja de remisión y nota
 Superficie `--color-surface` con borde, sombra mínima y **remate dentado** abajo. Encabezado con
@@ -383,3 +399,4 @@ sistema; peso ≤ 300 kB.
 | 2026-12-28 | diseño | Cambios de la spec 007 | Versión 2.1.0: sin `<kbd>` en botones, campos ni Barra; ninguna pantalla nombra teclas. Sin colores ni tokens nuevos | usuario · docs/specs/007-sin-atajos/design.md |
 | 2026-12-29 | diseño | Cambios de la spec 008 | Versión 2.2.0: mostrador, nota, cobro y ventas; seis secciones en la Barra; tokens de medida. Sin colores nuevos | usuario · docs/specs/008-venta-mostrador/design.md |
 | 2026-12-29 | diseño | Cambios de la spec 009 | Versión 2.3.0: etiqueta de estado, renglón de devolución, buena o dañada, y lo regresado en «Ventas»; tokens `--col-back` y `--col-condition`. Sin colores nuevos | usuario · docs/specs/009-cancelaciones-devoluciones/design.md |
+| 2026-12-30 | diseño | Cambios de la spec 010 | Versión 2.4.0: periodo, la cuenta y renglón de cuentas; siete secciones en la Barra, en dos líneas con menos de 1200 px. Sin colores nuevos | delegado por el usuario («tu implemente bb, sigue»); falta que vea las pantallas · docs/specs/010-gastos-ganancias/design.md |

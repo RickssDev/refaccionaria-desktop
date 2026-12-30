@@ -377,7 +377,7 @@ const api: Api = {
   getStockHistory: () => ok({ movements, next: null })
 }
 
-const sections: Partial<Record<Screen, Section>> = { ...Object.fromEntries(['ventas', 'ventas-abierta', 'ventas-empleado', 'ventas-devuelta', 'ventas-regreso', 'cancelar', 'devolver', 'devolver-error', 'devolver-terminada'].map((s) => [s, 'sales'])), ...Object.fromEntries(['catalogo', 'catalogo-moto', 'catalogo-lista', 'catalogo-aviso', 'ficha', 'alta', 'movimiento', 'ajuste', 'motos-categorias'].map((s) => [s, 'catalog'])), marco: 'users', bitacora: 'audit', 'mi-contrasena': 'account', empleado: 'account', ...(screen.startsWith('respaldos') || screen === 'restaurar' || screen === 'restaurar-espera' ? { [screen]: 'backups' as const } : {}) }
+const sections: Partial<Record<Screen, Section>> = { ...Object.fromEntries(['ventas', 'ventas-abierta', 'ventas-empleado', 'ventas-devuelta', 'ventas-regreso', 'cancelar', 'devolver', 'devolver-error', 'devolver-terminada'].map((s) => [s, 'sales'])), ...Object.fromEntries(['catalogo', 'catalogo-moto', 'catalogo-lista', 'catalogo-aviso', 'ficha', 'alta', 'movimiento', 'ajuste', 'motos-categorias'].map((s) => [s, 'catalog'])), ...(screen.startsWith('cuentas') ? { [screen]: 'ledger' as const } : {}), marco: 'users', bitacora: 'audit', 'mi-contrasena': 'account', empleado: 'account', ...(screen.startsWith('respaldos') || screen === 'restaurar' || screen === 'restaurar-espera' ? { [screen]: 'backups' as const } : {}) }
 
 // En «entrada-espera» se ven a la vez los dos estados de c6: un intento fallido y un perfil en espera.
 if (screen === 'entrada-espera') {
@@ -522,6 +522,44 @@ if (saleShown[screen])
     document.querySelectorAll('.cond')[failing ? 0 : 1]!.querySelectorAll<HTMLElement>('input')[failing ? 1 : 0]!.click()
     await new Promise((resolve) => setTimeout(resolve, 50))
     if (screen !== 'devolver') document.querySelector<HTMLFormElement>('form.counter')!.requestSubmit()
+  })()
+
+// Cuentas (010): cada estado se alcanza con sus botones.
+if (screen.startsWith('cuentas-'))
+  void (async () => {
+    await wait('.bill')
+    const choose = (n: number) => document.querySelectorAll<HTMLElement>('.kinds input')[n]!.click()
+    if (screen === 'cuentas-vacia') return choose(0)
+    if (screen === 'cuentas-perdida' || screen === 'cuentas-sin-costo') {
+      const year = new Date().getFullYear()
+      choose(3)
+      type(await wait<HTMLInputElement>('.acc__dates input'), `${year}-12-14`)
+      await new Promise((resolve) => setTimeout(resolve, 50))
+      type(document.querySelectorAll<HTMLInputElement>('.acc__dates input')[1]!, `${year}-12-20`)
+      await wait('.bill__left--lost')
+      if (screen === 'cuentas-sin-costo') return press('Ver cuáles son')
+      return document.querySelector<HTMLElement>('.p__radio')!.click()
+    }
+    if (screen === 'cuentas-quitar') {
+      document.querySelectorAll<HTMLElement>('.p__radio')[2]!.click()
+      return press('Quitar')
+    }
+    await press('Anotar gasto')
+    const [amount, , concept] = await until(() => {
+      const inputs = document.querySelectorAll<HTMLInputElement>('.acc-form .field input')
+      return inputs.length === 3 ? inputs : null
+    })
+    if (screen === 'cuentas-anotar-error') {
+      type(amount!, '0')
+      await new Promise((resolve) => setTimeout(resolve, 50))
+      return document.querySelector<HTMLFormElement>('.acc-form')!.requestSubmit()
+    }
+    type(amount!, '1,240.50')
+    const kind = document.querySelector<HTMLSelectElement>('.acc-form select')!
+    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')!.set!.call(kind, 'luz-agua-telefono')
+    kind.dispatchEvent(new Event('change', { bubbles: true }))
+    type(concept!, 'Recibo de luz de diciembre')
+    document.querySelectorAll<HTMLElement>('.pay__how input')[2]!.click()
   })()
 
 const root = document.getElementById('root')

@@ -1,7 +1,7 @@
 ---
 id: 010
 slug: gastos-ganancias
-status: approved
+status: implemented
 created: 2026-12-30
 extends: [002, 004, 005]
 ---
@@ -21,18 +21,18 @@ la semana o en el mes. Es la primera de dos partes del objetivo 4; los pagos sem
 - Como administrador, quiero saber cuánto dinero se fue en piezas dañadas, perdidas o usadas en el taller.
 
 ## Criterios de aceptación
-- [ ] CA1 · Dado un administrador, cuando anota un gasto con fecha, tipo, concepto, importe y cómo se pagó (efectivo, tarjeta o transferencia), entonces queda en la lista de su fecha y en las cuentas de su periodo. La fecha empieza en hoy, puede ser anterior y no puede ser futura. Confirmar dos veces seguidas anota uno solo.
-- [ ] CA2 · Dado un administrador, cuando elige un periodo (hoy, esta semana, este mes o entre dos fechas), entonces ve los gastos de ese periodo, del más reciente al más antiguo, con su total y el total de cada tipo. Sin gastos dice «No hay gastos en estas fechas».
-- [ ] CA3 · Dado un gasto anotado, cuando el administrador lo corrige, entonces la lista y las cuentas usan lo nuevo; cuando lo quita, pide un motivo de 3 a 200 caracteres, el gasto deja de contar y sigue visible como «Quitado» con su motivo. Un gasto quitado no se puede corregir ni recuperar: se anota otra vez.
-- [ ] CA4 · Dado un periodo, cuando el administrador abre las cuentas, entonces ve en este orden: lo cobrado en ventas, los otros ingresos, lo regresado, el costo de las piezas vendidas, las piezas perdidas, los gastos y **lo que quedó**, exacto al centavo e igual a lo cobrado más los otros ingresos menos todo lo demás. Si quedó menos que cero, lo dice con palabras («Se perdió») además del número. Dice que no incluye sueldos.
-- [ ] CA5 · Dadas ventas con cancelaciones o devoluciones, cuando se calculan las cuentas, entonces el dinero regresado cuenta en la fecha en que se regresó, igual que en «Ventas»; el costo de una pieza que volvió buena se descuenta del costo ese mismo día, y el de una dañada pasa a piezas perdidas. Lo cobrado y lo regresado coinciden con «Ventas» en las mismas fechas. (no cambia 009 CA7)
-- [ ] CA6 · Dadas piezas que salieron por merma o por uso del taller, cuando se calculan las cuentas, entonces su costo al momento de salir cuenta como piezas perdidas en esa fecha, y se ve aparte cuánto fue por dañadas en devolución, por merma y por uso. (amplía 004)
-- [ ] CA7 · Dadas ventas o salidas de piezas «Sin costo», cuando se ven las cuentas de ese periodo, entonces un aviso dice cuántas piezas no tenían costo y que lo que quedó puede ser menor, y permite ver cuáles son. Cambiar después el costo de una pieza no cambia las cuentas de lo ya vendido.
-- [ ] CA8 · Dado un empleado o alguien sin sesión, cuando intenta ver, anotar, corregir o quitar gastos, o ver las cuentas, aunque sea sin pasar por la pantalla, entonces se rechaza, no recibe ningún importe y queda registrado; el empleado no ve la sección. (abuso; amplía 002 CA12)
-- [ ] CA9 · Dado un importe, fecha, concepto o motivo inválido (vacío, cero, negativo, con más de dos decimales, mayor a $999,999.99, fecha futura, periodo al revés, texto demasiado largo o con el número de una tarjeta), cuando se envía, entonces se rechaza con un mensaje junto a su campo, se conserva lo escrito y no se guarda nada. (abuso)
-- [ ] CA10 · Dado un gasto, cuando alguien intenta cambiarlo o quitarlo sin que quede registro, entonces no es posible, tampoco sin pasar por la pantalla. (abuso)
-- [ ] CA13 · Dado un administrador, cuando anota otro ingreso (mano de obra, servicio u otro) con fecha, concepto, importe y cómo se cobró, entonces suma en las cuentas de su periodo, aparte de las ventas de piezas, y se corrige, se quita, se valida y se registra igual que un gasto (CA1, CA3, CA9–CA11).
-- [ ] CA12 · Dado un respaldo que se va a restaurar en la misma PC, cuando el administrador lo revisa, entonces el aviso de lo que se pierde nombra también los gastos e ingresos posteriores. Un respaldo de una versión anterior se puede restaurar. (amplía 005 CA7)
+- [x] CA1 · Dado un administrador, cuando anota un gasto con fecha, tipo, concepto, importe y cómo se pagó (efectivo, tarjeta o transferencia), entonces queda en la lista de su fecha y en las cuentas de su periodo. La fecha empieza en hoy, puede ser anterior y no puede ser futura. Confirmar dos veces seguidas anota uno solo.
+- [x] CA2 · Dado un administrador, cuando elige un periodo (hoy, esta semana, este mes o entre dos fechas), entonces ve los gastos de ese periodo, del más reciente al más antiguo, con su total y el total de cada tipo. Sin gastos dice «No hay gastos en estas fechas».
+- [x] CA3 · Dado un gasto anotado, cuando el administrador lo corrige, entonces la lista y las cuentas usan lo nuevo; cuando lo quita, pide un motivo de 3 a 200 caracteres, el gasto deja de contar y sigue visible como «Quitado» con su motivo. Un gasto quitado no se puede corregir ni recuperar: se anota otra vez.
+- [x] CA4 · Dado un periodo, cuando el administrador abre las cuentas, entonces ve en este orden: lo cobrado en ventas, los otros ingresos, lo regresado, el costo de las piezas vendidas, las piezas perdidas, los gastos y **lo que quedó**, exacto al centavo e igual a lo cobrado más los otros ingresos menos todo lo demás. Si quedó menos que cero, lo dice con palabras («Se perdió») además del número. Dice que no incluye sueldos.
+- [x] CA5 · Dadas ventas con cancelaciones o devoluciones, cuando se calculan las cuentas, entonces el dinero regresado cuenta en la fecha en que se regresó, igual que en «Ventas»; el costo de una pieza que volvió buena se descuenta del costo ese mismo día, y el de una dañada pasa a piezas perdidas. Lo cobrado y lo regresado coinciden con «Ventas» en las mismas fechas. (no cambia 009 CA7)
+- [x] CA6 · Dadas piezas que salieron por merma o por uso del taller, cuando se calculan las cuentas, entonces su costo al momento de salir cuenta como piezas perdidas en esa fecha, y se ve aparte cuánto fue por dañadas en devolución, por merma y por uso. (amplía 004)
+- [x] CA7 · Dadas ventas o salidas de piezas «Sin costo», cuando se ven las cuentas de ese periodo, entonces un aviso dice cuántas piezas no tenían costo y que lo que quedó puede ser menor, y permite ver cuáles son. Cambiar después el costo de una pieza no cambia las cuentas de lo ya vendido.
+- [x] CA8 · Dado un empleado o alguien sin sesión, cuando intenta ver, anotar, corregir o quitar gastos, o ver las cuentas, aunque sea sin pasar por la pantalla, entonces se rechaza, no recibe ningún importe y queda registrado; el empleado no ve la sección. (abuso; amplía 002 CA12)
+- [x] CA9 · Dado un importe, fecha, concepto o motivo inválido (vacío, cero, negativo, con más de dos decimales, mayor a $999,999.99, fecha futura, periodo al revés, texto demasiado largo o con el número de una tarjeta), cuando se envía, entonces se rechaza con un mensaje junto a su campo, se conserva lo escrito y no se guarda nada. (abuso)
+- [x] CA10 · Dado un gasto, cuando alguien intenta cambiarlo o quitarlo sin que quede registro, entonces no es posible, tampoco sin pasar por la pantalla. (abuso)
+- [x] CA13 · Dado un administrador, cuando anota otro ingreso (mano de obra, servicio u otro) con fecha, concepto, importe y cómo se cobró, entonces suma en las cuentas de su periodo, aparte de las ventas de piezas, y se corrige, se quita, se valida y se registra igual que un gasto (CA1, CA3, CA9–CA11).
+- [x] CA12 · Dado un respaldo que se va a restaurar en la misma PC, cuando el administrador lo revisa, entonces el aviso de lo que se pierde nombra también los gastos e ingresos posteriores. Un respaldo de una versión anterior se puede restaurar. (amplía 005 CA7)
 
 ## Fuera de alcance
 - Pagos semanales a empleados: segunda parte del objetivo 4. Mientras no exista, las cuentas dicen que no incluyen sueldos.
@@ -67,7 +67,7 @@ la semana o en el mes. Es la primera de dos partes del objetivo 4; los pagos sem
 
 ## Auditoría
 `audit.required: true`. Eventos obligatorios según `docs/observability.md` y la constitución (P15).
-- [ ] CA11 · Dado un gasto que se anota, corrige o quita, cuando se guarda, entonces queda en la bitácora quién, fecha, concepto, importe y, al corregir, cada dato con antes → después; al quitar, el motivo. Si el evento no puede registrarse, tampoco se guarda lo demás. El administrador lo lee en «Bitácora» con textos comprensibles.
+- [x] CA11 · Dado un gasto que se anota, corrige o quita, cuando se guarda, entonces queda en la bitácora quién, fecha, concepto, importe y, al corregir, cada dato con antes → después; al quitar, el motivo. Si el evento no puede registrarse, tampoco se guarda lo demás. El administrador lo lee en «Bitácora» con textos comprensibles.
 
 ## Diseño
 Debe sentirse como la libreta del dueño ya sumada: primero cuánto quedó, y debajo de dónde sale, sin palabras de

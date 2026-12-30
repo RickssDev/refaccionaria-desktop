@@ -102,8 +102,8 @@ El empleado no debe ver nómina ni ganancias ni cambiar precios.
 **Estado: mitigado (v0.2.0)** — matriz y tests liberados en la spec 002; cada spec que añada canales (nómina, ganancias, precios) los registra en la matriz y en `access.test.ts`.
 
 Correcciones:
-- RS3.a Matriz de permisos por rol en `src/shared` usada por las guardas IPC — estado: mitigada (v0.2.0): `src/shared/access/policy.ts` en el registro IPC (spec 002); sigue mitigada con los 12 canales del catálogo (`catalog.read`, `catalog.manage`; spec 003) y los 2 de existencias (`stock.manage`; spec 004); en la spec 008, por liberar, los 5 de ventas (`sales.sell`, `sales.discount`, `sales.read-all`); en la spec 009, por liberar, el de cancelar y devolver (`sales.return`)
-- RS3.b Tests de rechazo por canal IPC sin sesión o sin permiso (P9) — estado: mitigada (v0.2.0): matriz de `src/main/ipc/access.test.ts` y `e2e/access.e2e.ts` (spec 002); sigue mitigada: los canales del catálogo (spec 003) y de existencias (spec 004) están en las dos, y los de ventas (specs 008 y 009, por liberar) también
+- RS3.a Matriz de permisos por rol en `src/shared` usada por las guardas IPC — estado: mitigada (v0.2.0): `src/shared/access/policy.ts` en el registro IPC (spec 002); sigue mitigada con los 12 canales del catálogo (`catalog.read`, `catalog.manage`; spec 003) y los 2 de existencias (`stock.manage`; spec 004); en la spec 008, por liberar, los 5 de ventas (`sales.sell`, `sales.discount`, `sales.read-all`); en la spec 009, por liberar, el de cancelar y devolver (`sales.return`); en la spec 010, por liberar, los 4 de cuentas (`ledger.manage`)
+- RS3.b Tests de rechazo por canal IPC sin sesión o sin permiso (P9) — estado: mitigada (v0.2.0): matriz de `src/main/ipc/access.test.ts` y `e2e/access.e2e.ts` (spec 002); sigue mitigada: los canales del catálogo (spec 003) y de existencias (spec 004) están en las dos, y los de ventas (specs 008 y 009, por liberar) y de cuentas (spec 010, por liberar) también
 
 ### RS4 · Alta — Renderer comprometido con acceso al sistema (A05/A08: configuración, integridad)
 Un XSS en el renderer con Electron mal configurado da acceso a archivos y procesos.

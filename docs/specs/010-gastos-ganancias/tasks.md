@@ -44,7 +44,7 @@ Formato:
 | P22 Solo tokens | ✅ | T001 va primero; stylelint en cada tarea de UI; `evaluate.mjs` en T060 |
 
 ## Preparación
-- [ ] T001 Incorporar los «Cambios a incorporar al sistema» de `design.md` como versión 2.4.0 — `docs/design/system.md`, `docs/design/system.html`, `src/renderer/styles/tokens.css` — hecho cuando: la vista muestra los componentes nuevos y `design-tokens.test.ts` pasa
+- [x] T001 Incorporar los «Cambios a incorporar al sistema» de `design.md` como versión 2.4.0 — `docs/design/system.md`, `docs/design/system.html`, `src/renderer/styles/tokens.css` — hecho cuando: la vista muestra los componentes nuevos y `design-tokens.test.ts` pasa
 - [x] T002 Guardar una base del esquema 6 con ventas y devoluciones ficticias — `test/fixtures/schema-6.sqlite` (nuevo) — hecho cuando: la abre el programa actual y `gitleaks` no encuentra nada
   - nota: gitleaks sin hallazgos
 
@@ -65,9 +65,12 @@ Formato:
 - [x] T017 [P] Test de privacidad: importes, conceptos, motivos y un número de 16 cifras no llegan al log; el rechazado tampoco a la base — `src/main/privacy.test.ts` — hecho cuando: falla porque los canales no existen — cubre: CA9, TM5
   - nota: comprobado sin la regla de la tarjeta
 - [x] T018 [P] Test de los textos y del respaldo: bitácora de los seis eventos; restaurar uno con gastos y uno del esquema 6 — `src/renderer/audit/audit-text.test.ts`, `src/main/backups/restore-service.test.ts` — hecho cuando: falla en sus aserciones — cubre: CA11, CA12
-- [ ] T019 e2e de anotar solo con teclado y corregir y quitar solo con ratón: ingreso, errores, doble clic, fallo al guardar, salir con algo escrito, periodos, pérdida, piezas sin costo, bitácora y barra a 1024 px; axe — `e2e/ledger.e2e.ts` (nuevo) — hecho cuando: falla porque no hay sección «Cuentas» — cubre: CA1, CA2, CA3, CA4, CA7, CA9, CA11, CA13, TM4
-- [ ] T020 [P] e2e de acceso, puente y sin red: el empleado no ve la sección, el canal se lo niega y lo anota; lista cerrada del preload; anotar sin red — `e2e/access.e2e.ts`, `e2e/security.e2e.ts`, `e2e/offline.e2e.ts` — hecho cuando: falla en sus aserciones — cubre: CA8, TM1
-- [ ] T021 [P] e2e del aviso al restaurar y velocidad con el volumen de la spec — `e2e/backups.e2e.ts`, `src/main/ledger/ledger-performance.test.ts` (nuevo) — hecho cuando: fallan en sus aserciones; mes < 500 ms y año < 1.5 s, p95 — cubre: CA12, TM6
+- [x] T019 e2e de anotar solo con teclado y corregir y quitar solo con ratón: ingreso, errores, doble clic, fallo al guardar, salir con algo escrito, periodos, pérdida, piezas sin costo, bitácora y barra a 1024 px; axe — `e2e/ledger.e2e.ts` (nuevo) — hecho cuando: falla porque no hay sección «Cuentas» — cubre: CA1, CA2, CA3, CA4, CA7, CA9, CA11, CA13, TM4
+  - nota: dos veces en verde
+- [x] T020 [P] e2e de acceso, puente y sin red: el empleado no ve la sección, el canal se lo niega y lo anota; lista cerrada del preload; anotar sin red — `e2e/access.e2e.ts`, `e2e/security.e2e.ts`, `e2e/offline.e2e.ts` — hecho cuando: falla en sus aserciones — cubre: CA8, TM1
+  - nota: dos veces en verde
+- [x] T021 [P] e2e del aviso al restaurar y velocidad con el volumen de la spec — `e2e/backups.e2e.ts`, `src/main/ledger/ledger-performance.test.ts` (nuevo) — hecho cuando: fallan en sus aserciones; mes < 500 ms y año < 1.5 s, p95 — cubre: CA12, TM6
+  - nota: mes y año dentro del límite con 50,000 ventas
 
 ## Implementación
 - [x] T030 Crear la migración 0007 — `migrations/0007-cuentas.sql` (nuevo) — hecho cuando: T010 pasa — cubre: CA10 — depende: T010
@@ -80,18 +83,24 @@ Formato:
   - nota: A3 — el costo solo se compara en una entrada; en merma y uso lo pone el main
 - [x] T036 Crear los canales y cablearlos — `src/main/ipc/channels/ledger.ts` (nuevo), `src/main/bootstrap.ts`, `src/preload/index.ts` — hecho cuando: T012, T016 y T017 pasan — cubre: CA8, CA9 — depende: T016, T017, T033, T034
   - nota: A4 — contrato, canales, preload y vista falsa (`design-preview/main.tsx`) en el mismo commit
-- [ ] T037 [P] Escribir los textos de la bitácora y del aviso al restaurar — `src/renderer/audit/audit-text.ts`, `src/renderer/backups/restore-screen.tsx` — hecho cuando: T018 y la parte de restaurar de T021 pasan — cubre: CA11, CA12 — depende: T018, T021, T030, T031
-- [ ] T050 Pasar los estilos del candidato aceptado — `src/renderer/styles/base.css` — hecho cuando: stylelint pasa y las pantallas actuales no cambian desde 1200 px — cubre: CA2, CA4 — depende: T001
-- [ ] T051 Construir la cuenta, el renglón y la pantalla con su periodo — `src/renderer/ledger/bill.tsx`, `src/renderer/ledger/entry-row.tsx`, `src/renderer/ledger/ledger-screen.tsx` (nuevos) — hecho cuando: las partes de CA2, CA4 y CA7 de T019 pasan al terminar T053 · verificación manual: contra `c3-cuentas.html` y `c3-perdida.html` — cubre: CA2, CA4, CA7 — depende: T019, T031, T050
-- [ ] T052 Construir la captura y el diálogo de quitar — `src/renderer/ledger/entry-form.tsx`, `src/renderer/ledger/remove-dialog.tsx` (nuevos) — hecho cuando: las partes de CA1, CA3, CA9 y CA13 de T019 pasan al terminar T053 · verificación manual: contra `c3-anotar.html` y `c3-quitar.html` — cubre: CA1, CA3, CA9, CA13 — depende: T019, T032, T050
-- [ ] T053 Añadir la sección a la barra y al marco — `src/renderer/components/app-bar.tsx`, `src/renderer/app/app-shell.tsx` — hecho cuando: T019 y T020 pasan completas — cubre: CA1, CA8 — depende: T020, T036, T051, T052
+- [x] T037 [P] Escribir los textos de la bitácora y del aviso al restaurar — `src/renderer/audit/audit-text.ts`, `src/renderer/backups/restore-screen.tsx` — hecho cuando: T018 y la parte de restaurar de T021 pasan — cubre: CA11, CA12 — depende: T018, T021, T030, T031
+- [x] T050 Pasar los estilos del candidato aceptado — `src/renderer/styles/base.css` — hecho cuando: stylelint pasa y las pantallas actuales no cambian desde 1200 px — cubre: CA2, CA4 — depende: T001
+  - nota: el corte de 1200 px va en `tokens.css`, único archivo con medidas literales (P22)
+- [x] T051 Construir la cuenta, el renglón y la pantalla con su periodo — `src/renderer/ledger/bill.tsx`, `src/renderer/ledger/entry-row.tsx`, `src/renderer/ledger/ledger-screen.tsx` (nuevos) — hecho cuando: las partes de CA2, CA4 y CA7 de T019 pasan al terminar T053 · verificación manual: contra `c3-cuentas.html` y `c3-perdida.html` — cubre: CA2, CA4, CA7 — depende: T019, T031, T050
+  - nota: añade `ledger-text.ts` con nombres y fechas comunes · verificación manual: falta que el usuario vea las pantallas; comparadas por mí contra el candidato c3
+- [x] T052 Construir la captura y el diálogo de quitar — `src/renderer/ledger/entry-form.tsx`, `src/renderer/ledger/remove-dialog.tsx` (nuevos) — hecho cuando: las partes de CA1, CA3, CA9 y CA13 de T019 pasan al terminar T053 · verificación manual: contra `c3-anotar.html` y `c3-quitar.html` — cubre: CA1, CA3, CA9, CA13 — depende: T019, T032, T050
+  - nota: verificación manual: falta que el usuario vea las pantallas; comparadas por mí contra el candidato c3
+- [x] T053 Añadir la sección a la barra y al marco — `src/renderer/components/app-bar.tsx`, `src/renderer/app/app-shell.tsx` — hecho cuando: T019 y T020 pasan completas — cubre: CA1, CA8 — depende: T020, T036, T051, T052
+  - nota: `e2e/brand.e2e.ts` pasa de seis a siete secciones, con la misma exigencia de una línea a 1366 px
 
 ## Integración y documentación
-- [ ] T060 Añadir las vistas de diseño y medirlas — `src/renderer/design-preview/main.tsx` — hecho cuando: `evaluate.mjs` pasa con los `criterios*.json` sobre las pantallas reales a 1024, 1266, 1366 y 1920 px · verificación manual: el usuario las ve — cubre: CA1, CA2, CA4 — depende: T053
-- [ ] T061 Pasar la suite completa, lint, tipos, compilación, secretos y dependencias — `docs/specs/010-gastos-ganancias/tasks.md` — hecho cuando: todo en verde y los e2e nuevos dos veces — depende: T037, T060
-- [ ] T090 Actualizar arquitectura, seguridad, observabilidad y roadmap — `docs/architecture.md`, `docs/security.md`, `docs/observability.md`, `docs/roadmap.md` — hecho cuando: describen los datos, el permiso, los canales y los eventos nuevos — depende: T061
-- [ ] T091 Actualizar la vuelta atrás — `docs/deployment.md` — hecho cuando: dice qué se pierde y qué respaldo se usa — depende: T061
-- [ ] T092 Marcar spec como `implemented` — `docs/specs/010-gastos-ganancias/spec.md`, `docs/specs/README.md` — hecho cuando: todo lo anterior está hecho — depende: T090, T091
+- [x] T060 Añadir las vistas de diseño y medirlas — `src/renderer/design-preview/main.tsx` — hecho cuando: `evaluate.mjs` pasa con los `criterios*.json` sobre las pantallas reales a 1024, 1266, 1366 y 1920 px · verificación manual: el usuario las ve — cubre: CA1, CA2, CA4 — depende: T053
+  - nota: todas las puertas y KPIs pasan; a 1024 px se encontró y corrigió un salto al cargar · verificación manual: pendiente del usuario, antes de integrar
+- [x] T061 Pasar la suite completa, lint, tipos, compilación, secretos y dependencias — `docs/specs/010-gastos-ganancias/tasks.md` — hecho cuando: todo en verde y los e2e nuevos dos veces — depende: T037, T060
+  - nota: 1056 pruebas y todos los recorridos en verde, salvo el del programa empaquetado, que se corre al preparar la versión; `pnpm audit`: 0 altas ni críticas (4 moderadas, 2 bajas), sin dependencias nuevas; semgrep y osv-scanner corren en CI
+- [x] T090 Actualizar arquitectura, seguridad, observabilidad y roadmap — `docs/architecture.md`, `docs/security.md`, `docs/observability.md`, `docs/roadmap.md` — hecho cuando: describen los datos, el permiso, los canales y los eventos nuevos — depende: T061
+- [x] T091 Actualizar la vuelta atrás — `docs/deployment.md` — hecho cuando: dice qué se pierde y qué respaldo se usa — depende: T061
+- [x] T092 Marcar spec como `implemented` — `docs/specs/010-gastos-ganancias/spec.md`, `docs/specs/README.md` — hecho cuando: todo lo anterior está hecho — depende: T090, T091
 
 ## Despliegue
 - [ ] T095 Desplegar a staging y verificar criterios de aceptación — la PC de prueba con Windows
