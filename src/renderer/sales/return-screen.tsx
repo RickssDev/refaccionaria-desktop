@@ -168,7 +168,7 @@ export function ReturnScreen({
         <p className="muted small">
           {cancelling ? 'Regresan todas las piezas y todo el dinero. No se puede deshacer.' : `Escribe solo lo que regresa.${before.length > 0 ? ` Ya se devolvió antes: ${pieces(before)}.` : ''}`}
         </p>
-        <div>
+        <div className="ret__table">
           <div className="ret__cols" aria-hidden="true">
             <span>Pieza</span>
             <span>{cancelling ? 'Regresa' : 'Cuánto regresa'}</span>

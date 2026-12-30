@@ -194,6 +194,46 @@ test('devolver piezas de una venta con tarjeta solo con ratón, en dos partes y 
   await expect.poll(() => names(window)).toEqual(['Devolución de la venta F-000001', 'Devolución de la venta F-000001', 'Venta F-000001'])
 })
 
+test('en ventanas angostas nada se encima en el renglón: pieza, precio, cantidad, estado e importe (K2)', async () => {
+  const { window, products } = await start()
+  const { app } = launched!
+  await sell(window, [[products.llanta, '2'], [products.balatas, '1']])
+  await openSale(window, 'F-000001')
+  /** Pares de textos o controles que se tocan dentro de un renglón, y lo que se sale de él. */
+  const overlaps = () =>
+    main(window).locator('.ret__row').evaluateAll((rows) =>
+      rows.flatMap((row) => {
+        const boxes = [...row.children].flatMap((cell, column) => {
+          const found: { column: number; what: string; box: DOMRect }[] = [...cell.querySelectorAll('input:not([type="radio"]), label')].map((el) => ({ column, what: el.tagName, box: el.getBoundingClientRect() }))
+          const texts = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT)
+          while (texts.nextNode()) {
+            const range = document.createRange()
+            range.selectNodeContents(texts.currentNode)
+            if (!texts.currentNode.parentElement!.closest('.sr-only')) for (const box of range.getClientRects()) found.push({ column, what: texts.currentNode.textContent ?? '', box })
+          }
+          return found
+        })
+        const edge = row.getBoundingClientRect().right + 1
+        return [
+          ...boxes.filter((b) => b.box.right > edge).map((b) => `se sale: ${b.what}`),
+          ...boxes.flatMap((a, i) => boxes.slice(i + 1).filter((b) => b.column !== a.column && a.box.left < b.box.right && b.box.left < a.box.right && a.box.top < b.box.bottom && b.box.top < a.box.bottom).map((b) => `${a.what} / ${b.what}`))
+        ]
+      })
+    )
+  for (const action of ['Devolver piezas', 'Cancelar venta']) {
+    await act(window, action)
+    if (action === 'Devolver piezas') await back(window, 'Llanta trasera').fill('2')
+    // 1266: una pantalla de 1920 con la escala de Windows al 150 %. 1024: lo mínimo de la ventana.
+    for (const width of [1366, 1266, 1024]) {
+      await app.evaluate(({ BrowserWindow }, width) => BrowserWindow.getAllWindows()[0]?.setContentSize(width, 700), width)
+      await expect.poll(() => window.evaluate(() => innerWidth)).toBe(width)
+      expect(await overlaps(), `${action} a ${width}`).toEqual([])
+    }
+    await act(window, 'Volver')
+    if (action === 'Devolver piezas') await act(window, 'Descartar')
+  }
+})
+
 test('si falla al guardar lo escrito sigue ahí, y salir a medias pregunta (CA6)', async () => {
   const { window, products } = await start()
   const { app } = launched!

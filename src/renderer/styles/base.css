@@ -2386,6 +2386,46 @@ input[type="date"]:is(:focus, :focus-within) {
   color: var(--color-text-muted);
 }
 
+/* Sin lugar para la pieza junto a sus controles (menos de 680 px), va arriba, en su propia línea. */
+.ret__table {
+  container-type: inline-size;
+}
+
+@container (max-width: 42.5rem) {
+  .ret__cols, .ret__row {
+    grid-template-columns: var(--col-back) var(--col-condition) minmax(var(--col-price), 1fr);
+  }
+
+  .ret__row {
+    row-gap: var(--space-2);
+  }
+
+  .ret__cols > :first-child {
+    display: none;
+  }
+
+  .ret__row > :first-child,
+  .ret__none {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Con la ventana al mínimo tampoco caben los controles en una línea. */
+@container (max-width: 34rem) {
+  .ret__cols {
+    display: none;
+  }
+
+  .ret__row {
+    grid-template-columns: var(--col-back) minmax(0, 1fr);
+  }
+
+  .ret__row .cond {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+}
+
 @media (forced-colors: active) {
   .button--danger::before,
   .notice--error::before,
