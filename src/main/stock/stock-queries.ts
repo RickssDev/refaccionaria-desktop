@@ -42,7 +42,8 @@ export function createStockQueries(db: DatabaseSync): StockQueries {
           changeMilli: r.change_milli,
           beforeMilli: r.is_first === 1 ? null : r.before_milli,
           afterMilli: r.after_milli,
-          costCents: r.cost_cents,
+          // El de merma y uso es para las cuentas; aquí se enseña el que se escribió en una entrada.
+          costCents: r.kind === 'entrada' ? r.cost_cents : null,
           note: r.note,
           actorName: r.actor_name,
           occurredAt: r.occurred_at

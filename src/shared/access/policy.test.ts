@@ -16,7 +16,8 @@ describe('matriz de permisos (CA9)', () => {
       'sales.sell': ['admin', 'empleado'],
       'sales.discount': ['admin'],
       'sales.read-all': ['admin'],
-      'sales.return': ['admin']
+      'sales.return': ['admin'],
+      'ledger.manage': ['admin']
     })
   })
 
@@ -29,6 +30,7 @@ describe('matriz de permisos (CA9)', () => {
     expect(can('empleado', 'sales.discount')).toBe(false)
     expect(can('empleado', 'sales.read-all')).toBe(false)
     expect(can('empleado', 'sales.return')).toBe(false)
+    expect(can('empleado', 'ledger.manage')).toBe(false)
     expect(can('empleado', 'session.logout')).toBe(true)
     expect(can('empleado', 'account.change-password')).toBe(true)
     expect(can('empleado', 'users.manage')).toBe(false)

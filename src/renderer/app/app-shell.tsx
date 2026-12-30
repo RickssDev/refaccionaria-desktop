@@ -16,6 +16,7 @@ import { NewPasswordScreen } from '../auth/new-password-screen'
 import { SetupAdminScreen } from '../auth/setup-admin-screen'
 import { AppBar, type Section } from '../components/app-bar'
 import { ConfirmDialog } from '../components/confirm-dialog'
+import { LedgerScreen } from '../ledger/ledger-screen'
 import { CounterScreen } from '../sales/counter-screen'
 import { SalesScreen } from '../sales/sales-screen'
 import { differentPieces, useNote } from '../sales/use-note'
@@ -137,6 +138,7 @@ function Frame({
         {section === 'counter' && <CounterScreen key={visit} api={api} role={session.role} note={note} guard={guard} onSales={() => go('sales')} onBackups={() => go('backups')} />}
         {section === 'sales' && <SalesScreen key={visit} api={api} role={session.role} guard={guard} />}
         {section === 'catalog' && <CatalogScreen key={visit} api={api} role={session.role} guard={guard} onAdd={note.add} onBackups={() => go('backups')} />}
+        {section === 'ledger' && can(session.role, 'ledger.manage') && <LedgerScreen key={visit} api={api} guard={guard} />}
         {section === 'users' && can(session.role, 'users.manage') && <UsersScreen api={api} />}
         {section === 'backups' && can(session.role, 'backups.manage') && <BackupsScreen key={visit} api={api} work={backupWork} openNote={hasNote} onRestoring={setRestoring} onRestored={onRestored} />}
         {section === 'audit' && can(session.role, 'audit.read') && <AuditScreen api={api} />}

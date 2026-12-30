@@ -205,6 +205,21 @@ describe('textos de la bitácora · respaldos (005 CA14)', () => {
     expect(of('sale.returned', { refundCents: 1 })).toEqual(['Devolución', null])
   })
 
+  it('gastos y otros ingresos: qué se anotó, qué cambió y por qué se quitó (010 CA11)', () => {
+    const rent = { category: 'renta', date: '2026-12-01', concept: 'Renta', amountCents: 650_000, method: 'transferencia' }
+    expect(of('expense.created', rent)).toEqual(['Gasto anotado', '$6,500.00 por transferencia · Renta · del 1 dic 2026'])
+    expect(of('income.created', { ...rent, category: 'mano-de-obra', method: 'efectivo' })).toEqual(['Ingreso anotado', '$6,500.00 en efectivo · Mano de obra · del 1 dic 2026'])
+    expect(of('income.removed', { ...rent, category: 'servicio', method: 'tarjeta', reason: 'No se cobró' })).toEqual(['Ingreso quitado', '$6,500.00 con tarjeta · Servicio · del 1 dic 2026 · motivo: «No se cobró»'])
+    expect(of('expense.removed', { ...rent, reason: 'Repetido' })[0]).toBe('Gasto quitado')
+    const changes = { category: { from: 'renta', to: 'otro' }, date: { from: '2026-12-01', to: '2026-12-02' }, concept: { from: 'Renta', to: 'Renta y luz' }, amountCents: { from: 1, to: 200 }, method: { from: 'efectivo', to: 'tarjeta' } }
+    expect(of('expense.corrected', { changes })).toEqual([
+      'Gasto corregido',
+      'importe $0.01 → $2.00 · concepto «Renta» → «Renta y luz» · tipo Renta → Otro · fecha 1 dic 2026 → 2 dic 2026 · en efectivo → con tarjeta'
+    ])
+    expect(of('income.corrected', { changes: { amountCents: { from: 1, to: 2 } } })).toEqual(['Ingreso corregido', 'importe $0.01 → $0.02'])
+    expect(of('expense.corrected', {})).toEqual(['Gasto corregido', null])
+  })
+
   it('un intento de restaurar con perfiles ya creados se entiende', () => {
     expect(of('access.denied', { channel: 'setup:restore', reason: 'profiles-exist' }, 'rechazado')).toEqual(['Acceso denegado', 'restaurar como PC nueva: ya hay perfiles'])
     expect(of('access.denied', { channel: 'users:list', reason: 'role' }, 'rechazado')).toEqual(['Acceso denegado', 'users:list'])

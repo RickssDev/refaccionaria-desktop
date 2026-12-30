@@ -170,14 +170,22 @@ describe('privacidad del log, la base y la bitácora (CA10, CA13, TM5)', () => {
     for (const reason of [`Tarjeta ${CARD}`, `Tarjeta ${CARD.replace(/(.{4})(?=.)/g, '$1 ')}`]) expect(await back(1, reason)).toMatchObject({ status: 'invalid' })
     expect(await back(1, 'MotivoMarcado')).toMatchObject({ status: 'ok', refundCents: 543_219 })
 
+    const entry = (over: object = {}) => ({ kind: 'gasto', category: 'renta', date: '2026-12-01', concept: 'ConceptoMarcado', amount: '4321.09', method: 'efectivo', ...over })
+    const LEDGER = '019b4000-0000-7000-8000-0000000000c1'
+    for (const text of [`Pago ${CARD}`, `Pago ${CARD.replace(/(.{4})(?=.)/g, '$1 ')}`]) expect((await call('ledger:save', { id: LEDGER, entry: entry({ concept: text }) })).data).toMatchObject({ status: 'invalid' })
+    expect((await call('ledger:save', { id: LEDGER, entry: entry() })).data).toEqual({ status: 'ok' })
+    expect((await call('ledger:remove', { id: '019b4000-0000-7000-8000-0000000000c2', entryId: LEDGER, version: 1, reason: `Era de ${CARD}` })).data).toMatchObject({ status: 'invalid' })
+    expect((await call('ledger:remove', { id: '019b4000-0000-7000-8000-0000000000c2', entryId: LEDGER, version: 1, reason: 'BajaMarcada' })).data).toEqual({ status: 'ok' })
+    await call('ledger:get', { from: '2026-12-01', to: '2026-12-01' })
+
     const log = withoutNoise(readFileSync(join(dir, 'logs', LOG_FILE), 'utf8'))
-    for (const message of ['sale.completed', 'sale.rejected', 'sale.returned', 'sale.return-rejected']) expect(log).toContain(`"${message}"`)
-    for (const secret of ['Marcado', '7654', '765432', '5432', '543219', '5,432', '9876', '987654', '84512067331', CARD, CARD.slice(0, 6), CARD.slice(-4)]) expect(log, secret).not.toContain(secret)
+    for (const message of ['sale.completed', 'expense.created', 'expense.removed', 'ledger.rejected', 'sale.rejected', 'sale.returned', 'sale.return-rejected']) expect(log).toContain(`"${message}"`)
+    for (const secret of ['Marcado', '7654', '765432', '5432', '543219', '5,432', '4321', '432109', 'BajaMarcada', '9876', '987654', '84512067331', CARD, CARD.slice(0, 6), CARD.slice(-4)]) expect(log, secret).not.toContain(secret)
     expect(JSON.stringify(db.prepare('SELECT * FROM audit_events').all())).toContain('84512067331')
     db.exec('PRAGMA wal_checkpoint(TRUNCATE)')
     const raw = Buffer.concat(readdirSync(dir).filter((f) => f.startsWith('base.sqlite')).map((f) => readFileSync(join(dir, f))))
     expect(raw.includes(Buffer.from('84512067331'))).toBe(true)
-    expect(raw.includes(Buffer.from('MotivoMarcado'))).toBe(true)
+    for (const kept of ['MotivoMarcado', 'ConceptoMarcado', 'BajaMarcada']) expect(raw.includes(Buffer.from(kept)), kept).toBe(true)
     for (const card of [CARD, '4152 3133']) expect(raw.includes(Buffer.from(card)), card).toBe(false)
   })
 

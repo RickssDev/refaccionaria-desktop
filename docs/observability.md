@@ -54,6 +54,9 @@ cubierta. Desde la spec 001 el log local y la correlación están en uso; la aud
   (forma de pago y cuántas piezas distintas), `sale.rejected` (warn, con `reason`).
 - Eventos de la spec 009 (con `actor_id`; nunca importes, motivo ni qué piezas son): `sale.cancelled` y `sale.returned`
   (cuántas piezas distintas), `sale.return-rejected` (warn, con `reason`).
+- Eventos de la spec 010 (con `actor_id` y si es gasto o ingreso; nunca importes, conceptos ni motivos): `expense.created`,
+  `expense.corrected`, `expense.removed`, `income.created`, `income.corrected`, `income.removed` y `ledger.rejected`
+  (warn, con `reason`). La bitácora sí guarda los datos, lo que cambió y el motivo.
 
 ## Correlación
 - No hay peticiones HTTP. Cada llamada IPC genera un `operation_id` que acompaña sus logs y su evento de auditoría.

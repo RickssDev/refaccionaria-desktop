@@ -57,11 +57,12 @@ export function refundOf(sold: SoldLine, returned: readonly ReturnedLine[], quan
 
 /** Trece cifras o más, aunque lleven espacios o guiones, pueden ser el número de una tarjeta: no se guardan (P17). */
 const CARD_LIKE = /\p{Nd}(?:[^\p{L}\p{Nd}]*\p{Nd}){12}/u
+export const cardProblem = (text: string): string | undefined => (CARD_LIKE.test(text) ? 'Quita ese número: parece el de una tarjeta.' : undefined)
 export function reasonProblem(text: string): string | undefined {
   const problem = requiredTextProblem(text, REASON_MAX, 'Escribe por qué se regresa.')
   if (problem) return problem
   if ([...text.trim()].length < REASON_MIN) return `Escribe al menos ${REASON_MIN} caracteres.`
-  return CARD_LIKE.test(text) ? 'Quita ese número: parece el de una tarjeta.' : undefined
+  return cardProblem(text)
 }
 
 /** Cuánto regresa, en milésimas, o por qué no vale. */

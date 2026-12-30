@@ -31,6 +31,27 @@ const history = (id: string) => createStockQueries(base.db).history({ productId:
 const stockEvents = () => base.events().filter((e) => e.action !== 'product.created')
 const snapshot = (id: string) => ({ product: get(id), movements: base.count('stock_movements'), events: base.events().length })
 
+describe('costo de lo que sale (010 CA6)', () => {
+  const saved = () => base.db.prepare('SELECT kind, cost_cents AS cost FROM stock_movements ORDER BY seq').all().map((r) => ({ ...r }))
+  it('merma y uso guardan el costo de ese momento; un conteo y otro ajuste, no', () => {
+    const id = product({ cost: '90' }, 20_000)
+    for (const kind of ['merma', 'uso', 'conteo', 'otro'] as const) expect(save(id, adjust(kind, kind === 'conteo' ? '9' : '2', 'nota')).status, kind).toBe('ok')
+    base.db.prepare('UPDATE products SET cost_cents = NULL').run()
+    save(id, adjust('merma', '1', 'nota'))
+    expect(saved().slice(1)).toEqual([{ kind: 'merma', cost: 9_000 }, { kind: 'uso', cost: 9_000 }, { kind: 'conteo', cost: null }, { kind: 'otro', cost: null }, { kind: 'merma', cost: null }])
+  })
+  it('el historial y la bitácora no cambian, y repetir la misma merma no la guarda otra vez', () => {
+    const id = product({ cost: '90' }, 5000)
+    const over = { id: newId() }
+    expect(save(id, adjust('merma', '1', 'rota'), over)).toEqual({ status: 'ok', stockMilli: 4000 })
+    expect(save(id, adjust('merma', '1', 'rota'), over)).toEqual({ status: 'ok', stockMilli: 4000 })
+    expect(save(id, adjust('merma', '2', 'rota'), over)).toEqual({ status: 'already-saved' })
+    expect(saved()).toHaveLength(2)
+    expect(history(id)[0]).toMatchObject({ kind: 'merma', costCents: null })
+    expect(stockEvents().map((e) => e.detail)).toEqual([{ reason: 'merma', unit: 'pieza', changeMilli: -1000, beforeMilli: 5000, afterMilli: 4000, note: 'rota' }])
+  })
+})
+
 describe('entradas (CA3, CA4, CA13)', () => {
   it('sube la existencia exacta, guarda quién, cuándo y cuánto, y deja su evento', () => {
     const id = product({ price: '890', cost: '640' }, 2000)

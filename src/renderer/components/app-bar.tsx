@@ -2,13 +2,14 @@ import { can, type Role } from '@shared/access/policy'
 import { Button } from './button'
 import { Monogram } from './monogram'
 
-export type Section = 'counter' | 'sales' | 'catalog' | 'users' | 'backups' | 'audit' | 'account'
+export type Section = 'counter' | 'sales' | 'catalog' | 'ledger' | 'users' | 'backups' | 'audit' | 'account'
 export const ROLE_LABEL: Record<Role, string> = { admin: 'Administrador', empleado: 'Empleado' }
 
 const SECTIONS: { id: Section; label: string; allowed: (role: Role) => boolean }[] = [
   { id: 'counter', label: 'Mostrador', allowed: (role) => can(role, 'sales.sell') },
   { id: 'sales', label: 'Ventas', allowed: (role) => can(role, 'sales.sell') },
   { id: 'catalog', label: 'Catálogo', allowed: (role) => can(role, 'catalog.read') },
+  { id: 'ledger', label: 'Cuentas', allowed: (role) => can(role, 'ledger.manage') },
   { id: 'users', label: 'Usuarios', allowed: (role) => can(role, 'users.manage') },
   { id: 'backups', label: 'Respaldos', allowed: (role) => can(role, 'backups.manage') },
   { id: 'audit', label: 'Bitácora', allowed: (role) => can(role, 'audit.read') }

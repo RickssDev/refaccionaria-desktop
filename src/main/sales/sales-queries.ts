@@ -1,6 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite'
 import { PAGE_SIZE } from '@shared/domain/catalog-rules'
 import { dateOf, parseSaleSearch } from '@shared/domain/sales-rules'
+import { dayRange } from '../db/day-range'
 import type { ListCursor, MySalesInput, QuoteResult, Sale, SalePiece, SaleReturn, SalesEntry, SalesListInput, SalesPage } from '@shared/schemas/sales'
 
 export interface SalesQueries {
@@ -19,12 +20,6 @@ interface SaleRow {
   operation_number: string | null
   total_cents: number
   received_cents: number | null
-}
-
-/** De medianoche a medianoche, con la hora de la PC. */
-function dayRange(date: string): { from: number; to: number } {
-  const [year, month, day] = date.split('-').map(Number) as [number, number, number]
-  return { from: new Date(year, month - 1, day).getTime(), to: new Date(year, month - 1, day + 1).getTime() }
 }
 
 interface ReturnRow {
