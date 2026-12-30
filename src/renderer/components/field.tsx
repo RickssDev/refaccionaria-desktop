@@ -8,6 +8,7 @@ export function Field({
   label,
   value,
   onChange,
+  onBlur,
   error,
   type = 'password',
   inputRef,
@@ -24,6 +25,7 @@ export function Field({
   label: string
   value: string
   onChange: (value: string) => void
+  onBlur?: () => void
   error?: string
   type?: 'text' | 'password' | 'search' | 'date'
   inputRef?: Ref<HTMLInputElement>
@@ -63,6 +65,7 @@ export function Field({
         aria-invalid={error ? true : undefined}
         aria-describedby={[describedBy, hint && hintId, warning !== undefined && warningId, errorId].filter(Boolean).join(' ')}
         onChange={(event) => onChange(event.target.value)}
+        onBlur={onBlur}
       />
       {hint && (
         <p id={hintId} className="field__hint">

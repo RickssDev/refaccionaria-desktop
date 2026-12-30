@@ -272,6 +272,48 @@ test('si falla al guardar lo escrito sigue ahí, y salir a medias pregunta (CA6)
   await expect(heading(window)).toHaveText('Catálogo')
 })
 
+test('al volver a Ventas la lista es la de ahora, y si no se puede leer no queda la de antes (CA7, R1)', async () => {
+  const { window, products } = await start()
+  const { app } = launched!
+  await sell(window, [[products.balatas, '3']])
+  await openSale(window, 'F-000001')
+  const returnOne = async () => {
+    await act(window, 'Devolver piezas')
+    await back(window, 'Balatas delanteras').fill('1')
+    await condition(window, 'Balatas delanteras', 'Buena').click()
+    await reason(window).fill('No le quedó')
+    await act(window, 'Confirmar devolución')
+  }
+  // Se guarda, pero la respuesta no llega: al volver, la venta ya dice que tiene una devolución.
+  await app.evaluate(({ ipcMain }) => {
+    const handlers = (ipcMain as unknown as { _invokeHandlers: Map<string, (...args: unknown[]) => unknown> })._invokeHandlers
+    const real = handlers.get('sale:return')!
+    handlers.set('sale:return', async (...args) => {
+      await real(...args)
+      handlers.set('sale:return', real)
+      throw new Error('sin respuesta')
+    })
+  })
+  await returnOne()
+  await expect(window.getByRole('alert').filter({ hasText: 'No entregues el dinero todavía' })).toBeVisible()
+  await act(window, 'Volver')
+  await act(window, 'Descartar')
+  await expect(window.getByRole('radio', { name: 'Venta F-000001', exact: true })).toBeFocused()
+  await expect(entry(window, 'Venta F-000001')).toContainText('Con devolución')
+  await expect(entry(window, 'Venta F-000001').getByRole('button', { name: 'Cancelar venta' })).toHaveCount(0)
+  // Se guarda, pero la lista no se puede leer: se dice, y no se ofrece nada sobre datos viejos.
+  await returnOne()
+  await expect(heading(window)).toHaveText('Devolución de la venta F-000001 guardada')
+  await app.evaluate(({ ipcMain }) => {
+    ;(ipcMain as unknown as { _invokeHandlers: Map<string, unknown> })._invokeHandlers.set('sale:list', () => Promise.reject(new Error('sin disco')))
+  })
+  await act(window, 'Volver a Ventas')
+  await expect(heading(window)).toHaveText('Ventas de hoy')
+  await expect(heading(window)).toBeFocused()
+  await expect(main(window).getByRole('alert').filter({ hasText: /./ })).toBeVisible()
+  await expect(main(window).getByRole('radio')).toHaveCount(0)
+})
+
 test('una venta de ayer: el dinero se resta hoy; el empleado solo ve lo de sus ventas (CA7, CA8)', async () => {
   const first = await start({ keepData: true })
   const { products } = first
