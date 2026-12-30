@@ -127,6 +127,8 @@ Formato:
     con sus mismas cantidades y su respaldo `esquema-4`
   - nota: 2026-12-30 — recorrido automático sobre el programa instalado, con datos ficticios y por encargo del usuario («pruebalo»): efectivo con
     cambio, tarjeta (rechaza 16 cifras, acepta 12), pieza agotada, «Ventas», y el empleado solo ve la suya. Falta el comprobante real
+  - nota: 2026-12-30 — armado otra vez con `docs/changes/2026-12-30-fix-precio-devolver.md`; el que se entrega es sha256 `f9565e45…87fda35570`,
+    sobre 508d220. Reinstalado en la misma PC: datos reales idénticos y el mismo recorrido completo, sin fallos
 - [ ] T096 Aprobación humana para producción
 - [ ] T097 Desplegar a producción y vigilar métricas del plan (Rollout)
 - [ ] T098 Cerrar: spec `released`, roadmap y riesgos
