@@ -89,7 +89,7 @@ Modo: operar · umbral 80 · mínimo por punto 3 · presupuesto 5 candidatos. Se
 | K3 | Cuentas: pérdida y piezas sin costo | se leen como texto, no solo por color | CA4, CA7 |
 | K4 | Gastos: anotar uno | todos sus campos y «Guardar», visibles sin desplazarse | CA1 |
 | K5 | Gastos: total del periodo y tipos | visibles sin desplazarse con 5 gastos | CA2 |
-| K6 | Navegación del administrador | todas las secciones caben en la barra desde 1266 px | CA8 |
+| K6 | Navegación del administrador | todas las secciones, «Mi contraseña» y «Salir» caben en la barra desde 1024 px, el mínimo de la ventana | CA8 |
 | K7 | Titulares | ≤ 2 líneas | criterios §4 |
 | K8 | Estabilidad visual | CLS ≤ 0.1 | criterios §4 |
 | K9 | Fuentes de marca | Atkinson Hyperlegible Next y Mono cargadas | P22 |
@@ -133,7 +133,7 @@ CA6) · rechazo sin permiso (CA8) · errores junto a su campo (CA9) · cambios s
 - Redondeo del costo por cantidad (litros y metros) en `money.ts`, igual que el importe de un renglón.
 - Las sumas de un periodo salen de los registros; no se guardan totales.
 - Gastos con historial: decidir entre versiones solo anexadas o una fila editable con su evento en la misma transacción.
-- Medir la barra con siete secciones a 1266 px: es el ancho real de la PC de desarrollo y a 1024 px ya no caben seis.
+- La barra a 1024 px ya no cabe con seis secciones y «Salir» queda cortado (deuda del roadmap): con la séptima se resuelve aquí.
 - Restaurar valida la estructura exacta de cada versión (spec 005): añadir la nueva.
 - Registrar los canales nuevos en la matriz de permisos y en `access.test.ts` (RS3).
 
