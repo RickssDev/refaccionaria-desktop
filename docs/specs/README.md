@@ -14,3 +14,4 @@ Estado actualizado con `python .ai/bin/aidd.py status`.
 | 007 | [Programa sin atajos de teclado](007-sin-atajos/spec.md) | released | 2026-12-28 |
 | 008 | [Venta de mostrador](008-venta-mostrador/spec.md) | released (v0.9.0) | 2026-12-30 |
 | 009 | [Cancelaciones y devoluciones](009-cancelaciones-devoluciones/spec.md) | released (v0.9.0) | 2026-12-30 |
+| 010 | [Gastos y ganancias](010-gastos-ganancias/spec.md) | draft | 2026-12-30 |
